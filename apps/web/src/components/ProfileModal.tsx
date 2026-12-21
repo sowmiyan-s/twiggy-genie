@@ -5,7 +5,7 @@ import { X } from 'lucide-react';
 import { twiggyApi } from '@/lib/api';
 import type { DietType, UserProfile } from '@/types/twiggy';
 
-const CITIES = ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune'];
+const CITIES = ['All India', 'Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune'];
 const DIETS: DietType[] = ['veg', 'jain', 'eggetarian', 'nonveg'];
 const COMMON_ALLERGENS = ['peanut', 'tree_nut', 'shellfish', 'gluten', 'dairy', 'soy', 'sesame'];
 

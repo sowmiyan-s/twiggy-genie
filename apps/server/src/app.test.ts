@@ -77,6 +77,21 @@ describe('Twiggy Commerce API, Auth & Guardrails', () => {
     expect(typeof res.body.restaurants[0].eta_minutes).toBe('number');
   });
 
+  it('searches restaurants across All India and handles semantic multi-word queries', async () => {
+    const allIndia = await request(app)
+      .get('/api/restaurants?city=All%20India&limit=50')
+      .set('Authorization', `Bearer ${evalToken}`);
+    expect(allIndia.status).toBe(200);
+    const cities = new Set((allIndia.body.restaurants as Array<{ city: string }>).map((r) => r.city));
+    expect(cities.size).toBeGreaterThan(1);
+
+    const semantic = await request(app)
+      .get('/api/restaurants?city=Bengaluru&q=spicy%20dosa')
+      .set('Authorization', `Bearer ${evalToken}`);
+    expect(semantic.status).toBe(200);
+    expect(semantic.body.restaurants.length).toBeGreaterThan(0);
+  });
+
   it('returns menu for R001', async () => {
     const res = await request(app)
       .get('/api/restaurants/R001/menu')

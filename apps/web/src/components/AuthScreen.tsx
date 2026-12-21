@@ -5,7 +5,7 @@ import { Eye, EyeOff, Flame, ShieldCheck, Sparkles, Truck } from 'lucide-react';
 import { API_URL } from '@/lib/api';
 import type { DietType } from '@/types/twiggy';
 
-const CITIES = ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune'];
+const CITIES = ['All India', 'Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune'];
 const DIETS: DietType[] = ['veg', 'jain', 'eggetarian', 'nonveg'];
 
 export function AuthScreen({ onAuthenticated }: { onAuthenticated: (token: string) => void }) {

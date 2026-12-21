@@ -36,6 +36,7 @@ export function ExploreDrawer({
 
   useEffect(() => {
     setLoading(true);
+    setSelected(null);
     twiggyApi
       .searchRestaurants(token, {
         query: query || undefined,
@@ -47,7 +48,7 @@ export function ExploreDrawer({
       .then((d) => setRestaurants(d.restaurants))
       .catch((e) => setError(e instanceof Error ? e.message : 'Failed to load'))
       .finally(() => setLoading(false));
-  }, [token, query, cuisine, under300, spicyOnly, openOnly]);
+  }, [token, city, diet, query, cuisine, under300, spicyOnly, openOnly]);
 
   async function openMenu(rest: RestaurantItem) {
     setSelected(rest);
@@ -212,7 +213,7 @@ export function ExploreDrawer({
                   id="explore-search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search restaurants or dishes..."
+                  placeholder="Semantic search: e.g. spicy paneer, sweet dessert, masala dosa..."
                   className="w-full rounded-full bg-white border border-zinc-200 pl-10 pr-4 py-2 text-xs text-zinc-900 shadow-2xs focus:outline-none focus:border-[#EA580C]"
                 />
               </div>
