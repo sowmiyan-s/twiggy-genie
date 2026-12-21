@@ -25,7 +25,7 @@ export function ExploreDrawer({
   const [cuisine, setCuisine] = useState('All');
   const [under300, setUnder300] = useState(false);
   const [spicyOnly, setSpicyOnly] = useState(false);
-  const [openOnly, setOpenOnly] = useState(true);
+  const [openOnly, setOpenOnly] = useState(false);
 
   const [restaurants, setRestaurants] = useState<RestaurantItem[]>([]);
   const [selected, setSelected] = useState<RestaurantItem | null>(null);

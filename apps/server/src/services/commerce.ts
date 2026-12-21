@@ -67,7 +67,6 @@ export async function searchRestaurants(user: AuthUser, params: SearchRestaurant
 
   const restaurants = await prisma.restaurant.findMany({
     where: {
-      ...(cityFilter ? { city: { equals: cityFilter } } : {}),
       ...(params.cuisine ? { cuisine: { contains: params.cuisine } } : {}),
       ...(params.min_rating !== undefined ? { rating: { gte: params.min_rating } } : {}),
       ...(params.open_only ? { isOpen: true } : {}),
@@ -83,6 +82,10 @@ export async function searchRestaurants(user: AuthUser, params: SearchRestaurant
     },
   });
 
+  const filteredByCity = cityFilter
+    ? restaurants.filter((r) => r.city.toLowerCase() === cityFilter.trim().toLowerCase())
+    : restaurants;
+
   const q = params.query?.trim().toLowerCase() ?? '';
   const tokens = q.split(/\s+/).filter((t) => t.length > 1);
   const wantsSpicy = tokens.some((t) => SPICY_TOKENS.has(t));
@@ -92,7 +95,7 @@ export async function searchRestaurants(user: AuthUser, params: SearchRestaurant
     (t) => !SPICY_TOKENS.has(t) && !MILD_TOKENS.has(t) && !DESSERT_TOKENS.has(t),
   );
 
-  const results = restaurants
+  const results = filteredByCity
     .map((r) => {
       const safeDishes = r.dishes
         .filter((d) => {

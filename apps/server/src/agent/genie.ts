@@ -39,7 +39,7 @@ function getModel() {
     const groqModel =
       envModel && !envModel.startsWith('gemini') && !envModel.startsWith('google/')
         ? envModel
-        : 'openai/gpt-oss-20b';
+        : 'qwen/qwen3.8-27b';
     return groq(groqModel);
   }
   if (process.env.OPENROUTER_API_KEY) {

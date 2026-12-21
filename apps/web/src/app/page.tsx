@@ -179,7 +179,7 @@ export default function GeniePage() {
   }
 
   return (
-    <div className="h-screen overflow-hidden flex flex-col bg-[#FAF9F7] text-[#18181B]">
+    <div className="h-dvh overflow-hidden flex flex-col bg-[#FAF9F7] text-[#18181B]">
       <Header
         profile={profile}
         activeView={activeView}
@@ -247,7 +247,7 @@ export default function GeniePage() {
       </div>
 
       {/* Main Workspace (strict min-h-0 flex-1 prevents scroll clipping) */}
-      <main className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-3 overflow-hidden">
+      <main className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-3 grid-rows-[minmax(0,1fr)] overflow-hidden">
         <div
           className={`lg:col-span-2 border-r border-zinc-200 min-h-0 h-full overflow-hidden ${
             mobileTab === 'main' ? 'block' : 'hidden lg:block'
