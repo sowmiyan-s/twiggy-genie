@@ -1,0 +1,316 @@
+import express, { type Request, type Response, type NextFunction } from 'express';
+import cors from 'cors';
+import bcrypt from 'bcryptjs';
+import { z, ZodError } from 'zod';
+import { DietSchema, getCityCoordinates } from '@twiggy/shared';
+import { prisma } from './db';
+import {
+  type AuthedRequest,
+  createEvalUserAndToken,
+  issueTokenForUser,
+  requireAuth,
+  toAuthUser,
+} from './services/auth';
+import {
+  addToCart,
+  cancelOrder,
+  clearCart,
+  CommerceError,
+  getRestaurantMenu,
+  placeOrder,
+  previewOrder,
+  searchRestaurants,
+  trackOrder,
+  updateCartItem,
+  viewCart,
+} from './services/commerce';
+import { orderEvents } from './services/simulator';
+
+const SignupSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(6),
+  name: z.string().min(1),
+  city: z.string().min(1),
+  address: z.string().optional(),
+  diet: DietSchema.default('veg'),
+  allergens: z.array(z.string()).default([]),
+  defaultBudget: z.number().positive().default(500),
+});
+
+const LoginSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(1),
+});
+
+const ProfileUpdateSchema = z.object({
+  name: z.string().min(1).optional(),
+  city: z.string().min(1).optional(),
+  address: z.string().min(1).optional(),
+  diet: DietSchema.optional(),
+  allergens: z.array(z.string()).optional(),
+  defaultBudget: z.number().positive().optional(),
+});
+
+export function createApp() {
+  const app = express();
+  app.use(cors());
+  app.use(express.json());
+
+  app.get('/api/health', (_req, res) => {
+    res.json({ ok: true, service: 'twiggy-genie-server' });
+  });
+
+  // Automated Test Contract: POST /api/eval/token
+  app.post('/api/eval/token', async (req, res, next) => {
+    try {
+      const { token } = await createEvalUserAndToken(req.body);
+      res.json({ token });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // M1: Auth
+  app.post('/api/auth/signup', async (req, res, next) => {
+    try {
+      const data = SignupSchema.parse(req.body);
+      const existing = await prisma.user.findUnique({ where: { email: data.email } });
+      if (existing) {
+        res.status(409).json({ error: 'Email already registered' });
+        return;
+      }
+      const coords = getCityCoordinates(data.city);
+      const passwordHash = await bcrypt.hash(data.password, 10);
+      const user = await prisma.user.create({
+        data: {
+          email: data.email,
+          passwordHash,
+          name: data.name,
+          city: data.city,
+          address: data.address ?? coords.defaultAddress,
+          lat: coords.lat,
+          lng: coords.lng,
+          diet: data.diet,
+          allergens: JSON.stringify(data.allergens),
+          defaultBudget: data.defaultBudget,
+        },
+      });
+      const token = await issueTokenForUser(user.id);
+      res.status(201).json({ token, user: toAuthUser(user) });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/auth/login', async (req, res, next) => {
+    try {
+      const data = LoginSchema.parse(req.body);
+      const user = await prisma.user.findUnique({ where: { email: data.email } });
+      if (!user || !(await bcrypt.compare(data.password, user.passwordHash))) {
+        res.status(401).json({ error: 'Invalid email or password' });
+        return;
+      }
+      const token = await issueTokenForUser(user.id);
+      res.json({ token, user: toAuthUser(user) });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // M1: Profile
+  app.get('/api/profile', requireAuth, (req: AuthedRequest, res) => {
+    res.json(req.user);
+  });
+
+  app.put('/api/profile', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const data = ProfileUpdateSchema.parse(req.body);
+      const coords = data.city ? getCityCoordinates(data.city) : undefined;
+      const updated = await prisma.user.update({
+        where: { id: req.user!.id },
+        data: {
+          ...(data.name ? { name: data.name } : {}),
+          ...(data.city ? { city: data.city, lat: coords!.lat, lng: coords!.lng } : {}),
+          ...(data.address ? { address: data.address } : {}),
+          ...(data.diet ? { diet: data.diet } : {}),
+          ...(data.allergens ? { allergens: JSON.stringify(data.allergens) } : {}),
+          ...(data.defaultBudget ? { defaultBudget: data.defaultBudget } : {}),
+        },
+      });
+      res.json(toAuthUser(updated));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // M2: Restaurants & Menus
+  app.get('/api/restaurants', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const result = await searchRestaurants(req.user!, {
+        query: typeof req.query.q === 'string' ? req.query.q : undefined,
+        city: typeof req.query.city === 'string' ? req.query.city : undefined,
+        cuisine: typeof req.query.cuisine === 'string' ? req.query.cuisine : undefined,
+        max_price: req.query.max_price ? Number(req.query.max_price) : undefined,
+        min_rating: req.query.min_rating ? Number(req.query.min_rating) : undefined,
+        max_eta_mins: req.query.max_eta ? Number(req.query.max_eta) : undefined,
+        spicy: req.query.spicy === 'true',
+        open_only: req.query.open_only === 'true',
+      });
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get('/api/restaurants/:id/menu', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const result = await getRestaurantMenu(req.user!, String(req.params.id));
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // M2: Cart
+  app.get('/api/cart', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      res.json(await viewCart(req.user!));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/cart/items', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const { dish_id, quantity } = z
+        .object({ dish_id: z.string().min(1), quantity: z.number().int().default(1) })
+        .parse(req.body);
+      res.json(await addToCart(req.user!, dish_id, quantity));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.patch('/api/cart/items/:dishId', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const { quantity } = z.object({ quantity: z.number().int() }).parse(req.body);
+      res.json(await updateCartItem(req.user!, String(req.params.dishId), quantity));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.delete('/api/cart', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      res.json(await clearCart(req.user!));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // G3: Live Order Tracking SSE
+  app.get('/api/orders/stream', requireAuth, (req: AuthedRequest, res) => {
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    res.flushHeaders();
+
+    const channel = `user:${req.user!.id}`;
+    const listener = (payload: unknown) => {
+      res.write(`data: ${JSON.stringify(payload)}\n\n`);
+    };
+    orderEvents.on(channel, listener);
+
+    const heartbeat = setInterval(() => {
+      res.write(': heartbeat\n\n');
+    }, 15000);
+
+    req.on('close', () => {
+      clearInterval(heartbeat);
+      orderEvents.off(channel, listener);
+    });
+  });
+
+  // M2: Orders
+  app.get('/api/orders', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const orders = await prisma.order.findMany({
+        where: { userId: req.user!.id },
+        include: { restaurant: true },
+        orderBy: { createdAt: 'desc' },
+      });
+      res.json({
+        orders: orders.map((o) => ({
+          id: o.id,
+          status: o.status,
+          restaurant: { id: o.restaurant.id, name: o.restaurant.name },
+          items: JSON.parse(o.itemsJson),
+          total_amount: o.totalAmount,
+          eta_minutes: o.etaMinutes,
+          created_at: o.createdAt.toISOString(),
+        })),
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/orders/preview', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      res.json(await previewOrder(req.user!));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/orders', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const body = z
+        .object({
+          confirmation_id: z.string().optional().default(''),
+          high_value_confirmed: z.boolean().optional().default(false),
+        })
+        .parse(req.body ?? {});
+      const order = await placeOrder(req.user!, body.confirmation_id, body.high_value_confirmed);
+      res.status(201).json(order);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get('/api/orders/:id', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      res.json(await trackOrder(req.user!, String(req.params.id)));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/orders/:id/cancel', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      res.json(await cancelOrder(req.user!, String(req.params.id)));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Error Handler
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (err instanceof CommerceError) {
+      res.status(err.statusCode).json({
+        error: err.message,
+        code: err.code,
+        details: err.details,
+      });
+      return;
+    }
+    if (err instanceof ZodError) {
+      res.status(400).json({ error: 'Validation error', issues: err.issues });
+      return;
+    }
+    console.error('Unhandled error:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  });
+
+  return app;
+}

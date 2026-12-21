@@ -1,0 +1,55 @@
+import { EventEmitter } from 'node:events';
+import { prisma } from '../db';
+
+export const orderEvents = new EventEmitter();
+
+const LIFECYCLE = ['ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED'] as const;
+
+const activeTimers = new Map<string, NodeJS.Timeout[]>();
+
+export function scheduleOrderSimulation(orderId: string, stepDelayMs = 4000) {
+  clearOrderSimulation(orderId);
+  const timers: NodeJS.Timeout[] = [];
+
+  LIFECYCLE.forEach((status, idx) => {
+    const timer = setTimeout(async () => {
+      try {
+        const current = await prisma.order.findUnique({ where: { id: orderId } });
+        if (!current || current.status === 'CANCELLED' || current.status === 'DELIVERED') {
+          clearOrderSimulation(orderId);
+          return;
+        }
+        const message = `Order is now ${status.replace(/_/g, ' ').toLowerCase()}`;
+        await prisma.$transaction([
+          prisma.order.update({
+            where: { id: orderId },
+            data: { status },
+          }),
+          prisma.orderEvent.create({
+            data: { orderId, status, message },
+          }),
+        ]);
+        orderEvents.emit(`user:${current.userId}`, {
+          orderId,
+          status,
+          message,
+          timestamp: new Date().toISOString(),
+        });
+      } catch {
+        // Ignore simulation errors if DB disconnected during tests
+      }
+    }, (idx + 1) * stepDelayMs);
+    timer.unref();
+    timers.push(timer);
+  });
+
+  activeTimers.set(orderId, timers);
+}
+
+export function clearOrderSimulation(orderId: string) {
+  const timers = activeTimers.get(orderId);
+  if (timers) {
+    for (const t of timers) clearTimeout(t);
+    activeTimers.delete(orderId);
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "@twiggy/evals",
+  "version": "1.0.0",
+  "scripts": {
+    "eval": "tsx run-evals.ts"
+  },
+  "dependencies": {
+    "@twiggy/shared": "*",
+    "dotenv": "^16.4.7",
+    "tsx": "^4.19.3"
+  }
+}
