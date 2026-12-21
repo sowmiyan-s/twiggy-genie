@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Check, Clock, Flame, Plus, Search, Star } from 'lucide-react';
+import { ArrowLeft, Check, Clock, Flame, Minus, Plus, Search, Star } from 'lucide-react';
 import { twiggyApi } from '@/lib/api';
 import type { CartState, DishItem, RestaurantItem } from '@/types/twiggy';
 import { DietBadge } from './DietBadge';
@@ -14,15 +14,18 @@ export function ExploreDrawer({
   diet,
   cart,
   onCartUpdated,
+  onUpdateQty,
 }: {
   token: string;
   city?: string;
   diet?: string;
   cart: CartState | null;
   onCartUpdated: (cart: CartState) => void;
+  onUpdateQty: (dishId: string, qty: number) => Promise<void>;
 }) {
   const [query, setQuery] = useState('');
   const [cuisine, setCuisine] = useState('All');
+  const [sortBy, setSortBy] = useState<'recommended' | 'eta' | 'rating'>('recommended');
   const [under300, setUnder300] = useState(false);
   const [spicyOnly, setSpicyOnly] = useState(false);
   const [openOnly, setOpenOnly] = useState(false);
@@ -119,6 +122,15 @@ export function ExploreDrawer({
             </p>
           </div>
 
+          {!selected.is_open && (
+            <div
+              role="status"
+              className="text-xs p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 font-medium"
+            >
+              This restaurant is currently closed and not accepting orders.
+            </div>
+          )}
+
           {error && (
             <div
               role="alert"
@@ -159,6 +171,8 @@ export function ExploreDrawer({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {dishes.map((d) => {
               const isAdded = addedDishId === d.id;
+              const inCart = cart?.items.find((i) => i.dish_id === d.id);
+              const blockedByProfile = d.compatible_with_profile === false;
               return (
                 <div
                   key={d.id}
@@ -177,23 +191,58 @@ export function ExploreDrawer({
                         Contains: {d.allergens.join(', ')}
                       </p>
                     )}
+                    {blockedByProfile && (
+                      <p className="text-[11px] text-amber-800 font-medium mt-0.5">
+                        Not compatible with your diet/allergen profile
+                      </p>
+                    )}
                   </div>
 
                   <div className="flex items-center justify-between pt-2 border-t border-zinc-100">
                     <span className="text-sm font-bold text-zinc-900">₹{d.price}</span>
-                    <button
-                      type="button"
-                      disabled={!selected.is_open || d.compatible_with_profile === false}
-                      onClick={() => handleAdd(d.id)}
-                      className={`px-3 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition ${
-                        isAdded
-                          ? 'bg-emerald-700 text-white'
-                          : 'bg-[#EA580C] hover:bg-[#DC4C07] disabled:bg-zinc-100 disabled:text-zinc-400 text-white'
-                      }`}
-                    >
-                      {isAdded ? <Check className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
-                      {isAdded ? 'Added' : 'Add'}
-                    </button>
+                    {inCart && selected.is_open && !blockedByProfile ? (
+                      <div className="inline-flex items-center gap-1.5 bg-[#F3F2EE] rounded-full px-2 py-1">
+                        <button
+                          type="button"
+                          onClick={() => onUpdateQty(d.id, inCart.quantity - 1)}
+                          aria-label={`Decrease ${d.name}`}
+                          className="h-5 w-5 rounded-full bg-white hover:bg-zinc-200 flex items-center justify-center text-zinc-800 cursor-pointer"
+                        >
+                          <Minus className="w-3 h-3" />
+                        </button>
+                        <span className="text-xs font-semibold w-4 text-center text-zinc-900">
+                          {inCart.quantity}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onUpdateQty(d.id, inCart.quantity + 1)}
+                          aria-label={`Increase ${d.name}`}
+                          className="h-5 w-5 rounded-full bg-white hover:bg-zinc-200 flex items-center justify-center text-zinc-800 cursor-pointer"
+                        >
+                          <Plus className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={!selected.is_open || blockedByProfile}
+                        onClick={() => handleAdd(d.id)}
+                        className={`px-3 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition ${
+                          isAdded
+                            ? 'bg-emerald-700 text-white'
+                            : 'bg-[#EA580C] hover:bg-[#DC4C07] disabled:bg-zinc-100 disabled:text-zinc-400 text-white'
+                        }`}
+                      >
+                        {isAdded ? <Check className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
+                        {!selected.is_open
+                          ? 'Closed'
+                          : blockedByProfile
+                            ? 'Blocked'
+                            : isAdded
+                              ? 'Added'
+                              : 'Add'}
+                      </button>
+                    )}
                   </div>
                 </div>
               );
@@ -251,6 +300,20 @@ export function ExploreDrawer({
               >
                 Open Now
               </button>
+
+              <label htmlFor="explore-sort" className="sr-only">
+                Sort restaurants
+              </label>
+              <select
+                id="explore-sort"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as 'recommended' | 'eta' | 'rating')}
+                className="px-3 py-1.5 rounded-full text-xs border border-zinc-200 bg-white text-zinc-700 cursor-pointer"
+              >
+                <option value="recommended">Sort: Recommended</option>
+                <option value="eta">Fastest ETA</option>
+                <option value="rating">Highest Rating</option>
+              </select>
             </div>
 
             <div className="flex flex-wrap gap-1.5">
@@ -282,7 +345,13 @@ export function ExploreDrawer({
                 <span className="font-semibold uppercase text-emerald-700">{diet ?? 'veg'}</span>
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {restaurants.map((r) => (
+              {[...restaurants]
+                .sort((a, b) => {
+                  if (sortBy === 'eta') return a.eta_minutes - b.eta_minutes;
+                  if (sortBy === 'rating') return b.rating - a.rating;
+                  return 0;
+                })
+                .map((r) => (
                 <button
                   key={r.id}
                   type="button"

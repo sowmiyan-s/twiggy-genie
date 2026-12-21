@@ -132,19 +132,33 @@ export function CartPanel({
             <span>₹{cart.total}</span>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={onPreviewViaGenie}
-              className="py-2 rounded-xl bg-[#F3F2EE] hover:bg-[#E5E2DC] text-zinc-800 font-semibold text-xs flex items-center justify-center gap-1 transition cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-[#EA580C]" /> Ask Genie
-            </button>
+          <div className="flex gap-2">
+            {confirming ? (
+              <button
+                type="button"
+                disabled={placing}
+                onClick={() => {
+                  setConfirming(false);
+                  setHighValueAck(false);
+                }}
+                className="px-3 py-2 rounded-xl bg-[#F3F2EE] hover:bg-[#E5E2DC] text-zinc-700 font-semibold text-xs transition cursor-pointer"
+              >
+                Back
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onPreviewViaGenie}
+                className="flex-1 py-2 rounded-xl bg-[#F3F2EE] hover:bg-[#E5E2DC] text-zinc-800 font-semibold text-xs flex items-center justify-center gap-1 transition cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-[#EA580C]" /> Ask Genie
+              </button>
+            )}
             <button
               type="button"
               disabled={placing || (confirming && cart.requires_high_value_confirmation && !highValueAck)}
               onClick={handleCheckout}
-              className="py-2 rounded-xl bg-[#EA580C] hover:bg-[#DC4C07] disabled:opacity-50 text-white font-semibold text-xs flex items-center justify-center gap-1 transition cursor-pointer"
+              className="flex-1 py-2 rounded-xl bg-[#EA580C] hover:bg-[#DC4C07] disabled:opacity-50 text-white font-semibold text-xs flex items-center justify-center gap-1 transition cursor-pointer"
             >
               <Check className="w-3.5 h-3.5" />
               {placing ? 'Placing…' : confirming ? 'Confirm Order' : 'Place Order'}

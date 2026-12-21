@@ -18,10 +18,10 @@
 ---
 
 ## 2. Production Security & Access Hardening (`apps/server`)
-- [ ] **Lock down CORS:** In `apps/server/src/app.ts`, configure `cors({ origin: process.env.CORS_ORIGIN?.split(',') || '*' })` and set `CORS_ORIGIN` in production to your Vercel frontend URL.
-- [ ] **Protect `/api/admin/*`:** Require an `x-admin-key` header (matching `process.env.ADMIN_API_KEY`) or an `ADMIN` role on `GET /api/admin/orders`, `POST /api/admin/orders/:id/status`, and `GET /api/admin/orders/stream` before exposing publicly.
+- [x] **Lock down CORS:** In `apps/server/src/app.ts`, configure `cors({ origin: process.env.CORS_ORIGIN?.split(',') || '*' })` and set `CORS_ORIGIN` in production to your Vercel frontend URL.
+- [x] **Protect `/api/admin/*`:** Require an `x-admin-key` header (matching `process.env.ADMIN_API_KEY`) or an `ADMIN` role on `GET /api/admin/orders`, `POST /api/admin/orders/:id/status`, and `GET /api/admin/orders/stream` before exposing publicly.
 - [ ] **Production LLM Quota:** Use a `GEMINI_API_KEY` (or paid Groq/OpenRouter tier) in production env vars so Genie never falls back due to Groq's 100 RPD free-tier cap.
-- [ ] **Rate Limiting:** Add `express-rate-limit` on `/api/auth/*`, `/api/eval/token`, and `/api/chat*`.
+- [x] **Rate Limiting:** Add `express-rate-limit` on `/api/auth/*`, `/api/eval/token`, and `/api/chat*`.
 
 ---
 

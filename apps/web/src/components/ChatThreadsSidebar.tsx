@@ -22,7 +22,7 @@ export function ChatThreadsSidebar({
   return (
     <aside
       aria-label="Chat threads"
-      className="hidden md:flex flex-col w-56 shrink-0 border-r border-zinc-200 bg-white h-full min-h-0"
+      className="hidden xl:flex flex-col w-56 shrink-0 border-r border-zinc-200 bg-white h-full min-h-0"
     >
       <div className="p-3 border-b border-zinc-100">
         <button

@@ -1,12 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import {
   ChevronDown,
   Flame,
   LogOut,
   MapPin,
   MessageSquare,
+  Package,
   Plug,
   SlidersHorizontal,
   Store,
@@ -18,8 +20,9 @@ import { NotificationCenter } from './NotificationCenter';
 
 interface HeaderProps {
   profile: UserProfile | null;
-  activeView: 'chat' | 'explore' | 'dispatch';
-  onChangeView: (view: 'chat' | 'explore' | 'dispatch') => void;
+  activeView: 'chat' | 'explore' | 'orders' | 'dispatch';
+  onChangeView: (view: 'chat' | 'explore' | 'orders' | 'dispatch') => void;
+  activeOrdersCount?: number;
   onOpenProfile: () => void;
   onOpenMcp: () => void;
   onSignOut: () => void;
@@ -32,6 +35,7 @@ export function Header({
   profile,
   activeView,
   onChangeView,
+  activeOrdersCount = 0,
   onOpenProfile,
   onOpenMcp,
   onSignOut,
@@ -80,6 +84,22 @@ export function Header({
             <Store className="w-3.5 h-3.5 text-[#EA580C]" />
             Explore Menu
           </button>
+          <Link
+            href="/orders"
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer ${
+              activeView === 'orders'
+                ? 'bg-white text-zinc-900 shadow-2xs'
+                : 'text-zinc-600 hover:text-zinc-900'
+            }`}
+          >
+            <Package className="w-3.5 h-3.5 text-[#EA580C]" />
+            Orders
+            {activeOrdersCount > 0 && (
+              <span className="px-1.5 py-0.2 rounded-full bg-emerald-600 text-white text-[10px] font-bold">
+                {activeOrdersCount}
+              </span>
+            )}
+          </Link>
           {profile?.role === 'ADMIN' && (
             <button
               type="button"
@@ -97,29 +117,8 @@ export function Header({
         </nav>
       </div>
 
-      {/* Right: Quick Location/Diet Pill + Notification Center + Account Menu */}
+      {/* Right: Notification Center + Account Menu */}
       <div className="flex items-center gap-2">
-        {profile && (
-          <button
-            type="button"
-            onClick={onOpenProfile}
-            className="hidden lg:inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-zinc-50 hover:border-[#EA580C]/60 text-zinc-700 border border-zinc-200 transition cursor-pointer"
-          >
-            <MapPin className="w-3 h-3 text-[#EA580C]" />
-            <span className="font-medium">{profile.city}</span>
-            <span className="text-zinc-400">·</span>
-            <span className="uppercase font-semibold text-emerald-700">{profile.diet}</span>
-            {profile.allergens.length > 0 && (
-              <>
-                <span className="text-zinc-400">·</span>
-                <span className="text-red-700">no {profile.allergens.join(', ')}</span>
-              </>
-            )}
-            <span className="text-zinc-400">·</span>
-            <span>₹{profile.defaultBudget}</span>
-          </button>
-        )}
-
         <NotificationCenter
           notifications={notifications}
           onMarkAllRead={onMarkAllRead}

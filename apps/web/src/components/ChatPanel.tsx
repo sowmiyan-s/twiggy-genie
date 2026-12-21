@@ -1,18 +1,28 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUp, Check, Copy, Flame, Mic, MicOff, RotateCcw, Sparkles, User } from 'lucide-react';
-import type { ChatMessage } from '@/types/twiggy';
+import { ArrowUp, Check, Copy, Flame, Mic, MicOff, RotateCcw, Sparkles, Trash2, User } from 'lucide-react';
+import type { CartState, ChatMessage, ChatThread, OrderState } from '@/types/twiggy';
 import { ToolCallCard } from './ToolCallCard';
 import { MarkdownText } from './MarkdownText';
 import { InChatDishCards } from './InChatDishCards';
+import { InChatOrderCard } from './InChatOrderCard';
 
 interface ChatPanelProps {
   messages: ChatMessage[];
   isStreaming: boolean;
+  cart: CartState | null;
+  orders: OrderState[];
   onSend: (text: string) => void;
-  onAddDish: (dishId: string) => Promise<void>;
+  onAddDish: (dishId: string, restaurantId: string, restaurantName: string) => Promise<void>;
+  onUpdateQty: (dishId: string, qty: number) => Promise<void>;
+  onConfirmPreviewOrder: (confirmationId: string, highValueConfirmed: boolean) => Promise<void>;
+  onAskAdmin: (orderId: string, message: string) => Promise<void>;
   onResetChat: () => void;
+  threads?: ChatThread[];
+  activeThreadId?: string | null;
+  onSelectThread?: (thread: ChatThread) => void;
+  onDeleteThread?: (id: string) => void;
 }
 
 const STARTER_PROMPTS = [
@@ -25,14 +35,24 @@ const STARTER_PROMPTS = [
 export function ChatPanel({
   messages,
   isStreaming,
+  cart,
+  orders,
   onSend,
   onAddDish,
+  onUpdateQty,
+  onConfirmPreviewOrder,
+  onAskAdmin,
   onResetChat,
+  threads = [],
+  activeThreadId,
+  onSelectThread,
+  onDeleteThread,
 }: ChatPanelProps) {
   const [input, setInput] = useState('');
   const [listening, setListening] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState('');
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+  const [placingPreview, setPlacingPreview] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -79,13 +99,47 @@ export function ChatPanel({
 
   return (
     <section className="flex flex-col h-full min-h-0 bg-dot-grid">
-      {messages.length > 0 && (
-        <div className="shrink-0 px-4 sm:px-6 py-2 border-b border-zinc-200/70 bg-white/80 backdrop-blur-xs flex items-center justify-between text-xs">
-          <span className="text-zinc-500 font-medium">Genie Order Assistant</span>
+      {(messages.length > 0 || threads.length > 1) && (
+        <div className="shrink-0 px-4 sm:px-6 py-2 border-b border-zinc-200/70 bg-white/80 backdrop-blur-xs flex items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="hidden md:inline text-zinc-500 font-medium">Genie Order Assistant</span>
+            {threads.length > 0 && onSelectThread && (
+              <div className="flex md:hidden items-center gap-1.5 min-w-0">
+                <label htmlFor="mobile-thread-select" className="sr-only">
+                  Switch chat thread
+                </label>
+                <select
+                  id="mobile-thread-select"
+                  value={activeThreadId ?? ''}
+                  onChange={(e) => {
+                    const found = threads.find((t) => t.id === e.target.value);
+                    if (found) onSelectThread(found);
+                  }}
+                  className="max-w-[160px] truncate rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs font-medium text-zinc-800"
+                >
+                  {threads.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.title}
+                    </option>
+                  ))}
+                </select>
+                {threads.length > 1 && activeThreadId && onDeleteThread && (
+                  <button
+                    type="button"
+                    onClick={() => onDeleteThread(activeThreadId)}
+                    aria-label="Delete current chat"
+                    className="p-1 text-zinc-400 hover:text-red-600 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
           <button
             type="button"
             onClick={onResetChat}
-            className="inline-flex items-center gap-1 text-zinc-600 hover:text-zinc-900 font-medium cursor-pointer"
+            className="inline-flex items-center gap-1 text-zinc-600 hover:text-zinc-900 font-medium cursor-pointer shrink-0"
           >
             <RotateCcw className="w-3 h-3" /> New Chat
           </button>
@@ -125,16 +179,29 @@ export function ChatPanel({
           const previewTrace = m.toolCalls?.find(
             (t) => t.name === 'preview_order' && !t.isError,
           );
-          const isHighValue = Boolean(
-            (previewTrace?.result as { requires_high_value_confirmation?: boolean } | undefined)
-              ?.requires_high_value_confirmation,
-          );
+          const previewResult = previewTrace?.result as
+            | { confirmation_id?: string; requires_high_value_confirmation?: boolean }
+            | undefined;
+          const previewConfirmationId = previewResult?.confirmation_id;
+          const isHighValue = Boolean(previewResult?.requires_high_value_confirmation);
           const hasPreview =
             !isUser &&
             idx === messages.length - 1 &&
             !isStreaming &&
             Boolean(previewTrace) &&
             !m.toolCalls?.some((t) => t.name === 'place_order' && !t.isError);
+
+          const placedTrace = m.toolCalls?.find(
+            (t) => (t.name === 'place_order' || t.name === 'track_order') && !t.isError,
+          );
+          const placedOrderId =
+            m.liveOrderId ??
+            (placedTrace?.result && typeof placedTrace.result === 'object'
+              ? (placedTrace.result as { id?: string }).id
+              : undefined);
+          const liveOrder = placedOrderId
+            ? orders.find((o) => o.id === placedOrderId)
+            : undefined;
 
           return (
             <div
@@ -180,7 +247,26 @@ export function ChatPanel({
 
                 {/* Clickable Dish Cards extracted from tool results */}
                 {!isUser && m.toolCalls && m.toolCalls.length > 0 && (
-                  <InChatDishCards traces={m.toolCalls} onAddDish={onAddDish} />
+                  <InChatDishCards
+                    traces={m.toolCalls}
+                    cart={cart}
+                    onAddDish={onAddDish}
+                    onUpdateQty={onUpdateQty}
+                    onPreviewCart={() =>
+                      onSend('Preview my current cart so I can confirm and place the order.')
+                    }
+                  />
+                )}
+
+                {/* Real-time E-Commerce Order Tracking Card */}
+                {!isUser && liveOrder && (
+                  <InChatOrderCard
+                    order={liveOrder}
+                    onAskGenieStatus={(id, restaurantName) =>
+                      onSend(`What is the live status and ETA of order ${id} from ${restaurantName}?`)
+                    }
+                    onAskAdmin={onAskAdmin}
+                  />
                 )}
 
                 {!isUser && m.content && (
@@ -209,21 +295,35 @@ export function ChatPanel({
                     )}
                     <button
                       type="button"
-                      onClick={() =>
-                        onSend(
-                          isHighValue
-                            ? 'Yes, I confirm this high-value order above ₹2,000. Please place it.'
-                            : 'Yes, confirm and place the order.',
-                        )
-                      }
-                      className={`btn-sheen inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-white text-xs font-semibold cursor-pointer w-fit ${
+                      disabled={placingPreview}
+                      onClick={async () => {
+                        if (previewConfirmationId) {
+                          setPlacingPreview(true);
+                          try {
+                            await onConfirmPreviewOrder(previewConfirmationId, isHighValue);
+                          } finally {
+                            setPlacingPreview(false);
+                          }
+                        } else {
+                          onSend(
+                            isHighValue
+                              ? 'Yes, I confirm this high-value order above ₹2,000. Please place it.'
+                              : 'Yes, confirm and place the order.',
+                          );
+                        }
+                      }}
+                      className={`btn-sheen inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-white text-xs font-semibold cursor-pointer w-fit disabled:opacity-50 ${
                         isHighValue
                           ? 'bg-amber-600 hover:bg-amber-700'
                           : 'bg-emerald-700 hover:bg-emerald-800'
                       }`}
                     >
                       <Check className="w-3.5 h-3.5" />
-                      {isHighValue ? 'Yes, Confirm High-Value Order' : 'Yes, Place Order'}
+                      {placingPreview
+                        ? 'Placing Order…'
+                        : isHighValue
+                          ? 'Yes, Confirm High-Value Order'
+                          : 'Yes, Place Order'}
                     </button>
                   </div>
                 )}

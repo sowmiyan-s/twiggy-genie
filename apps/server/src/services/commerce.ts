@@ -608,16 +608,57 @@ export async function placeOrder(
   };
 }
 
-export async function trackOrder(user: AuthUser, orderId: string) {
-  const order = await prisma.order.findUnique({
-    where: { id: orderId },
+export async function listOrders(user: AuthUser) {
+  const orders = await prisma.order.findMany({
+    where: { userId: user.id },
     include: {
       restaurant: true,
       events: { orderBy: { createdAt: 'asc' } },
     },
+    orderBy: { createdAt: 'desc' },
+    take: 20,
   });
+  return {
+    orders: orders.map((o) => ({
+      id: o.id,
+      status: o.status,
+      restaurant: { id: o.restaurant.id, name: o.restaurant.name },
+      items: JSON.parse(o.itemsJson),
+      total_amount: o.totalAmount,
+      eta_minutes: o.etaMinutes,
+      created_at: o.createdAt.toISOString(),
+      events: o.events.map((e) => ({
+        status: e.status,
+        message: e.message,
+        created_at: e.createdAt.toISOString(),
+      })),
+    })),
+  };
+}
+
+export async function trackOrder(user: AuthUser, orderId?: string | null) {
+  const order = orderId
+    ? await prisma.order.findUnique({
+        where: { id: orderId },
+        include: {
+          restaurant: true,
+          events: { orderBy: { createdAt: 'asc' } },
+        },
+      })
+    : await prisma.order.findFirst({
+        where: { userId: user.id },
+        orderBy: { createdAt: 'desc' },
+        include: {
+          restaurant: true,
+          events: { orderBy: { createdAt: 'asc' } },
+        },
+      });
   if (!order || order.userId !== user.id) {
-    throw new CommerceError('NOT_FOUND', `Order ${orderId} not found`, 404);
+    throw new CommerceError(
+      'NOT_FOUND',
+      orderId ? `Order ${orderId} not found` : 'You have no orders yet.',
+      404,
+    );
   }
   return {
     id: order.id,
@@ -626,11 +667,47 @@ export async function trackOrder(user: AuthUser, orderId: string) {
     items: JSON.parse(order.itemsJson),
     total_amount: order.totalAmount,
     eta_minutes: order.etaMinutes,
+    created_at: order.createdAt.toISOString(),
     events: order.events.map((e) => ({
       status: e.status,
       message: e.message,
       created_at: e.createdAt.toISOString(),
     })),
+  };
+}
+
+export async function requestOrderHelp(user: AuthUser, orderId: string, message: string) {
+  const trimmed = message.trim();
+  if (!trimmed) {
+    throw new CommerceError('INVALID_MESSAGE', 'Please describe the issue for support.', 400);
+  }
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    include: { restaurant: true },
+  });
+  if (!order || order.userId !== user.id) {
+    throw new CommerceError('NOT_FOUND', `Order ${orderId} not found`, 404);
+  }
+  const event = await prisma.orderEvent.create({
+    data: {
+      orderId: order.id,
+      status: order.status,
+      message: `Customer Help Request: ${trimmed}`,
+    },
+  });
+  const payload = {
+    orderId: order.id,
+    status: order.status,
+    message: event.message,
+    type: 'help_request',
+    timestamp: event.createdAt.toISOString(),
+  };
+  orderEvents.emit('admin:orders', payload);
+  return {
+    ok: true,
+    order_id: order.id,
+    message: event.message,
+    created_at: event.createdAt.toISOString(),
   };
 }
 

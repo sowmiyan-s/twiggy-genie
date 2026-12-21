@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { AlertCircle, MapPin, ShieldCheck } from 'lucide-react';
 import { API_URL, twiggyApi } from '@/lib/api';
 import type {
@@ -17,7 +18,6 @@ import { Header } from '@/components/Header';
 import { ChatPanel } from '@/components/ChatPanel';
 import { ChatThreadsSidebar } from '@/components/ChatThreadsSidebar';
 import { CartPanel } from '@/components/CartPanel';
-import { OrderTracker } from '@/components/OrderTracker';
 import { ExploreDrawer } from '@/components/ExploreDrawer';
 import { AdminDispatchPanel } from '@/components/AdminDispatchPanel';
 import { ProfileModal } from '@/components/ProfileModal';
@@ -35,8 +35,15 @@ export default function GeniePage() {
   const [orders, setOrders] = useState<OrderState[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [bannerError, setBannerError] = useState('');
+  const [retryAction, setRetryAction] = useState<(() => void) | null>(null);
+  const [pendingCartAction, setPendingCartAction] = useState<{
+    message: string;
+    onConfirm: () => Promise<void>;
+  } | null>(null);
+  const orderThreadMapRef = useRef<Record<string, string>>({});
+  const threadsRef = useRef<ChatThread[]>([]);
 
-  const [activeView, setActiveView] = useState<'chat' | 'explore' | 'dispatch'>('chat');
+  const [activeView, setActiveView] = useState<'chat' | 'explore' | 'orders' | 'dispatch'>('chat');
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [showMcpModal, setShowMcpModal] = useState(false);
   const [mobileTab, setMobileTab] = useState<'main' | 'cart'>('main');
@@ -60,14 +67,34 @@ export default function GeniePage() {
   }, [activeThreadId]);
 
   useEffect(() => {
+    threadsRef.current = threads;
+  }, [threads]);
+
+  function showError(msg: string, retry?: () => void) {
+    setBannerError(msg);
+    setRetryAction(() => retry ?? null);
+  }
+
+  function clearError() {
+    setBannerError('');
+    setRetryAction(null);
+  }
+
+  useEffect(() => {
     const saved = localStorage.getItem('twiggy_token');
     if (saved) setToken(saved);
+    if (typeof window !== 'undefined') {
+      const sp = new URLSearchParams(window.location.search);
+      if (sp.get('view') === 'explore') {
+        setActiveView('explore');
+      }
+    }
   }, []);
 
   useEffect(() => {
     if (!token) return;
     localStorage.setItem('twiggy_token', token);
-    setBannerError('');
+    clearError();
 
     twiggyApi
       .getProfile(token)
@@ -77,15 +104,24 @@ export default function GeniePage() {
         setToken('');
       });
 
-    twiggyApi.getCart(token).then(setCart).catch((err) => {
-      setBannerError(err instanceof Error ? err.message : 'Unable to load cart');
-    });
-    twiggyApi
-      .getOrders(token)
-      .then((d) => setOrders(d.orders))
-      .catch((err) => {
-        setBannerError(err instanceof Error ? err.message : 'Unable to load orders');
-      });
+    const loadCart = () =>
+      twiggyApi
+        .getCart(token)
+        .then(setCart)
+        .catch((err) => {
+          showError(err instanceof Error ? err.message : 'Unable to load cart', loadCart);
+        });
+
+    const loadOrders = () =>
+      twiggyApi
+        .getOrders(token)
+        .then((d) => setOrders(d.orders))
+        .catch((err) => {
+          showError(err instanceof Error ? err.message : 'Unable to load orders', loadOrders);
+        });
+
+    loadCart();
+    loadOrders();
 
     twiggyApi
       .listChats(token)
@@ -106,16 +142,30 @@ export default function GeniePage() {
     const es = new EventSource(`${API_URL}/api/orders/stream?token=${encodeURIComponent(token)}`);
     es.onmessage = (ev) => {
       try {
-        const update = JSON.parse(ev.data) as { orderId: string; status: string; message?: string };
-        setOrders((prev) =>
-          prev.map((o) => (o.id === update.orderId ? { ...o, status: update.status } : o)),
-        );
+        const update = JSON.parse(ev.data) as {
+          orderId: string;
+          status: string;
+          message?: string;
+          timestamp?: string;
+        };
+        const ts = update.timestamp ?? new Date().toISOString();
         const msgText =
           update.message ?? `Order is now ${update.status.replace(/_/g, ' ').toLowerCase()}`;
+        setOrders((prev) =>
+          prev.map((o) =>
+            o.id === update.orderId
+              ? {
+                  ...o,
+                  status: update.status,
+                  events: [
+                    ...(o.events ?? []),
+                    { status: update.status, message: msgText, created_at: ts },
+                  ],
+                }
+              : o,
+          ),
+        );
         pushNotification(`Order ${update.status}`, msgText, 'order');
-        if (update.status && update.status !== 'PLACED') {
-          setMessages((prev) => [...prev, { role: 'assistant', content: `**Order Update:** ${msgText}` }]);
-        }
       } catch {
         // ignore heartbeat
       }
@@ -224,6 +274,11 @@ export default function GeniePage() {
             const tc = payload as ToolCallTrace;
             if (tc.isError) {
               pushNotification('Safety Guardrail', String((tc.result as { error?: string })?.error || 'Blocked'), 'alert');
+            } else if (tc.name === 'place_order' && tc.result && typeof tc.result === 'object') {
+              const placedId = (tc.result as { id?: string }).id;
+              if (placedId && threadId) {
+                orderThreadMapRef.current[placedId] = threadId;
+              }
             }
             setMessages((prev) => {
               const copy = [...prev];
@@ -263,6 +318,79 @@ export default function GeniePage() {
     }
   }
 
+  const activeOrders = orders.filter((o) => !['DELIVERED', 'CANCELLED'].includes(o.status));
+
+  async function handleAskAdmin(orderId: string, message: string) {
+    try {
+      await twiggyApi.requestOrderHelp(token, orderId, message);
+      pushNotification('Support Sent', 'Your help request was sent to Admin.', 'info');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not send help request';
+      showError(msg);
+      throw err;
+    }
+  }
+
+  async function handleCancelOrder(id: string) {
+    try {
+      await twiggyApi.cancelOrder(token, id);
+      setOrders((prev) =>
+        prev.map((o) => (o.id === id ? { ...o, status: 'CANCELLED' } : o)),
+      );
+      pushNotification('Order Cancelled', 'Your order has been cancelled.', 'info');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not cancel order';
+      showError(msg);
+      pushNotification('Cancel Failed', msg, 'alert');
+    }
+  }
+
+  async function handleReorder(restaurantId: string, restaurantName: string, items: CartState['items']) {
+    try {
+      const menu = await twiggyApi.getMenu(token, restaurantId);
+      if (!menu.restaurant.is_open) {
+        showError(`${restaurantName} is currently closed and cannot accept reorders.`);
+        return;
+      }
+      const dishMap = new Map(menu.dishes.map((d) => [d.id, d]));
+      const incompatible = items.filter((item) => {
+        const dish = dishMap.get(item.dish_id);
+        return !dish || dish.compatible_with_profile === false;
+      });
+      if (incompatible.length > 0) {
+        showError(
+          `Cannot reorder: ${incompatible.map((i) => i.name).join(', ')} no longer matches your diet or allergen profile.`,
+        );
+        return;
+      }
+
+      const executeReorder = async () => {
+        try {
+          await twiggyApi.clearCart(token);
+          let latest = null;
+          for (const item of items) {
+            latest = await twiggyApi.addCartItem(token, item.dish_id, item.quantity);
+          }
+          if (latest) setCart(latest);
+          pushNotification('Cart Updated', `Loaded items from ${restaurantName}.`, 'info');
+        } catch (err) {
+          showError(err instanceof Error ? err.message : 'Could not reorder items');
+        }
+      };
+
+      if (cart?.restaurant && cart.items.length > 0 && cart.restaurant.id !== restaurantId) {
+        setPendingCartAction({
+          message: `Your cart has items from ${cart.restaurant.name}. Replace cart with your previous order from ${restaurantName}?`,
+          onConfirm: executeReorder,
+        });
+        return;
+      }
+      await executeReorder();
+    } catch (err) {
+      showError(err instanceof Error ? err.message : 'Could not reorder items');
+    }
+  }
+
   if (!token) {
     return <AuthScreen onAuthenticated={setToken} />;
   }
@@ -272,6 +400,7 @@ export default function GeniePage() {
       <Header
         profile={profile}
         activeView={activeView}
+        activeOrdersCount={activeOrders.length}
         onChangeView={(view) => {
           setActiveView(view);
           setMobileTab('main');
@@ -296,23 +425,67 @@ export default function GeniePage() {
       {bannerError && (
         <div
           role="alert"
-          className="shrink-0 bg-red-50 border-b border-red-200 px-4 py-2 text-xs text-red-800 flex items-center justify-between"
+          className="shrink-0 bg-red-50 border-b border-red-200 px-4 py-2 text-xs text-red-800 flex items-center justify-between gap-3"
         >
           <span className="flex items-center gap-2">
             <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {bannerError}
           </span>
-          <button
-            type="button"
-            onClick={() => setBannerError('')}
-            className="font-semibold underline cursor-pointer"
-          >
-            Dismiss
-          </button>
+          <div className="flex items-center gap-3 shrink-0">
+            {retryAction && (
+              <button
+                type="button"
+                onClick={() => {
+                  const fn = retryAction;
+                  clearError();
+                  fn();
+                }}
+                className="font-semibold underline cursor-pointer"
+              >
+                Retry
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={clearError}
+              className="font-semibold underline cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
+
+      {pendingCartAction && (
+        <div
+          role="alert"
+          className="shrink-0 bg-amber-50 border-b border-amber-200 px-4 py-2.5 text-xs text-amber-900 flex items-center justify-between gap-3"
+        >
+          <span>{pendingCartAction.message}</span>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setPendingCartAction(null)}
+              className="px-2.5 py-1 rounded-lg bg-white border border-amber-200 font-medium cursor-pointer"
+            >
+              Keep Current Cart
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                const action = pendingCartAction.onConfirm;
+                setPendingCartAction(null);
+                await action();
+              }}
+              className="px-2.5 py-1 rounded-lg bg-[#EA580C] text-white font-semibold cursor-pointer"
+            >
+              Replace Cart
+            </button>
+          </div>
         </div>
       )}
 
       {/* Mobile Navigation Bar (customer-only tabs) */}
-      <div className="lg:hidden shrink-0 grid grid-cols-3 border-b border-zinc-200 bg-white text-xs">
+      <div className="lg:hidden shrink-0 grid grid-cols-4 border-b border-zinc-200 bg-white text-xs">
         <button
           type="button"
           onClick={() => {
@@ -321,7 +494,7 @@ export default function GeniePage() {
           }}
           className={`py-2.5 font-semibold ${mobileTab === 'main' && activeView === 'chat' ? 'text-[#EA580C] border-b-2 border-[#EA580C]' : 'text-zinc-500'}`}
         >
-          Genie Chat
+          Chat
         </button>
         <button
           type="button"
@@ -331,21 +504,27 @@ export default function GeniePage() {
           }}
           className={`py-2.5 font-semibold ${mobileTab === 'main' && activeView === 'explore' ? 'text-[#EA580C] border-b-2 border-[#EA580C]' : 'text-zinc-500'}`}
         >
-          Explore Menu
+          Explore
         </button>
+        <Link
+          href="/orders"
+          className="py-2.5 font-semibold text-center text-zinc-500 hover:text-[#EA580C]"
+        >
+          Orders {activeOrders.length > 0 ? `(${activeOrders.length})` : ''}
+        </Link>
         <button
           type="button"
           onClick={() => setMobileTab('cart')}
           className={`py-2.5 font-semibold ${mobileTab === 'cart' ? 'text-[#EA580C] border-b-2 border-[#EA580C]' : 'text-zinc-500'}`}
         >
-          Cart ({cart?.items.length ?? 0}) &amp; Orders
+          Cart ({cart?.items.length ?? 0})
         </button>
       </div>
 
       {/* Main Workspace */}
-      <main className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-3 grid-rows-[minmax(0,1fr)] overflow-hidden">
+      <main className="flex-1 min-h-0 flex overflow-hidden">
         <div
-          className={`lg:col-span-2 border-r border-zinc-200 min-h-0 h-full overflow-hidden flex ${
+          className={`flex-1 min-w-0 border-r border-zinc-200 min-h-0 h-full overflow-hidden flex ${
             mobileTab === 'main' ? 'flex' : 'hidden lg:flex'
           }`}
         >
@@ -370,6 +549,14 @@ export default function GeniePage() {
                 diet={profile?.diet}
                 cart={cart}
                 onCartUpdated={setCart}
+                onUpdateQty={async (id, qty) => {
+                  try {
+                    const updated = await twiggyApi.updateCartItem(token, id, qty);
+                    setCart(updated);
+                  } catch (err) {
+                    showError(err instanceof Error ? err.message : 'Could not update quantity');
+                  }
+                }}
               />
             ) : activeView === 'dispatch' && profile?.role === 'ADMIN' ? (
               <AdminDispatchPanel token={token} />
@@ -377,18 +564,94 @@ export default function GeniePage() {
               <ChatPanel
                 messages={messages}
                 isStreaming={isStreaming}
+                cart={cart}
+                orders={orders}
+                threads={threads}
+                activeThreadId={activeThreadId}
+                onSelectThread={(t) => {
+                  setActiveThreadId(t.id);
+                  setMessages(t.messages ?? []);
+                }}
+                onDeleteThread={deleteThread}
                 onSend={sendMessage}
-                onAddDish={async (dishId) => {
+                onAddDish={async (dishId, restaurantId, restaurantName) => {
+                  const doAdd = async () => {
+                    try {
+                      const updated = await twiggyApi.addCartItem(token, dishId, 1);
+                      setCart(updated);
+                      pushNotification('Cart Updated', 'Added dish to your cart.', 'info');
+                    } catch (err) {
+                      const msg = err instanceof Error ? err.message : 'Could not add dish';
+                      showError(msg);
+                      pushNotification('Safety Guardrail', msg, 'alert');
+                    }
+                  };
+                  if (
+                    cart?.restaurant &&
+                    cart.items.length > 0 &&
+                    restaurantId &&
+                    cart.restaurant.id !== restaurantId
+                  ) {
+                    setPendingCartAction({
+                      message: `Your cart has items from ${cart.restaurant.name}. Replace cart with ${restaurantName}?`,
+                      onConfirm: doAdd,
+                    });
+                    return;
+                  }
+                  await doAdd();
+                }}
+                onUpdateQty={async (id, qty) => {
                   try {
-                    const updated = await twiggyApi.addCartItem(token, dishId, 1);
+                    const updated = await twiggyApi.updateCartItem(token, id, qty);
                     setCart(updated);
-                    pushNotification('Cart Updated', 'Added dish to your cart.', 'info');
                   } catch (err) {
-                    const msg = err instanceof Error ? err.message : 'Could not add dish';
-                    setBannerError(msg);
-                    pushNotification('Safety Guardrail', msg, 'alert');
+                    showError(err instanceof Error ? err.message : 'Could not update quantity');
                   }
                 }}
+                onConfirmPreviewOrder={async (confirmationId, highValueConfirmed) => {
+                  try {
+                    const order = await twiggyApi.placeOrder(
+                      token,
+                      confirmationId,
+                      highValueConfirmed,
+                    );
+                    if (activeThreadIdRef.current) {
+                      orderThreadMapRef.current[order.id] = activeThreadIdRef.current;
+                    }
+                    const orderWithEvent: OrderState = {
+                      ...order,
+                      events: order.events ?? [
+                        {
+                          status: 'PLACED',
+                          message: 'Order placed and sent to restaurant',
+                          created_at: order.created_at ?? new Date().toISOString(),
+                        },
+                      ],
+                    };
+                    setOrders((prev) => [orderWithEvent, ...prev]);
+                    setCart(await twiggyApi.getCart(token));
+                    pushNotification(
+                      'Order Placed',
+                      `${order.restaurant.name} · ₹${order.total_amount}`,
+                      'order',
+                    );
+                    const confirmMsg: ChatMessage = {
+                      role: 'assistant',
+                      content: `Order placed at **${order.restaurant.name}** (₹${order.total_amount}). Live delivery tracking is active below.`,
+                      liveOrderId: order.id,
+                    };
+                    setMessages((prev) => {
+                      const next = [...prev, confirmMsg];
+                      void persistThread(activeThreadIdRef.current, next);
+                      return next;
+                    });
+                  } catch (err) {
+                    const msg = err instanceof Error ? err.message : 'Checkout failed';
+                    showError(msg);
+                    pushNotification('Checkout Blocked', msg, 'alert');
+                  }
+                }}
+                onAskAdmin={handleAskAdmin}
                 onResetChat={createNewThread}
               />
             )}
@@ -397,7 +660,7 @@ export default function GeniePage() {
 
         <aside
           aria-label="Delivery preferences, cart and order tracking"
-          className={`p-4 sm:p-5 space-y-4 overflow-y-auto min-h-0 h-full bg-zinc-50/80 ${
+          className={`w-full lg:w-84 xl:w-96 shrink-0 p-4 sm:p-5 space-y-4 overflow-y-auto min-h-0 h-full bg-zinc-50/80 ${
             mobileTab === 'cart' ? 'block' : 'hidden lg:block'
           }`}
         >
@@ -429,8 +692,22 @@ export default function GeniePage() {
 
           <CartPanel
             cart={cart}
-            onUpdateQty={(id, qty) => twiggyApi.updateCartItem(token, id, qty).then(setCart)}
-            onClear={() => twiggyApi.clearCart(token).then(setCart)}
+            onUpdateQty={async (id, qty) => {
+              try {
+                const updated = await twiggyApi.updateCartItem(token, id, qty);
+                setCart(updated);
+              } catch (err) {
+                showError(err instanceof Error ? err.message : 'Could not update cart');
+              }
+            }}
+            onClear={async () => {
+              try {
+                const updated = await twiggyApi.clearCart(token);
+                setCart(updated);
+              } catch (err) {
+                showError(err instanceof Error ? err.message : 'Could not clear cart');
+              }
+            }}
             onPreviewViaGenie={() => {
               setActiveView('chat');
               setMobileTab('main');
@@ -455,36 +732,14 @@ export default function GeniePage() {
                   ...prev,
                   {
                     role: 'assistant',
-                    content: `Order placed at **${order.restaurant.name}** (₹${order.total_amount}, ETA ${order.eta_minutes} mins). Tracking live updates now.`,
+                    content: `Order placed at **${order.restaurant.name}** (₹${order.total_amount}). Live delivery tracking is active below.`,
+                    liveOrderId: order.id,
                   },
                 ]);
               } catch (err) {
                 const msg = err instanceof Error ? err.message : 'Checkout failed';
-                setBannerError(msg);
+                showError(msg);
                 pushNotification('Checkout Blocked', msg, 'alert');
-              }
-            }}
-          />
-
-          <OrderTracker
-            orders={orders}
-            onCancel={(id) =>
-              twiggyApi.cancelOrder(token, id).then(() =>
-                setOrders((prev) =>
-                  prev.map((o) => (o.id === id ? { ...o, status: 'CANCELLED' } : o)),
-                ),
-              )
-            }
-            onReorder={async (items) => {
-              try {
-                await twiggyApi.clearCart(token);
-                let latest = null;
-                for (const item of items) {
-                  latest = await twiggyApi.addCartItem(token, item.dish_id, item.quantity);
-                }
-                if (latest) setCart(latest);
-              } catch (err) {
-                setBannerError(err instanceof Error ? err.message : 'Could not reorder items');
               }
             }}
           />
@@ -496,7 +751,16 @@ export default function GeniePage() {
         token={token}
         profile={profile}
         onClose={() => setShowProfileModal(false)}
-        onUpdated={setProfile}
+        onUpdated={(updated) => {
+          setProfile(updated);
+          if (cart && cart.items.length > 0) {
+            pushNotification(
+              'Profile Updated',
+              'Note: existing items in your cart will be re-checked against your updated diet/allergens at checkout.',
+              'info',
+            );
+          }
+        }}
       />
       <McpConnectModal
         open={showMcpModal}

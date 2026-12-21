@@ -5,7 +5,7 @@ import { X } from 'lucide-react';
 import { twiggyApi } from '@/lib/api';
 import type { DietType, UserProfile } from '@/types/twiggy';
 
-const CITIES = ['All India', 'Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune'];
+const CITIES = ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune'];
 const DIETS: DietType[] = ['veg', 'jain', 'eggetarian', 'nonveg'];
 const COMMON_ALLERGENS = ['peanut', 'tree_nut', 'shellfish', 'gluten', 'dairy', 'soy', 'sesame'];
 
@@ -23,13 +23,14 @@ export function ProfileModal({ open, token, profile, onClose, onUpdated }: Profi
   const [address, setAddress] = useState(profile?.address ?? '');
   const [diet, setDiet] = useState<DietType>(profile?.diet ?? 'veg');
   const [allergens, setAllergens] = useState<string[]>(profile?.allergens ?? []);
+  const [customAllergen, setCustomAllergen] = useState('');
   const [budget, setBudget] = useState(profile?.defaultBudget ?? 500);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (profile) {
-      setCity(profile.city);
+      setCity(CITIES.includes(profile.city) ? profile.city : 'Bengaluru');
       setAddress(profile.address);
       setDiet(profile.diet);
       setAllergens(profile.allergens);
@@ -49,6 +50,17 @@ export function ProfileModal({ open, token, profile, onClose, onUpdated }: Profi
       prev.includes(item) ? prev.filter((a) => a !== item) : [...prev, item],
     );
   }
+
+  function addCustomAllergen() {
+    const val = customAllergen.trim().toLowerCase();
+    if (!val) return;
+    if (!allergens.includes(val)) {
+      setAllergens((prev) => [...prev, val]);
+    }
+    setCustomAllergen('');
+  }
+
+  const allDisplayAllergens = Array.from(new Set([...COMMON_ALLERGENS, ...allergens]));
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -151,7 +163,7 @@ export function ProfileModal({ open, token, profile, onClose, onUpdated }: Profi
             Allergies &amp; Ingredients to Avoid
           </span>
           <div className="flex flex-wrap gap-1.5">
-            {COMMON_ALLERGENS.map((item) => {
+            {allDisplayAllergens.map((item) => {
               const active = allergens.includes(item);
               return (
                 <button
@@ -169,6 +181,28 @@ export function ProfileModal({ open, token, profile, onClose, onUpdated }: Profi
                 </button>
               );
             })}
+          </div>
+          <div className="flex gap-1.5 mt-2">
+            <input
+              type="text"
+              value={customAllergen}
+              onChange={(e) => setCustomAllergen(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  addCustomAllergen();
+                }
+              }}
+              placeholder="Add custom allergen (e.g. garlic)"
+              className="flex-1 rounded-xl bg-[#F3F2EE] border border-[#E5E2DC] px-3 py-1.5 text-xs text-zinc-900"
+            />
+            <button
+              type="button"
+              onClick={addCustomAllergen}
+              className="px-3 py-1.5 rounded-xl bg-zinc-900 text-white text-xs font-medium cursor-pointer"
+            >
+              Add
+            </button>
           </div>
         </div>
 

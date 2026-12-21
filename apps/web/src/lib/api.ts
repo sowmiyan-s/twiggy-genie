@@ -74,6 +74,15 @@ export const twiggyApi = {
     apiFetch<{ id: string; status: string }>(`/api/orders/${orderId}/cancel`, token, {
       method: 'POST',
     }),
+  requestOrderHelp: (token: string, orderId: string, message: string) =>
+    apiFetch<{ ok: boolean; order_id: string; message: string; created_at: string }>(
+      `/api/orders/${orderId}/help`,
+      token,
+      {
+        method: 'POST',
+        body: JSON.stringify({ message }),
+      },
+    ),
   searchRestaurants: (
     token: string,
     params: {

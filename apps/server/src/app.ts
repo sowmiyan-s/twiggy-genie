@@ -1,5 +1,6 @@
 import express, { type Request, type Response, type NextFunction } from 'express';
 import cors from 'cors';
+import { rateLimit } from 'express-rate-limit';
 import bcrypt from 'bcryptjs';
 import { z, ZodError } from 'zod';
 import { DietSchema, getCityCoordinates } from '@twiggy/shared';
@@ -18,8 +19,10 @@ import {
   clearCart,
   CommerceError,
   getRestaurantMenu,
+  listOrders,
   placeOrder,
   previewOrder,
+  requestOrderHelp,
   searchRestaurants,
   trackOrder,
   updateCartItem,
@@ -56,8 +59,37 @@ const ProfileUpdateSchema = z.object({
 
 export function createApp() {
   const app = express();
-  app.use(cors());
+  app.set('trust proxy', 1);
+
+  const allowedOrigins = process.env.CORS_ORIGIN?.split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  app.use(
+    cors({
+      origin: allowedOrigins && allowedOrigins.length > 0 ? allowedOrigins : '*',
+    }),
+  );
   app.use(express.json());
+
+  const authLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    limit: 60,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: { error: 'Too many authentication requests, please try again shortly.' },
+  });
+
+  const chatLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    limit: 60,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: { error: 'Too many chat requests, please try again shortly.' },
+  });
+
+  app.use('/api/auth', authLimiter);
+  app.use('/api/eval/token', authLimiter);
+  app.use('/api/chat', chatLimiter);
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, service: 'twiggy-genie-server' });
@@ -253,22 +285,7 @@ export function createApp() {
   // M2: Orders
   app.get('/api/orders', requireAuth, async (req: AuthedRequest, res, next) => {
     try {
-      const orders = await prisma.order.findMany({
-        where: { userId: req.user!.id },
-        include: { restaurant: true },
-        orderBy: { createdAt: 'desc' },
-      });
-      res.json({
-        orders: orders.map((o) => ({
-          id: o.id,
-          status: o.status,
-          restaurant: { id: o.restaurant.id, name: o.restaurant.name },
-          items: JSON.parse(o.itemsJson),
-          total_amount: o.totalAmount,
-          eta_minutes: o.etaMinutes,
-          created_at: o.createdAt.toISOString(),
-        })),
-      });
+      res.json(await listOrders(req.user!));
     } catch (err) {
       next(err);
     }
@@ -308,6 +325,15 @@ export function createApp() {
   app.post('/api/orders/:id/cancel', requireAuth, async (req: AuthedRequest, res, next) => {
     try {
       res.json(await cancelOrder(req.user!, String(req.params.id)));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/orders/:id/help', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const body = z.object({ message: z.string().min(1).max(500) }).parse(req.body ?? {});
+      res.status(201).json(await requestOrderHelp(req.user!, String(req.params.id), body.message));
     } catch (err) {
       next(err);
     }

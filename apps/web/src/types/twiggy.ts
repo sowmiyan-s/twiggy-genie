@@ -24,6 +24,7 @@ export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
   toolCalls?: ToolCallTrace[];
+  liveOrderId?: string;
 }
 
 export interface CartItem {
@@ -45,6 +46,12 @@ export interface CartState {
   requires_high_value_confirmation: boolean;
 }
 
+export interface OrderEventItem {
+  status: string;
+  message: string;
+  created_at: string;
+}
+
 export interface OrderState {
   id: string;
   status: string;
@@ -53,6 +60,7 @@ export interface OrderState {
   total_amount: number;
   eta_minutes: number;
   created_at?: string;
+  events?: OrderEventItem[];
 }
 
 export interface DishItem {
