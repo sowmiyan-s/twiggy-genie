@@ -78,9 +78,9 @@ export function ChatPanel({
   }
 
   return (
-    <section className="flex flex-col h-full bg-dot-grid">
+    <section className="flex flex-col h-full min-h-0 bg-dot-grid">
       {messages.length > 0 && (
-        <div className="px-4 sm:px-6 py-2 border-b border-zinc-200/70 bg-white/80 backdrop-blur-xs flex items-center justify-between text-xs">
+        <div className="shrink-0 px-4 sm:px-6 py-2 border-b border-zinc-200/70 bg-white/80 backdrop-blur-xs flex items-center justify-between text-xs">
           <span className="text-zinc-500 font-medium">Genie Order Assistant</span>
           <button
             type="button"

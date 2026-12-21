@@ -10,10 +10,14 @@ const CUISINES = ['All', 'South Indian', 'North Indian', 'Biryani', 'Chinese', '
 
 export function ExploreDrawer({
   token,
+  city,
+  diet,
   cart,
   onCartUpdated,
 }: {
   token: string;
+  city?: string;
+  diet?: string;
   cart: CartState | null;
   onCartUpdated: (cart: CartState) => void;
 }) {
@@ -271,7 +275,12 @@ export function ExploreDrawer({
           ) : restaurants.length === 0 ? (
             <p className="text-xs text-zinc-500">No matching restaurants found.</p>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <>
+              <p className="text-[11px] text-zinc-500">
+                Showing {restaurants.length} restaurants in {city ?? 'your city'} · filtered for{' '}
+                <span className="font-semibold uppercase text-emerald-700">{diet ?? 'veg'}</span>
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {restaurants.map((r) => (
                 <button
                   key={r.id}
@@ -303,6 +312,7 @@ export function ExploreDrawer({
                 </button>
               ))}
             </div>
+            </>
           )}
         </>
       )}

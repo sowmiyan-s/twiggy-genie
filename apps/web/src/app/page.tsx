@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, MapPin } from 'lucide-react';
+import { AlertCircle, MapPin, ShieldCheck } from 'lucide-react';
 import { API_URL, twiggyApi } from '@/lib/api';
 import type { CartState, ChatMessage, OrderState, ToolCallTrace, UserProfile } from '@/types/twiggy';
 import { AuthScreen } from '@/components/AuthScreen';
@@ -22,10 +22,10 @@ export default function GeniePage() {
   const [orders, setOrders] = useState<OrderState[]>([]);
   const [bannerError, setBannerError] = useState('');
 
-  const [showExplore, setShowExplore] = useState(false);
+  const [activeView, setActiveView] = useState<'chat' | 'explore'>('chat');
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [showMcpModal, setShowMcpModal] = useState(false);
-  const [mobileTab, setMobileTab] = useState<'chat' | 'cart'>('chat');
+  const [mobileTab, setMobileTab] = useState<'main' | 'cart'>('main');
 
   useEffect(() => {
     const saved = localStorage.getItem('twiggy_token');
@@ -76,7 +76,6 @@ export default function GeniePage() {
       }
     };
     es.onerror = () => {
-      // EventSource automatically reconnects; surface only if offline
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
         setBannerError('You appear to be offline. Live order updates paused.');
       }
@@ -180,11 +179,14 @@ export default function GeniePage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8F7F4] text-[#18181B]">
+    <div className="h-screen overflow-hidden flex flex-col bg-[#FAF9F7] text-[#18181B]">
       <Header
         profile={profile}
-        showExplore={showExplore}
-        onToggleExplore={() => setShowExplore((v) => !v)}
+        activeView={activeView}
+        onChangeView={(view) => {
+          setActiveView(view);
+          setMobileTab('main');
+        }}
         onOpenProfile={() => setShowProfileModal(true)}
         onOpenMcp={() => setShowMcpModal(true)}
         onSignOut={() => {
@@ -198,7 +200,7 @@ export default function GeniePage() {
       {bannerError && (
         <div
           role="alert"
-          className="bg-red-50 border-b border-red-200 px-4 py-2 text-xs text-red-800 flex items-center justify-between"
+          className="shrink-0 bg-red-50 border-b border-red-200 px-4 py-2 text-xs text-red-800 flex items-center justify-between"
         >
           <span className="flex items-center gap-2">
             <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {bannerError}
@@ -213,32 +215,52 @@ export default function GeniePage() {
         </div>
       )}
 
-      {/* Mobile Tab Switcher */}
-      <div className="lg:hidden grid grid-cols-2 border-b border-[#E5E2DC] bg-white text-xs">
+      {/* Mobile Navigation Bar */}
+      <div className="lg:hidden shrink-0 grid grid-cols-3 border-b border-zinc-200 bg-white text-xs">
         <button
           type="button"
-          onClick={() => setMobileTab('chat')}
-          className={`py-2.5 font-semibold ${mobileTab === 'chat' ? 'text-[#EA580C] border-b-2 border-[#EA580C]' : 'text-zinc-500'}`}
+          onClick={() => {
+            setActiveView('chat');
+            setMobileTab('main');
+          }}
+          className={`py-2.5 font-semibold ${mobileTab === 'main' && activeView === 'chat' ? 'text-[#EA580C] border-b-2 border-[#EA580C]' : 'text-zinc-500'}`}
         >
-          {showExplore ? 'Explore Menus' : 'Genie Chat'}
+          Genie Chat
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setActiveView('explore');
+            setMobileTab('main');
+          }}
+          className={`py-2.5 font-semibold ${mobileTab === 'main' && activeView === 'explore' ? 'text-[#EA580C] border-b-2 border-[#EA580C]' : 'text-zinc-500'}`}
+        >
+          Explore Menu
         </button>
         <button
           type="button"
           onClick={() => setMobileTab('cart')}
           className={`py-2.5 font-semibold ${mobileTab === 'cart' ? 'text-[#EA580C] border-b-2 border-[#EA580C]' : 'text-zinc-500'}`}
         >
-          Cart ({cart?.items.length ?? 0}) &amp; Orders ({orders.length})
+          Cart ({cart?.items.length ?? 0}) &amp; Orders
         </button>
       </div>
 
-      <main className="flex-1 grid grid-cols-1 lg:grid-cols-3 h-[calc(100vh-56px)] overflow-hidden">
+      {/* Main Workspace (strict min-h-0 flex-1 prevents scroll clipping) */}
+      <main className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-3 overflow-hidden">
         <div
-          className={`lg:col-span-2 border-r border-[#E5E2DC] h-full overflow-hidden ${
-            mobileTab === 'chat' ? 'block' : 'hidden lg:block'
+          className={`lg:col-span-2 border-r border-zinc-200 min-h-0 h-full overflow-hidden ${
+            mobileTab === 'main' ? 'block' : 'hidden lg:block'
           }`}
         >
-          {showExplore ? (
-            <ExploreDrawer token={token} cart={cart} onCartUpdated={setCart} />
+          {activeView === 'explore' ? (
+            <ExploreDrawer
+              token={token}
+              city={profile?.city}
+              diet={profile?.diet}
+              cart={cart}
+              onCartUpdated={setCart}
+            />
           ) : (
             <ChatPanel
               messages={messages}
@@ -258,33 +280,44 @@ export default function GeniePage() {
         </div>
 
         <aside
-          aria-label="Delivery, cart and order tracking"
-          className={`p-4 sm:p-5 space-y-4 overflow-y-auto h-full bg-[#F4F4F5]/70 ${
+          aria-label="Delivery preferences, cart and order tracking"
+          className={`p-4 sm:p-5 space-y-4 overflow-y-auto min-h-0 h-full bg-zinc-50/80 ${
             mobileTab === 'cart' ? 'block' : 'hidden lg:block'
           }`}
         >
           {profile && (
-            <button
-              type="button"
-              onClick={() => setShowProfileModal(true)}
-              className="w-full text-left rounded-2xl border border-[#E5E2DC] bg-white p-3.5 hover:border-[#EA580C]/60 transition shadow-2xs cursor-pointer"
-            >
+            <div className="rounded-2xl border border-zinc-200 bg-white p-3.5 space-y-2 shadow-2xs">
               <div className="flex items-center justify-between text-xs">
                 <span className="inline-flex items-center gap-1.5 font-semibold text-zinc-900">
                   <MapPin className="w-3.5 h-3.5 text-[#EA580C]" /> Delivering to {profile.city}
                 </span>
-                <span className="text-[#EA580C] font-semibold">Edit</span>
+                <button
+                  type="button"
+                  onClick={() => setShowProfileModal(true)}
+                  className="text-[#EA580C] font-semibold hover:underline cursor-pointer"
+                >
+                  Edit
+                </button>
               </div>
-              <p className="text-[11px] text-zinc-500 mt-1 truncate">{profile.address}</p>
-            </button>
+              <p className="text-[11px] text-zinc-500 truncate">{profile.address}</p>
+              <div className="pt-1.5 border-t border-zinc-100 flex items-center gap-1.5 text-[11px] text-zinc-600 flex-wrap">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                <span className="font-semibold uppercase text-emerald-700">{profile.diet}</span>
+                <span>· Budget ₹{profile.defaultBudget}</span>
+                {profile.allergens.length > 0 && (
+                  <span className="text-red-700">· Avoid: {profile.allergens.join(', ')}</span>
+                )}
+              </div>
+            </div>
           )}
+
           <CartPanel
             cart={cart}
             onUpdateQty={(id, qty) => twiggyApi.updateCartItem(token, id, qty).then(setCart)}
             onClear={() => twiggyApi.clearCart(token).then(setCart)}
             onPreviewViaGenie={() => {
-              setShowExplore(false);
-              setMobileTab('chat');
+              setActiveView('chat');
+              setMobileTab('main');
               sendMessage('Preview my current cart so I can confirm and place the order.');
             }}
             onDirectCheckout={async (highValueConfirmed) => {
@@ -309,6 +342,7 @@ export default function GeniePage() {
               }
             }}
           />
+
           <OrderTracker
             orders={orders}
             onCancel={(id) =>
