@@ -24,7 +24,7 @@ import {
   updateCartItem,
   viewCart,
 } from './services/commerce';
-import { orderEvents } from './services/simulator';
+import { adminUpdateOrderStatus, orderEvents } from './services/simulator';
 import { handleMcpPost } from './mcp/server';
 import { runGenieTurn, streamGenieTurn } from './agent/genie';
 
@@ -310,6 +310,166 @@ export function createApp() {
     } catch (err) {
       next(err);
     }
+  });
+
+  // Multi-Thread Chat Management
+  app.get('/api/chats', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const threads = await prisma.chatThread.findMany({
+        where: { userId: req.user!.id },
+        orderBy: { updatedAt: 'desc' },
+      });
+      res.json({
+        threads: threads.map((t) => ({
+          id: t.id,
+          title: t.title,
+          messages: JSON.parse(t.messagesJson),
+          created_at: t.createdAt.toISOString(),
+          updated_at: t.updatedAt.toISOString(),
+        })),
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/chats', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const body = z
+        .object({
+          title: z.string().min(1).max(80).default('New Order Chat'),
+          messages: z.array(z.unknown()).default([]),
+        })
+        .parse(req.body ?? {});
+      const thread = await prisma.chatThread.create({
+        data: {
+          userId: req.user!.id,
+          title: body.title,
+          messagesJson: JSON.stringify(body.messages),
+        },
+      });
+      res.status(201).json({
+        id: thread.id,
+        title: thread.title,
+        messages: JSON.parse(thread.messagesJson),
+        created_at: thread.createdAt.toISOString(),
+        updated_at: thread.updatedAt.toISOString(),
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.patch('/api/chats/:id', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const body = z
+        .object({
+          title: z.string().min(1).max(80).optional(),
+          messages: z.array(z.unknown()).optional(),
+        })
+        .parse(req.body ?? {});
+      const existing = await prisma.chatThread.findUnique({
+        where: { id: String(req.params.id) },
+      });
+      if (!existing || existing.userId !== req.user!.id) {
+        res.status(404).json({ error: 'Chat thread not found' });
+        return;
+      }
+      const updated = await prisma.chatThread.update({
+        where: { id: existing.id },
+        data: {
+          ...(body.title ? { title: body.title } : {}),
+          ...(body.messages ? { messagesJson: JSON.stringify(body.messages) } : {}),
+        },
+      });
+      res.json({
+        id: updated.id,
+        title: updated.title,
+        messages: JSON.parse(updated.messagesJson),
+        created_at: updated.createdAt.toISOString(),
+        updated_at: updated.updatedAt.toISOString(),
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.delete('/api/chats/:id', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const existing = await prisma.chatThread.findUnique({
+        where: { id: String(req.params.id) },
+      });
+      if (!existing || existing.userId !== req.user!.id) {
+        res.status(404).json({ error: 'Chat thread not found' });
+        return;
+      }
+      await prisma.chatThread.delete({ where: { id: existing.id } });
+      res.json({ ok: true });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Admin / Live Dispatch Order Management
+  app.get('/api/admin/orders', requireAuth, async (_req: AuthedRequest, res, next) => {
+    try {
+      const orders = await prisma.order.findMany({
+        include: { restaurant: true, user: true },
+        orderBy: { createdAt: 'desc' },
+        take: 50,
+      });
+      res.json({
+        orders: orders.map((o) => ({
+          id: o.id,
+          status: o.status,
+          restaurant: { id: o.restaurant.id, name: o.restaurant.name, city: o.restaurant.city },
+          customer: { name: o.user.name, city: o.user.city, diet: o.user.diet },
+          items: JSON.parse(o.itemsJson),
+          total_amount: o.totalAmount,
+          eta_minutes: o.etaMinutes,
+          created_at: o.createdAt.toISOString(),
+        })),
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/admin/orders/:id/status', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const body = z
+        .object({
+          status: z
+            .enum(['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'])
+            .optional(),
+        })
+        .parse(req.body ?? {});
+      const updated = await adminUpdateOrderStatus(String(req.params.id), body.status);
+      if (!updated) {
+        res.status(404).json({ error: 'Order not found' });
+        return;
+      }
+      res.json(updated);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get('/api/admin/orders/stream', requireAuth, (req: AuthedRequest, res) => {
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    res.flushHeaders();
+
+    const listener = (payload: unknown) => {
+      res.write(`data: ${JSON.stringify(payload)}\n\n`);
+    };
+    orderEvents.on('admin:orders', listener);
+    const heartbeat = setInterval(() => res.write(': heartbeat\n\n'), 15000);
+    req.on('close', () => {
+      clearInterval(heartbeat);
+      orderEvents.off('admin:orders', listener);
+    });
   });
 
   // M4 & G1: Genie Chat Endpoints

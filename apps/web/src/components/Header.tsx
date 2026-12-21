@@ -10,17 +10,22 @@ import {
   Plug,
   SlidersHorizontal,
   Store,
+  Truck,
   User,
 } from 'lucide-react';
-import type { UserProfile } from '@/types/twiggy';
+import type { AppNotification, UserProfile } from '@/types/twiggy';
+import { NotificationCenter } from './NotificationCenter';
 
 interface HeaderProps {
   profile: UserProfile | null;
-  activeView: 'chat' | 'explore';
-  onChangeView: (view: 'chat' | 'explore') => void;
+  activeView: 'chat' | 'explore' | 'dispatch';
+  onChangeView: (view: 'chat' | 'explore' | 'dispatch') => void;
   onOpenProfile: () => void;
   onOpenMcp: () => void;
   onSignOut: () => void;
+  notifications: AppNotification[];
+  onMarkAllRead: () => void;
+  onClearNotifications: () => void;
 }
 
 export function Header({
@@ -30,6 +35,9 @@ export function Header({
   onOpenProfile,
   onOpenMcp,
   onSignOut,
+  notifications,
+  onMarkAllRead,
+  onClearNotifications,
 }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -44,7 +52,10 @@ export function Header({
           <span className="font-bold text-base tracking-tight text-zinc-900">Twiggy Genie</span>
         </div>
 
-        <nav aria-label="Primary navigation" className="hidden sm:flex items-center gap-1 bg-zinc-100 p-1 rounded-xl border border-zinc-200">
+        <nav
+          aria-label="Primary navigation"
+          className="hidden sm:flex items-center gap-1 bg-zinc-100 p-1 rounded-xl border border-zinc-200"
+        >
           <button
             type="button"
             onClick={() => onChangeView('chat')}
@@ -69,16 +80,28 @@ export function Header({
             <Store className="w-3.5 h-3.5 text-[#EA580C]" />
             Explore Menu
           </button>
+          <button
+            type="button"
+            onClick={() => onChangeView('dispatch')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer ${
+              activeView === 'dispatch'
+                ? 'bg-white text-zinc-900 shadow-2xs'
+                : 'text-zinc-600 hover:text-zinc-900'
+            }`}
+          >
+            <Truck className="w-3.5 h-3.5 text-[#EA580C]" />
+            Live Dispatch
+          </button>
         </nav>
       </div>
 
-      {/* Right: Quick Location/Diet Pill + Structured Account Menu */}
-      <div className="flex items-center gap-2.5">
+      {/* Right: Quick Location/Diet Pill + Notification Center + Account Menu */}
+      <div className="flex items-center gap-2">
         {profile && (
           <button
             type="button"
             onClick={onOpenProfile}
-            className="hidden md:inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-zinc-50 hover:border-[#EA580C]/60 text-zinc-700 border border-zinc-200 transition cursor-pointer"
+            className="hidden lg:inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-zinc-50 hover:border-[#EA580C]/60 text-zinc-700 border border-zinc-200 transition cursor-pointer"
           >
             <MapPin className="w-3 h-3 text-[#EA580C]" />
             <span className="font-medium">{profile.city}</span>
@@ -95,6 +118,12 @@ export function Header({
           </button>
         )}
 
+        <NotificationCenter
+          notifications={notifications}
+          onMarkAllRead={onMarkAllRead}
+          onClear={onClearNotifications}
+        />
+
         <div className="relative">
           <button
             type="button"
@@ -106,7 +135,7 @@ export function Header({
             <span className="h-6 w-6 rounded-full bg-orange-100 text-[#EA580C] flex items-center justify-center">
               <User className="w-3.5 h-3.5" />
             </span>
-            <span className="hidden sm:inline max-w-[110px] truncate">
+            <span className="hidden sm:inline max-w-[100px] truncate">
               {profile?.name || 'Account'}
             </span>
             <ChevronDown className="w-3.5 h-3.5 text-zinc-500" />

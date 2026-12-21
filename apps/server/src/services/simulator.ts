@@ -29,12 +29,14 @@ export function scheduleOrderSimulation(orderId: string, stepDelayMs = 4000) {
             data: { orderId, status, message },
           }),
         ]);
-        orderEvents.emit(`user:${current.userId}`, {
+        const payload = {
           orderId,
           status,
           message,
           timestamp: new Date().toISOString(),
-        });
+        };
+        orderEvents.emit(`user:${current.userId}`, payload);
+        orderEvents.emit('admin:orders', payload);
       } catch {
         // Ignore simulation errors if DB disconnected during tests
       }
@@ -61,4 +63,45 @@ export async function resumeInFlightOrders(stepDelayMs = 4000) {
   for (const order of inFlight) {
     scheduleOrderSimulation(order.id, stepDelayMs);
   }
+}
+
+const ALL_STAGES = ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED'] as const;
+
+export async function adminUpdateOrderStatus(orderId: string, requestedStatus?: string) {
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    include: { restaurant: true },
+  });
+  if (!order) return null;
+
+  let nextStatus = requestedStatus;
+  if (!nextStatus) {
+    const idx = ALL_STAGES.indexOf(order.status as (typeof ALL_STAGES)[number]);
+    if (idx >= 0 && idx < ALL_STAGES.length - 1) {
+      nextStatus = ALL_STAGES[idx + 1];
+    } else {
+      nextStatus = order.status;
+    }
+  }
+
+  if (nextStatus === 'CANCELLED' || nextStatus === 'DELIVERED') {
+    clearOrderSimulation(orderId);
+  }
+
+  const message = `Order is now ${nextStatus.replace(/_/g, ' ').toLowerCase()}`;
+  await prisma.$transaction([
+    prisma.order.update({ where: { id: orderId }, data: { status: nextStatus } }),
+    prisma.orderEvent.create({ data: { orderId, status: nextStatus, message } }),
+  ]);
+
+  const payload = {
+    orderId,
+    status: nextStatus,
+    message,
+    timestamp: new Date().toISOString(),
+  };
+  orderEvents.emit(`user:${order.userId}`, payload);
+  orderEvents.emit('admin:orders', payload);
+
+  return { id: orderId, status: nextStatus, message };
 }

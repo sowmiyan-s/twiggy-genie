@@ -1,31 +1,63 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, MapPin, ShieldCheck } from 'lucide-react';
 import { API_URL, twiggyApi } from '@/lib/api';
-import type { CartState, ChatMessage, OrderState, ToolCallTrace, UserProfile } from '@/types/twiggy';
+import type {
+  AppNotification,
+  CartState,
+  ChatMessage,
+  ChatThread,
+  OrderState,
+  ToolCallTrace,
+  UserProfile,
+} from '@/types/twiggy';
 import { AuthScreen } from '@/components/AuthScreen';
 import { Header } from '@/components/Header';
 import { ChatPanel } from '@/components/ChatPanel';
+import { ChatThreadsSidebar } from '@/components/ChatThreadsSidebar';
 import { CartPanel } from '@/components/CartPanel';
 import { OrderTracker } from '@/components/OrderTracker';
 import { ExploreDrawer } from '@/components/ExploreDrawer';
+import { AdminDispatchPanel } from '@/components/AdminDispatchPanel';
 import { ProfileModal } from '@/components/ProfileModal';
 import { McpConnectModal } from '@/components/McpConnectModal';
 
 export default function GeniePage() {
   const [token, setToken] = useState('');
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [threads, setThreads] = useState<ChatThread[]>([]);
+  const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
+  const activeThreadIdRef = useRef<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
   const [cart, setCart] = useState<CartState | null>(null);
   const [orders, setOrders] = useState<OrderState[]>([]);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [bannerError, setBannerError] = useState('');
 
-  const [activeView, setActiveView] = useState<'chat' | 'explore'>('chat');
+  const [activeView, setActiveView] = useState<'chat' | 'explore' | 'dispatch'>('chat');
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [showMcpModal, setShowMcpModal] = useState(false);
   const [mobileTab, setMobileTab] = useState<'main' | 'cart'>('main');
+
+  function pushNotification(title: string, message: string, type: AppNotification['type'] = 'info') {
+    setNotifications((prev) => [
+      {
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        title,
+        message,
+        type,
+        read: false,
+        timestamp: new Date().toISOString(),
+      },
+      ...prev.slice(0, 29),
+    ]);
+  }
+
+  useEffect(() => {
+    activeThreadIdRef.current = activeThreadId;
+  }, [activeThreadId]);
 
   useEffect(() => {
     const saved = localStorage.getItem('twiggy_token');
@@ -55,6 +87,22 @@ export default function GeniePage() {
         setBannerError(err instanceof Error ? err.message : 'Unable to load orders');
       });
 
+    twiggyApi
+      .listChats(token)
+      .then(async (d) => {
+        if (d.threads.length > 0) {
+          setThreads(d.threads);
+          setActiveThreadId(d.threads[0].id);
+          setMessages(d.threads[0].messages ?? []);
+        } else {
+          const created = await twiggyApi.createChat(token, 'Order Chat 1', []);
+          setThreads([created]);
+          setActiveThreadId(created.id);
+          setMessages([]);
+        }
+      })
+      .catch(() => {});
+
     const es = new EventSource(`${API_URL}/api/orders/stream?token=${encodeURIComponent(token)}`);
     es.onmessage = (ev) => {
       try {
@@ -62,14 +110,11 @@ export default function GeniePage() {
         setOrders((prev) =>
           prev.map((o) => (o.id === update.orderId ? { ...o, status: update.status } : o)),
         );
+        const msgText =
+          update.message ?? `Order is now ${update.status.replace(/_/g, ' ').toLowerCase()}`;
+        pushNotification(`Order ${update.status}`, msgText, 'order');
         if (update.status && update.status !== 'PLACED') {
-          setMessages((prev) => [
-            ...prev,
-            {
-              role: 'assistant',
-              content: `**Order Update:** ${update.message ?? `Order is now ${update.status.replace(/_/g, ' ').toLowerCase()}`}`,
-            },
-          ]);
+          setMessages((prev) => [...prev, { role: 'assistant', content: `**Order Update:** ${msgText}` }]);
         }
       } catch {
         // ignore heartbeat
@@ -83,11 +128,47 @@ export default function GeniePage() {
     return () => es.close();
   }, [token]);
 
+  async function persistThread(threadId: string | null, nextMessages: ChatMessage[]) {
+    if (!threadId || !token) return;
+    const firstUser = nextMessages.find((m) => m.role === 'user')?.content;
+    const autoTitle = firstUser ? firstUser.slice(0, 34) + (firstUser.length > 34 ? '…' : '') : undefined;
+    try {
+      const updated = await twiggyApi.updateChat(token, threadId, {
+        ...(autoTitle ? { title: autoTitle } : {}),
+        messages: nextMessages,
+      });
+      setThreads((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+    } catch {
+      // ignore background persistence failure
+    }
+  }
+
+  async function createNewThread() {
+    if (!token) return;
+    const created = await twiggyApi.createChat(token, `Order Chat ${threads.length + 1}`, []);
+    setThreads((prev) => [created, ...prev]);
+    setActiveThreadId(created.id);
+    setMessages([]);
+  }
+
+  async function deleteThread(id: string) {
+    if (!token || threads.length <= 1) return;
+    await twiggyApi.deleteChat(token, id).catch(() => {});
+    const remaining = threads.filter((t) => t.id !== id);
+    setThreads(remaining);
+    if (activeThreadId === id && remaining[0]) {
+      setActiveThreadId(remaining[0].id);
+      setMessages(remaining[0].messages ?? []);
+    }
+  }
+
   async function sendMessage(content: string) {
     if (!content || isStreaming) return;
     setBannerError('');
+    const threadId = activeThreadIdRef.current;
     const nextMessages: ChatMessage[] = [...messages, { role: 'user', content }];
-    setMessages([...nextMessages, { role: 'assistant', content: '', toolCalls: [] }]);
+    let finalMessages: ChatMessage[] = [...nextMessages, { role: 'assistant', content: '', toolCalls: [] }];
+    setMessages(finalMessages);
     setIsStreaming(true);
 
     try {
@@ -136,18 +217,24 @@ export default function GeniePage() {
               if (last?.role === 'assistant') {
                 copy[copy.length - 1] = { ...last, content: last.content + payload.delta };
               }
+              finalMessages = copy;
               return copy;
             });
           } else if (eventName === 'tool') {
+            const tc = payload as ToolCallTrace;
+            if (tc.isError) {
+              pushNotification('Safety Guardrail', String((tc.result as { error?: string })?.error || 'Blocked'), 'alert');
+            }
             setMessages((prev) => {
               const copy = [...prev];
               const last = copy[copy.length - 1];
               if (last?.role === 'assistant') {
                 copy[copy.length - 1] = {
                   ...last,
-                  toolCalls: [...(last.toolCalls ?? []), payload as ToolCallTrace],
+                  toolCalls: [...(last.toolCalls ?? []), tc],
                 };
               }
+              finalMessages = copy;
               return copy;
             });
           } else if (eventName === 'done') {
@@ -158,9 +245,11 @@ export default function GeniePage() {
           }
         }
       }
+      await persistThread(threadId, finalMessages);
     } catch (err) {
       const errMsg = err instanceof Error ? err.message : 'Something went wrong';
       setBannerError(errMsg);
+      pushNotification('Chat Error', errMsg, 'alert');
       setMessages((prev) => {
         const copy = [...prev];
         const last = copy[copy.length - 1];
@@ -194,7 +283,14 @@ export default function GeniePage() {
           setToken('');
           setProfile(null);
           setMessages([]);
+          setThreads([]);
+          setNotifications([]);
         }}
+        notifications={notifications}
+        onMarkAllRead={() =>
+          setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
+        }
+        onClearNotifications={() => setNotifications([])}
       />
 
       {bannerError && (
@@ -216,7 +312,7 @@ export default function GeniePage() {
       )}
 
       {/* Mobile Navigation Bar */}
-      <div className="lg:hidden shrink-0 grid grid-cols-3 border-b border-zinc-200 bg-white text-xs">
+      <div className="lg:hidden shrink-0 grid grid-cols-4 border-b border-zinc-200 bg-white text-[11px]">
         <button
           type="button"
           onClick={() => {
@@ -225,7 +321,7 @@ export default function GeniePage() {
           }}
           className={`py-2.5 font-semibold ${mobileTab === 'main' && activeView === 'chat' ? 'text-[#EA580C] border-b-2 border-[#EA580C]' : 'text-zinc-500'}`}
         >
-          Genie Chat
+          Chat
         </button>
         <button
           type="button"
@@ -235,48 +331,78 @@ export default function GeniePage() {
           }}
           className={`py-2.5 font-semibold ${mobileTab === 'main' && activeView === 'explore' ? 'text-[#EA580C] border-b-2 border-[#EA580C]' : 'text-zinc-500'}`}
         >
-          Explore Menu
+          Explore
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setActiveView('dispatch');
+            setMobileTab('main');
+          }}
+          className={`py-2.5 font-semibold ${mobileTab === 'main' && activeView === 'dispatch' ? 'text-[#EA580C] border-b-2 border-[#EA580C]' : 'text-zinc-500'}`}
+        >
+          Dispatch
         </button>
         <button
           type="button"
           onClick={() => setMobileTab('cart')}
           className={`py-2.5 font-semibold ${mobileTab === 'cart' ? 'text-[#EA580C] border-b-2 border-[#EA580C]' : 'text-zinc-500'}`}
         >
-          Cart ({cart?.items.length ?? 0}) &amp; Orders
+          Cart ({cart?.items.length ?? 0})
         </button>
       </div>
 
-      {/* Main Workspace (strict min-h-0 flex-1 prevents scroll clipping) */}
+      {/* Main Workspace */}
       <main className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-3 grid-rows-[minmax(0,1fr)] overflow-hidden">
         <div
-          className={`lg:col-span-2 border-r border-zinc-200 min-h-0 h-full overflow-hidden ${
-            mobileTab === 'main' ? 'block' : 'hidden lg:block'
+          className={`lg:col-span-2 border-r border-zinc-200 min-h-0 h-full overflow-hidden flex ${
+            mobileTab === 'main' ? 'flex' : 'hidden lg:flex'
           }`}
         >
-          {activeView === 'explore' ? (
-            <ExploreDrawer
-              token={token}
-              city={profile?.city}
-              diet={profile?.diet}
-              cart={cart}
-              onCartUpdated={setCart}
-            />
-          ) : (
-            <ChatPanel
-              messages={messages}
-              isStreaming={isStreaming}
-              onSend={sendMessage}
-              onAddDish={async (dishId) => {
-                try {
-                  const updated = await twiggyApi.addCartItem(token, dishId, 1);
-                  setCart(updated);
-                } catch (err) {
-                  setBannerError(err instanceof Error ? err.message : 'Could not add dish');
-                }
+          {activeView === 'chat' && (
+            <ChatThreadsSidebar
+              threads={threads}
+              activeId={activeThreadId}
+              onSelect={(t) => {
+                setActiveThreadId(t.id);
+                setMessages(t.messages ?? []);
               }}
-              onResetChat={() => setMessages([])}
+              onCreate={createNewThread}
+              onDelete={deleteThread}
             />
           )}
+
+          <div className="flex-1 min-w-0 h-full overflow-hidden">
+            {activeView === 'explore' ? (
+              <ExploreDrawer
+                token={token}
+                city={profile?.city}
+                diet={profile?.diet}
+                cart={cart}
+                onCartUpdated={setCart}
+              />
+            ) : activeView === 'dispatch' ? (
+              <AdminDispatchPanel token={token} />
+            ) : (
+              <ChatPanel
+                messages={messages}
+                isStreaming={isStreaming}
+                onSend={sendMessage}
+                onAddDish={async (dishId) => {
+                  try {
+                    const updated = await twiggyApi.addCartItem(token, dishId, 1);
+                    setCart(updated);
+                    pushNotification('Cart Updated', 'Added dish to your cart.', 'info');
+                  } catch (err) {
+                    const msg = err instanceof Error ? err.message : 'Could not add dish';
+                    setBannerError(msg);
+                    pushNotification('Safety Guardrail', msg, 'alert');
+                  }
+                }}
+                onResetChat={createNewThread}
+              />
+            )}
+          </div>
         </div>
 
         <aside
@@ -330,6 +456,11 @@ export default function GeniePage() {
                 );
                 setOrders((prev) => [order, ...prev]);
                 setCart(await twiggyApi.getCart(token));
+                pushNotification(
+                  'Order Placed',
+                  `${order.restaurant.name} · ₹${order.total_amount}`,
+                  'order',
+                );
                 setMessages((prev) => [
                   ...prev,
                   {
@@ -338,7 +469,9 @@ export default function GeniePage() {
                   },
                 ]);
               } catch (err) {
-                setBannerError(err instanceof Error ? err.message : 'Checkout failed');
+                const msg = err instanceof Error ? err.message : 'Checkout failed';
+                setBannerError(msg);
+                pushNotification('Checkout Blocked', msg, 'alert');
               }
             }}
           />

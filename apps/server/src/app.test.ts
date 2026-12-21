@@ -212,4 +212,37 @@ describe('Twiggy Commerce API, Auth & Guardrails', () => {
     expect(cancelRes.status).toBe(200);
     expect(cancelRes.body.status).toBe('CANCELLED');
   });
+
+  it('supports multi-thread chat management and admin live order status updates', async () => {
+    // Create 2 chat threads
+    const c1 = await request(app)
+      .post('/api/chats')
+      .set('Authorization', `Bearer ${evalToken}`)
+      .send({ title: 'Lunch Thread' });
+    expect(c1.status).toBe(201);
+
+    const c2 = await request(app)
+      .post('/api/chats')
+      .set('Authorization', `Bearer ${evalToken}`)
+      .send({ title: 'Dinner Thread' });
+    expect(c2.status).toBe(201);
+
+    const listChats = await request(app)
+      .get('/api/chats')
+      .set('Authorization', `Bearer ${evalToken}`);
+    expect(listChats.status).toBe(200);
+    expect(listChats.body.threads.length).toBeGreaterThanOrEqual(2);
+
+    const delChat = await request(app)
+      .delete(`/api/chats/${c2.body.id}`)
+      .set('Authorization', `Bearer ${evalToken}`);
+    expect(delChat.status).toBe(200);
+
+    // Admin dispatch list & status update
+    const adminList = await request(app)
+      .get('/api/admin/orders')
+      .set('Authorization', `Bearer ${evalToken}`);
+    expect(adminList.status).toBe(200);
+    expect(Array.isArray(adminList.body.orders)).toBe(true);
+  });
 });

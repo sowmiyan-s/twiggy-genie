@@ -81,3 +81,25 @@ export interface RestaurantItem {
   eta_minutes: number;
   matching_dishes: DishItem[];
 }
+
+export interface ChatThread {
+  id: string;
+  title: string;
+  messages: ChatMessage[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AppNotification {
+  id: string;
+  title: string;
+  message: string;
+  type: 'order' | 'alert' | 'info';
+  read: boolean;
+  timestamp: string;
+}
+
+export interface AdminOrder extends OrderState {
+  restaurant: { id: string; name: string; city?: string };
+  customer?: { name: string; city: string; diet: string };
+}

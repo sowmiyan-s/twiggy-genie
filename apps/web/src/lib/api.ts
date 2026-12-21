@@ -1,4 +1,14 @@
-import type { CartState, DietType, OrderState, RestaurantItem, DishItem, UserProfile } from '@/types/twiggy';
+import type {
+  AdminOrder,
+  CartState,
+  ChatMessage,
+  ChatThread,
+  DietType,
+  DishItem,
+  OrderState,
+  RestaurantItem,
+  UserProfile,
+} from '@/types/twiggy';
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -89,5 +99,29 @@ export const twiggyApi = {
     apiFetch<{ restaurant: RestaurantItem; dishes: DishItem[] }>(
       `/api/restaurants/${restaurantId}/menu`,
       token,
+    ),
+  listChats: (token: string) => apiFetch<{ threads: ChatThread[] }>('/api/chats', token),
+  createChat: (token: string, title = 'New Order Chat', messages: ChatMessage[] = []) =>
+    apiFetch<ChatThread>('/api/chats', token, {
+      method: 'POST',
+      body: JSON.stringify({ title, messages }),
+    }),
+  updateChat: (token: string, id: string, data: { title?: string; messages?: ChatMessage[] }) =>
+    apiFetch<ChatThread>(`/api/chats/${id}`, token, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+  deleteChat: (token: string, id: string) =>
+    apiFetch<{ ok: boolean }>(`/api/chats/${id}`, token, { method: 'DELETE' }),
+  getAdminOrders: (token: string) =>
+    apiFetch<{ orders: AdminOrder[] }>('/api/admin/orders', token),
+  updateAdminOrderStatus: (token: string, orderId: string, status?: string) =>
+    apiFetch<{ id: string; status: string; message: string }>(
+      `/api/admin/orders/${orderId}/status`,
+      token,
+      {
+        method: 'POST',
+        body: JSON.stringify(status ? { status } : {}),
+      },
     ),
 };
