@@ -1,0 +1,83 @@
+export type DietType = 'veg' | 'jain' | 'eggetarian' | 'nonveg';
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  name: string;
+  city: string;
+  address: string;
+  diet: DietType;
+  allergens: string[];
+  defaultBudget: number;
+}
+
+export interface ToolCallTrace {
+  name: string;
+  args: Record<string, unknown>;
+  result: unknown;
+  isError: boolean;
+  durationMs: number;
+}
+
+export interface ChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+  toolCalls?: ToolCallTrace[];
+}
+
+export interface CartItem {
+  dish_id: string;
+  name: string;
+  quantity: number;
+  unit_price: number;
+  line_total: number;
+  veg_type?: string;
+  spice_level?: number;
+}
+
+export interface CartState {
+  restaurant: { id: string; name: string; city: string; is_open: boolean } | null;
+  items: CartItem[];
+  subtotal: number;
+  total: number;
+  eta_minutes: number;
+  requires_high_value_confirmation: boolean;
+}
+
+export interface OrderState {
+  id: string;
+  status: string;
+  restaurant: { id: string; name: string };
+  items?: CartItem[];
+  total_amount: number;
+  eta_minutes: number;
+  created_at?: string;
+}
+
+export interface DishItem {
+  id: string;
+  restaurant_id: string;
+  name: string;
+  veg_type: 'veg' | 'egg' | 'nonveg';
+  jain_friendly: boolean;
+  spice_level: number;
+  allergens: string[];
+  price: number;
+  prep_minutes: number;
+  rating: number;
+  compatible_with_profile?: boolean;
+}
+
+export interface RestaurantItem {
+  id: string;
+  name: string;
+  city: string;
+  cuisine: string;
+  description: string;
+  rating: number;
+  open_hours: string;
+  is_open: boolean;
+  price_band: number;
+  eta_minutes: number;
+  matching_dishes: DishItem[];
+}

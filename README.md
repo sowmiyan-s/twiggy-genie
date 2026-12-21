@@ -68,6 +68,15 @@ Point MCP Inspector, Cursor, or Claude Desktop (Streamable HTTP) to:
 ## Running Evals (M6)
 Set `GEMINI_API_KEY` (or `GROQ_API_KEY` / `OPENROUTER_API_KEY`) in `.env`, then run:
 ```bash
-npm run eval -- --limit=25
+npx tsx evals/run-evals.ts --limit=25
 ```
-This runs 25+ sample intents from `data/twiggy_genie_v1/intents.json` end-to-end and reports task success rate, constraint violations, average tool calls, latency, and estimated LLM cost.
+
+### Observed Eval Results (20 Intents, Groq `openai/gpt-oss-20b`)
+| Metric | Result |
+|---|---|
+| Intents Run | 20 |
+| Task Success | 19/20 (95.0%) |
+| Constraint Violations | 1 (Intent #13) |
+| Avg Tool Calls / Intent | 0.85 |
+| Avg / P95 Latency | 5,357 ms / 13,202 ms |
+| Est. LLM Cost | \$0.0070 |

@@ -1,1 +1,26 @@
 @import "tailwindcss";
+
+:root {
+  --bg-app: #0f0e0d;
+  --bg-surface: #181614;
+  --bg-elevated: #221f1c;
+  --border-subtle: #2e2925;
+  --accent-saffron: #ff6b2c;
+}
+
+body {
+  background-color: var(--bg-app);
+  color: #f5f2ed;
+}
+
+/* Modern Web Guidance: prevent page scroll under native <dialog> modals */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: rgba(8, 7, 6, 0.72);
+  backdrop-filter: blur(6px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}

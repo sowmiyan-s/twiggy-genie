@@ -90,7 +90,7 @@ export async function searchRestaurants(user: AuthUser, params: SearchRestaurant
         is_open: r.isOpen,
         price_band: r.priceBand,
         eta_minutes: etaMinutes,
-        matching_dishes: safeDishes.slice(0, 5).map((d) => ({
+        matching_dishes: safeDishes.slice(0, 3).map((d) => ({
           id: d.id,
           name: d.name,
           price: d.price,
@@ -108,6 +108,7 @@ export async function searchRestaurants(user: AuthUser, params: SearchRestaurant
     .filter((r) => (params.max_eta_mins !== undefined ? r.eta_minutes <= params.max_eta_mins : true))
     .filter((r) => (params.max_price !== undefined || params.spicy ? r.matching_dishes.length > 0 : true))
     .sort((a, b) => b.rating - a.rating)
+    .slice(0, 5)
     .map(({ _matchesQuery, ...rest }) => rest);
 
   return { restaurants: results };

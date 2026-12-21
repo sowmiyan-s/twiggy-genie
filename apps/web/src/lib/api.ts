@@ -1,0 +1,65 @@
+import type { CartState, DietType, OrderState, RestaurantItem, DishItem, UserProfile } from '@/types/twiggy';
+
+export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+
+export async function apiFetch<T>(
+  path: string,
+  token: string,
+  init: RequestInit = {},
+): Promise<T> {
+  const res = await fetch(`${API_URL}${path}`, {
+    ...init,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(init.headers ?? {}),
+    },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error((data as { error?: string }).error || `Request failed (${res.status})`);
+  }
+  return data as T;
+}
+
+export const twiggyApi = {
+  getProfile: (token: string) => apiFetch<UserProfile>('/api/profile', token),
+  updateProfile: (
+    token: string,
+    payload: Partial<{
+      name: string;
+      city: string;
+      address: string;
+      diet: DietType;
+      allergens: string[];
+      defaultBudget: number;
+    }>,
+  ) => apiFetch<UserProfile>('/api/profile', token, { method: 'PUT', body: JSON.stringify(payload) }),
+  getCart: (token: string) => apiFetch<CartState>('/api/cart', token),
+  addCartItem: (token: string, dishId: string, quantity = 1) =>
+    apiFetch<CartState>('/api/cart/items', token, {
+      method: 'POST',
+      body: JSON.stringify({ dish_id: dishId, quantity }),
+    }),
+  updateCartItem: (token: string, dishId: string, quantity: number) =>
+    apiFetch<CartState>(`/api/cart/items/${dishId}`, token, {
+      method: 'PATCH',
+      body: JSON.stringify({ quantity }),
+    }),
+  clearCart: (token: string) => apiFetch<CartState>('/api/cart', token, { method: 'DELETE' }),
+  getOrders: (token: string) => apiFetch<{ orders: OrderState[] }>('/api/orders', token),
+  cancelOrder: (token: string, orderId: string) =>
+    apiFetch<{ id: string; status: string }>(`/api/orders/${orderId}/cancel`, token, {
+      method: 'POST',
+    }),
+  searchRestaurants: (token: string, query = '') =>
+    apiFetch<{ restaurants: RestaurantItem[] }>(
+      `/api/restaurants?open_only=false${query ? `&q=${encodeURIComponent(query)}` : ''}`,
+      token,
+    ),
+  getMenu: (token: string, restaurantId: string) =>
+    apiFetch<{ restaurant: RestaurantItem; dishes: DishItem[] }>(
+      `/api/restaurants/${restaurantId}/menu`,
+      token,
+    ),
+};

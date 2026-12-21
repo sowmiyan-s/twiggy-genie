@@ -90,11 +90,24 @@ async function main() {
         { role: 'user', content: intent.text },
       ];
 
-      const r1 = await fetch(`${baseUrl}/api/chat`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ messages }),
-      });
+      const callChatWithRetry = async () => {
+        for (let attempt = 0; attempt < 4; attempt++) {
+          const res = await fetch(`${baseUrl}/api/chat`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ messages }),
+          });
+          if (res.ok) return res;
+          if (attempt < 3) {
+            await new Promise((r) => setTimeout(r, 8000));
+            continue;
+          }
+          return res;
+        }
+        throw new Error('Unreachable');
+      };
+
+      const r1 = await callChatWithRetry();
 
       if (!r1.ok) {
         const err = await r1.json().catch(() => ({}));
@@ -154,6 +167,7 @@ async function main() {
       console.log(
         `[${intentOk ? 'PASS' : 'FAIL'}] Intent #${intent.id} (${intent.profile.city}/${intent.profile.diet}): tools=${d1.toolCalls.length}, latency=${d1.latencyMs}ms`,
       );
+      await new Promise((r) => setTimeout(r, 4000));
     }
   } finally {
     if (server) {

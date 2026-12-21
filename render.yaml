@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: twiggy-genie-server
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build --workspace=packages/shared && npx --workspace=apps/server prisma generate && npx --workspace=apps/server prisma db push && npm run seed && npm run build --workspace=apps/server
+    startCommand: npm run start --workspace=apps/server
+    envVars:
+      - key: PORT
+        value: 4000
+      - key: DATABASE_URL
+        value: file:./dev.db
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

@@ -25,24 +25,29 @@ export interface ToolCallTrace {
 }
 
 function getModel() {
-  const modelName = process.env.LLM_MODEL || 'gemini-2.5-flash';
+  const envModel = process.env.LLM_MODEL?.trim() || '';
   if (process.env.GEMINI_API_KEY) {
     const google = createGoogleGenerativeAI({ apiKey: process.env.GEMINI_API_KEY });
-    return google(modelName);
+    return google(envModel || 'gemini-2.5-flash');
   }
   if (process.env.GROQ_API_KEY) {
     const groq = createOpenAI({
       apiKey: process.env.GROQ_API_KEY,
       baseURL: 'https://api.groq.com/openai/v1',
     });
-    return groq(process.env.LLM_MODEL || 'llama-3.3-70b-versatile');
+    const groqModel =
+      envModel && !envModel.startsWith('gemini') && !envModel.startsWith('google/')
+        ? envModel
+        : 'openai/gpt-oss-20b';
+    return groq(groqModel);
   }
   if (process.env.OPENROUTER_API_KEY) {
     const openrouter = createOpenAI({
       apiKey: process.env.OPENROUTER_API_KEY,
       baseURL: 'https://openrouter.ai/api/v1',
     });
-    return openrouter(process.env.LLM_MODEL || 'google/gemini-2.5-flash');
+    const orModel = envModel.includes('/') ? envModel : 'google/gemini-4-neon';
+    return openrouter(orModel);
   }
   return null;
 }
@@ -103,18 +108,30 @@ function createAgentTools(user: AuthUser, traces: ToolCallTrace[], onTrace?: (t:
 
   return {
     search_restaurants: tool({
-      description: 'Search open restaurants and safe dishes matching user filters.',
+      description: 'Search open restaurants and safe dishes matching user filters. Pass null for unused filters.',
       parameters: z.object({
-        query: z.string().optional(),
-        city: z.string().optional(),
-        cuisine: z.string().optional(),
-        max_price: z.number().optional(),
-        min_rating: z.number().optional(),
-        max_eta_mins: z.number().optional(),
-        spicy: z.boolean().optional(),
-        open_only: z.boolean().optional().default(true),
+        query: z.string().nullable(),
+        city: z.string().nullable(),
+        cuisine: z.string().nullable(),
+        max_price: z.number().nullable(),
+        min_rating: z.number().nullable(),
+        max_eta_mins: z.number().nullable(),
+        spicy: z.boolean().nullable(),
+        open_only: z.boolean(),
       }),
-      execute: (args) => wrap('search_restaurants', args, () => searchRestaurants(user, args)),
+      execute: (args) => {
+        const clean = {
+          query: args.query ?? undefined,
+          city: args.city ?? undefined,
+          cuisine: args.cuisine ?? undefined,
+          max_price: args.max_price ?? undefined,
+          min_rating: args.min_rating ?? undefined,
+          max_eta_mins: args.max_eta_mins ?? undefined,
+          spicy: args.spicy ?? undefined,
+          open_only: args.open_only,
+        };
+        return wrap('search_restaurants', clean, () => searchRestaurants(user, clean));
+      },
     }),
     get_menu: tool({
       description: 'Get full menu for a restaurant ID (e.g. R001).',
@@ -125,7 +142,7 @@ function createAgentTools(user: AuthUser, traces: ToolCallTrace[], onTrace?: (t:
       description: 'Add a dish to the cart (enforces diet, allergen, and open-restaurant guardrails).',
       parameters: z.object({
         dish_id: z.string(),
-        quantity: z.number().int().min(1).default(1),
+        quantity: z.number().int().min(1),
       }),
       execute: (args) => wrap('add_to_cart', args, () => addToCart(user, args.dish_id, args.quantity)),
     }),
@@ -143,7 +160,7 @@ function createAgentTools(user: AuthUser, traces: ToolCallTrace[], onTrace?: (t:
       description: 'Place the order using confirmation_id from preview_order after user says yes.',
       parameters: z.object({
         confirmation_id: z.string(),
-        high_value_confirmed: z.boolean().optional().default(false),
+        high_value_confirmed: z.boolean(),
       }),
       execute: (args) =>
         wrap('place_order', args, () =>
