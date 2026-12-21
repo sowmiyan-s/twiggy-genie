@@ -25,6 +25,7 @@ import {
   viewCart,
 } from './services/commerce';
 import { orderEvents } from './services/simulator';
+import { handleMcpPost } from './mcp/server';
 
 const SignupSchema = z.object({
   email: z.string().email(),
@@ -58,6 +59,21 @@ export function createApp() {
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, service: 'twiggy-genie-server' });
+  });
+
+  // M3: Remote Streamable HTTP MCP Endpoint
+  app.post('/mcp', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      await handleMcpPost(req, res);
+    } catch (err) {
+      next(err);
+    }
+  });
+  app.get('/mcp', requireAuth, (_req, res) => {
+    res.status(405).json({ error: 'Method Not Allowed (stateless Streamable HTTP)' });
+  });
+  app.delete('/mcp', requireAuth, (_req, res) => {
+    res.status(200).json({ ok: true });
   });
 
   // Automated Test Contract: POST /api/eval/token
