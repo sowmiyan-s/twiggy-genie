@@ -26,6 +26,7 @@ import {
 } from './services/commerce';
 import { orderEvents } from './services/simulator';
 import { handleMcpPost } from './mcp/server';
+import { runGenieTurn, streamGenieTurn } from './agent/genie';
 
 const SignupSchema = z.object({
   email: z.string().email(),
@@ -307,6 +308,49 @@ export function createApp() {
       res.json(await cancelOrder(req.user!, String(req.params.id)));
     } catch (err) {
       next(err);
+    }
+  });
+
+  // M4 & G1: Genie Chat Endpoints
+  const ChatSchema = z.object({
+    messages: z.array(
+      z.object({
+        role: z.enum(['user', 'assistant']),
+        content: z.string(),
+      }),
+    ),
+  });
+
+  app.post('/api/chat', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const { messages } = ChatSchema.parse(req.body);
+      const reply = await runGenieTurn(req.user!, messages);
+      res.json(reply);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/chat/stream', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const { messages } = ChatSchema.parse(req.body);
+      res.setHeader('Content-Type', 'text/event-stream');
+      res.setHeader('Cache-Control', 'no-cache');
+      res.setHeader('Connection', 'keep-alive');
+      res.flushHeaders();
+
+      await streamGenieTurn(req.user!, messages, (event, data) => {
+        res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+      });
+      res.end();
+    } catch (err) {
+      if (!res.headersSent) {
+        next(err);
+      } else {
+        const msg = err instanceof Error ? err.message : 'Stream error';
+        res.write(`event: error\ndata: ${JSON.stringify({ error: msg })}\n\n`);
+        res.end();
+      }
     }
   });
 

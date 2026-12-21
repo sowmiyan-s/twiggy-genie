@@ -47,7 +47,16 @@ export function createUserMcpServer(user: AuthUser): McpServer {
     version: '1.0.0',
   });
 
-  server.tool(
+  const register = (
+    name: string,
+    description: string,
+    schema: Record<string, z.ZodTypeAny>,
+    handler: (args: Record<string, unknown>) => ReturnType<typeof runTool>,
+  ) => {
+    (server.tool as unknown as (...a: unknown[]) => void)(name, description, schema, handler);
+  };
+
+  register(
     'search_restaurants',
     'Search restaurants and matching safe dishes filtered by city, cuisine, price, rating, spice level, and delivery ETA.',
     {
@@ -58,45 +67,54 @@ export function createUserMcpServer(user: AuthUser): McpServer {
       min_rating: z.number().min(1).max(5).optional().describe('Minimum restaurant rating'),
       max_eta_mins: z.number().positive().optional().describe('Maximum delivery ETA in minutes'),
       spicy: z.boolean().optional().describe('Only include spicy dishes (spice_level >= 3)'),
-      open_only: z.boolean().optional().default(true).describe('Only return open restaurants'),
+      open_only: z.boolean().optional().describe('Only return open restaurants (default true)'),
     },
-    async (args) => runTool(() => searchRestaurants(user, args)),
+    (args) =>
+      runTool(() =>
+        searchRestaurants(user, {
+          ...(args as Parameters<typeof searchRestaurants>[1]),
+          open_only: (args.open_only as boolean | undefined) ?? true,
+        }),
+      ),
   );
 
-  server.tool(
+  register(
     'get_menu',
     'Get full menu for a restaurant by restaurant_id (e.g. R001), annotated with profile compatibility.',
     {
       restaurant_id: z.string().min(1).describe('Restaurant ID, e.g. R001'),
     },
-    async ({ restaurant_id }) => runTool(() => getRestaurantMenu(user, restaurant_id)),
+    (args) => runTool(() => getRestaurantMenu(user, String(args.restaurant_id))),
   );
 
-  server.tool(
+  register(
     'add_to_cart',
     'Add a dish to the user cart. Enforces diet, allergen, and restaurant-open guardrails in code.',
     {
       dish_id: z.string().min(1).describe('Dish ID, e.g. D0001'),
-      quantity: z.number().int().min(1).max(50).default(1).describe('Quantity to add'),
+      quantity: z.number().int().min(1).max(50).optional().describe('Quantity to add (default 1)'),
     },
-    async ({ dish_id, quantity }) => runTool(() => addToCart(user, dish_id, quantity)),
+    (args) =>
+      runTool(() =>
+        addToCart(user, String(args.dish_id), Number(args.quantity ?? 1)),
+      ),
   );
 
-  server.tool(
+  register(
     'view_cart',
     'View current cart items, subtotal, total, ETA, and whether high-value confirmation (> ₹2,000) is required.',
     {},
-    async () => runTool(() => viewCart(user)),
+    () => runTool(() => viewCart(user)),
   );
 
-  server.tool(
+  register(
     'preview_order',
     'Preview the current cart and generate a short-lived confirmation_id required by place_order.',
     {},
-    async () => runTool(() => previewOrder(user)),
+    () => runTool(() => previewOrder(user)),
   );
 
-  server.tool(
+  register(
     'place_order',
     'Place an order using a valid, unexpired confirmation_id from preview_order.',
     {
@@ -104,29 +122,34 @@ export function createUserMcpServer(user: AuthUser): McpServer {
       high_value_confirmed: z
         .boolean()
         .optional()
-        .default(false)
         .describe('Must be true when order total exceeds ₹2,000'),
     },
-    async ({ confirmation_id, high_value_confirmed }) =>
-      runTool(() => placeOrder(user, confirmation_id, high_value_confirmed)),
+    (args) =>
+      runTool(() =>
+        placeOrder(
+          user,
+          String(args.confirmation_id),
+          Boolean(args.high_value_confirmed ?? false),
+        ),
+      ),
   );
 
-  server.tool(
+  register(
     'track_order',
     'Track current order status (PLACED, ACCEPTED, PREPARING, OUT_FOR_DELIVERY, DELIVERED, CANCELLED) and timeline.',
     {
       order_id: z.string().min(1).describe('Order ID'),
     },
-    async ({ order_id }) => runTool(() => trackOrder(user, order_id)),
+    (args) => runTool(() => trackOrder(user, String(args.order_id))),
   );
 
-  server.tool(
+  register(
     'cancel_order',
     'Cancel an order if it has not yet gone out for delivery.',
     {
       order_id: z.string().min(1).describe('Order ID'),
     },
-    async ({ order_id }) => runTool(() => cancelOrder(user, order_id)),
+    (args) => runTool(() => cancelOrder(user, String(args.order_id))),
   );
 
   return server;

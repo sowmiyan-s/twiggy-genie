@@ -1,0 +1,73 @@
+# Twiggy Genie — AI Food Ordering over MCP
+
+Twiggy Genie is a full-stack JavaScript/TypeScript food ordering platform across 6 Indian cities (**Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, Pune**), exposing Twiggy's catalogue, cart, and order lifecycle over **Model Context Protocol (MCP)** alongside **Genie**, Twiggy's own streaming AI web agent.
+
+---
+
+## Architecture
+
+1. **Twiggy Commerce API (`apps/server`)** — Express + Prisma (SQLite locally / PostgreSQL in production), seeded with 120 restaurants (`R001`–`R120`) and 3,000 dishes (`D0001`–`D3000`). Includes an asynchronous order-status simulator (`PLACED` → `ACCEPTED` → `PREPARING` → `OUT_FOR_DELIVERY` → `DELIVERED`) and SSE live tracking (`/api/orders/stream`).
+2. **Remote Streamable HTTP MCP Server (`/mcp`)** — Built with `@modelcontextprotocol/sdk`, authenticated per user via `Authorization: Bearer <token>`, exposing 8 typed tools:
+   - `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`
+   - Enforces **code-level guardrails (M5)**: allergen blocking, strict diet enforcement (`veg`, `jain`, `eggetarian`, `nonveg`), closed-restaurant rejection, unexpired `confirmation_id` from `preview_order`, >₹2,000 high-value re-confirmation, and prompt-injection sanitization.
+3. **Genie Web App (`apps/web`)** — Next.js App Router + Tailwind CSS + Vercel AI SDK (`ai`), featuring streaming chat, inline **Tool-Call Trace (`G1`)**, a **Live Cart Panel**, **Preference Memory (`G2`)**, and **Live Order Tracking (`G3`)**.
+
+---
+
+## Quick Start (Local)
+
+```bash
+# 1. Install dependencies
+npm install
+
+# 2. Configure environment
+cp .env.example .env
+cp .env.example apps/server/.env
+# Add GEMINI_API_KEY, GROQ_API_KEY, or OPENROUTER_API_KEY in .env
+
+# 3. Push schema & seed 120 restaurants and 3,000 dishes
+npx --workspace=apps/server prisma db push
+npm run seed
+
+# 4. Run tests
+npm test --workspace=packages/shared
+npm test --workspace=apps/server
+
+# 5. Start backend (port 4000) and frontend (port 3000)
+npm run dev:server
+npm run dev:web
+```
+
+---
+
+## Automated Test Token & MCP Setup
+
+### Get a Test Bearer Token (`POST /api/eval/token`)
+```bash
+curl -X POST http://localhost:4000/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{
+    "diet": "veg",
+    "allergens": ["peanut"],
+    "city": "Bengaluru",
+    "budget": 500
+  }'
+```
+Response:
+```json
+{ "token": "twg_..." }
+```
+
+### Connect an MCP Client (`/mcp`)
+Point MCP Inspector, Cursor, or Claude Desktop (Streamable HTTP) to:
+- **URL:** `http://localhost:4000/mcp`
+- **Header:** `Authorization: Bearer <token>`
+
+---
+
+## Running Evals (M6)
+Set `GEMINI_API_KEY` (or `GROQ_API_KEY` / `OPENROUTER_API_KEY`) in `.env`, then run:
+```bash
+npm run eval -- --limit=25
+```
+This runs 25+ sample intents from `data/twiggy_genie_v1/intents.json` end-to-end and reports task success rate, constraint violations, average tool calls, latency, and estimated LLM cost.
