@@ -238,11 +238,10 @@ describe('Twiggy Commerce API, Auth & Guardrails', () => {
       .set('Authorization', `Bearer ${evalToken}`);
     expect(delChat.status).toBe(200);
 
-    // Admin dispatch list & status update
+    // Normal USER must be blocked from Admin Dispatch endpoints (403 Forbidden)
     const adminList = await request(app)
       .get('/api/admin/orders')
       .set('Authorization', `Bearer ${evalToken}`);
-    expect(adminList.status).toBe(200);
-    expect(Array.isArray(adminList.body.orders)).toBe(true);
+    expect(adminList.status).toBe(403);
   });
 });

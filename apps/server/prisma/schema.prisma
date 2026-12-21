@@ -19,6 +19,7 @@ model User {
   diet          String              @default("veg")
   allergens     String              @default("[]")
   defaultBudget Int                 @default(500)
+  role          String              @default("USER")
   createdAt     DateTime            @default(now())
   tokens        Token[]
   cart          Cart?

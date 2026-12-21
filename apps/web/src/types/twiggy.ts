@@ -9,6 +9,7 @@ export interface UserProfile {
   diet: DietType;
   allergens: string[];
   defaultBudget: number;
+  role?: 'USER' | 'ADMIN';
 }
 
 export interface ToolCallTrace {

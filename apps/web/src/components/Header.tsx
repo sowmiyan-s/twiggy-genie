@@ -80,18 +80,20 @@ export function Header({
             <Store className="w-3.5 h-3.5 text-[#EA580C]" />
             Explore Menu
           </button>
-          <button
-            type="button"
-            onClick={() => onChangeView('dispatch')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer ${
-              activeView === 'dispatch'
-                ? 'bg-white text-zinc-900 shadow-2xs'
-                : 'text-zinc-600 hover:text-zinc-900'
-            }`}
-          >
-            <Truck className="w-3.5 h-3.5 text-[#EA580C]" />
-            Live Dispatch
-          </button>
+          {profile?.role === 'ADMIN' && (
+            <button
+              type="button"
+              onClick={() => onChangeView('dispatch')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer ${
+                activeView === 'dispatch'
+                  ? 'bg-white text-zinc-900 shadow-2xs'
+                  : 'text-zinc-600 hover:text-zinc-900'
+              }`}
+            >
+              <Truck className="w-3.5 h-3.5 text-[#EA580C]" />
+              Live Dispatch
+            </button>
+          )}
         </nav>
       </div>
 

@@ -15,6 +15,7 @@ export interface AuthUser {
   diet: string;
   allergens: string[];
   defaultBudget: number;
+  role: string;
 }
 
 export interface AuthedRequest extends Request {
@@ -42,6 +43,7 @@ export function toAuthUser(u: {
   diet: string;
   allergens: string;
   defaultBudget: number;
+  role?: string;
 }): AuthUser {
   return {
     id: u.id,
@@ -54,6 +56,7 @@ export function toAuthUser(u: {
     diet: u.diet,
     allergens: parseAllergens(u.allergens),
     defaultBudget: u.defaultBudget,
+    role: u.role ?? 'USER',
   };
 }
 
@@ -95,6 +98,14 @@ export async function requireAuth(req: AuthedRequest, res: Response, next: NextF
 
   req.user = user;
   req.token = bearer;
+  next();
+}
+
+export function requireAdmin(req: AuthedRequest, res: Response, next: NextFunction) {
+  if (!req.user || req.user.role !== 'ADMIN') {
+    res.status(403).json({ error: 'Forbidden: Admin access required' });
+    return;
+  }
   next();
 }
 

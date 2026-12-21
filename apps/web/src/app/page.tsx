@@ -311,8 +311,8 @@ export default function GeniePage() {
         </div>
       )}
 
-      {/* Mobile Navigation Bar */}
-      <div className="lg:hidden shrink-0 grid grid-cols-4 border-b border-zinc-200 bg-white text-[11px]">
+      {/* Mobile Navigation Bar (customer-only tabs) */}
+      <div className="lg:hidden shrink-0 grid grid-cols-3 border-b border-zinc-200 bg-white text-xs">
         <button
           type="button"
           onClick={() => {
@@ -321,7 +321,7 @@ export default function GeniePage() {
           }}
           className={`py-2.5 font-semibold ${mobileTab === 'main' && activeView === 'chat' ? 'text-[#EA580C] border-b-2 border-[#EA580C]' : 'text-zinc-500'}`}
         >
-          Chat
+          Genie Chat
         </button>
         <button
           type="button"
@@ -331,24 +331,14 @@ export default function GeniePage() {
           }}
           className={`py-2.5 font-semibold ${mobileTab === 'main' && activeView === 'explore' ? 'text-[#EA580C] border-b-2 border-[#EA580C]' : 'text-zinc-500'}`}
         >
-          Explore
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setActiveView('dispatch');
-            setMobileTab('main');
-          }}
-          className={`py-2.5 font-semibold ${mobileTab === 'main' && activeView === 'dispatch' ? 'text-[#EA580C] border-b-2 border-[#EA580C]' : 'text-zinc-500'}`}
-        >
-          Dispatch
+          Explore Menu
         </button>
         <button
           type="button"
           onClick={() => setMobileTab('cart')}
           className={`py-2.5 font-semibold ${mobileTab === 'cart' ? 'text-[#EA580C] border-b-2 border-[#EA580C]' : 'text-zinc-500'}`}
         >
-          Cart ({cart?.items.length ?? 0})
+          Cart ({cart?.items.length ?? 0}) &amp; Orders
         </button>
       </div>
 
@@ -381,7 +371,7 @@ export default function GeniePage() {
                 cart={cart}
                 onCartUpdated={setCart}
               />
-            ) : activeView === 'dispatch' ? (
+            ) : activeView === 'dispatch' && profile?.role === 'ADMIN' ? (
               <AdminDispatchPanel token={token} />
             ) : (
               <ChatPanel

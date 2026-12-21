@@ -8,6 +8,7 @@ import {
   type AuthedRequest,
   createEvalUserAndToken,
   issueTokenForUser,
+  requireAdmin,
   requireAuth,
   toAuthUser,
 } from './services/auth';
@@ -410,8 +411,8 @@ export function createApp() {
     }
   });
 
-  // Admin / Live Dispatch Order Management
-  app.get('/api/admin/orders', requireAuth, async (_req: AuthedRequest, res, next) => {
+  // Admin / Live Dispatch Order Management (ADMIN role only)
+  app.get('/api/admin/orders', requireAuth, requireAdmin, async (_req: AuthedRequest, res, next) => {
     try {
       const orders = await prisma.order.findMany({
         include: { restaurant: true, user: true },
@@ -435,7 +436,7 @@ export function createApp() {
     }
   });
 
-  app.post('/api/admin/orders/:id/status', requireAuth, async (req: AuthedRequest, res, next) => {
+  app.post('/api/admin/orders/:id/status', requireAuth, requireAdmin, async (req: AuthedRequest, res, next) => {
     try {
       const body = z
         .object({
@@ -455,7 +456,7 @@ export function createApp() {
     }
   });
 
-  app.get('/api/admin/orders/stream', requireAuth, (req: AuthedRequest, res) => {
+  app.get('/api/admin/orders/stream', requireAuth, requireAdmin, (req: AuthedRequest, res) => {
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Connection', 'keep-alive');
