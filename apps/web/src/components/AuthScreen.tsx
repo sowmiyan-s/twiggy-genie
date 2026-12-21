@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Flame, ShieldCheck, Sparkles, Terminal } from 'lucide-react';
+import { Eye, EyeOff, Flame, ShieldCheck, Sparkles, Terminal } from 'lucide-react';
 import { API_URL } from '@/lib/api';
 import type { DietType } from '@/types/twiggy';
 
@@ -16,6 +16,7 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: (token: strin
   const [budget, setBudget] = useState(500);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -68,9 +69,9 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: (token: strin
   }
 
   return (
-    <main className="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-[#F8F7F4] text-[#18181B]">
+    <main className="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-dot-grid text-zinc-900">
       {/* Left Brand Showcase */}
-      <section className="hidden lg:flex flex-col justify-between p-12 border-r border-[#E5E2DC] bg-gradient-to-br from-white via-[#FAF9F7] to-orange-50/70">
+      <section className="hidden lg:flex flex-col justify-between p-12 border-r border-zinc-200 bg-white/85 backdrop-blur-xs">
         <div className="flex items-center gap-3">
           <div className="h-10 w-10 rounded-xl bg-[#EA580C] flex items-center justify-center text-white shadow-sm">
             <Flame className="w-5 h-5" />
@@ -82,7 +83,7 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: (token: strin
         </div>
 
         <div className="space-y-6 max-w-lg">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-orange-100 text-[#C2410C] border border-orange-200">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-orange-50 text-[#C2410C] border border-orange-200">
             <Sparkles className="w-3.5 h-3.5" /> Streamable HTTP MCP Server
           </span>
           <h2 className="text-4xl font-bold leading-tight tracking-tight text-zinc-900">
@@ -94,15 +95,15 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: (token: strin
           </p>
 
           <div className="grid grid-cols-2 gap-3 pt-2">
-            <div className="rounded-2xl border border-[#E5E2DC] bg-white p-4 space-y-1.5 shadow-xs">
+            <div className="rounded-2xl border border-zinc-200 bg-zinc-50/80 p-4 space-y-1.5">
               <ShieldCheck className="w-4 h-4 text-emerald-700" />
               <p className="text-xs font-semibold text-zinc-900">Code-Level Guardrails</p>
               <p className="text-[11px] text-zinc-600">
-                Allergens, diet rules, closed restaurants, &gt;₹2,000 gates, and prompt-injection
-                filtering enforced in backend code.
+                Allergens, diet rules, closed kitchens, &gt;₹2,000 gates, and prompt-injection
+                filtering enforced in code.
               </p>
             </div>
-            <div className="rounded-2xl border border-[#E5E2DC] bg-white p-4 space-y-1.5 shadow-xs">
+            <div className="rounded-2xl border border-zinc-200 bg-zinc-50/80 p-4 space-y-1.5">
               <Terminal className="w-4 h-4 text-[#EA580C]" />
               <p className="text-xs font-semibold text-zinc-900">8 Typed MCP Tools</p>
               <p className="text-[11px] text-zinc-600">
@@ -117,24 +118,24 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: (token: strin
         </p>
       </section>
 
-      {/* Right Auth Card */}
+      {/* Right Auth Card (21st.dev Split Sign In / Login Minimal style) */}
       <section className="flex items-center justify-center p-6 sm:p-10">
-        <div className="w-full max-w-md rounded-3xl border border-[#E5E2DC] bg-white p-7 shadow-sm">
+        <div className="w-full max-w-md rounded-3xl border border-zinc-200 bg-white p-7 shadow-lg shadow-zinc-200/60">
           <div className="flex items-center gap-2.5 mb-3 lg:hidden">
             <div className="h-8 w-8 rounded-lg bg-[#EA580C] flex items-center justify-center text-white">
               <Flame className="w-4 h-4" />
             </div>
             <span className="font-bold text-lg">Twiggy Genie</span>
           </div>
-          <h2 className="text-xl font-bold text-zinc-900">Get started</h2>
+          <h2 className="text-xl font-bold text-zinc-900">Welcome to Twiggy Genie</h2>
           <p className="text-xs text-zinc-500 mt-1 mb-5">
-            Create an instant session profile or sign in with your account.
+            Create an instant session profile or sign in to your account.
           </p>
 
           <div
             role="tablist"
             aria-label="Authentication mode"
-            className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#F3F2EE] border border-[#E5E2DC] mb-5 text-xs"
+            className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-zinc-100 border border-zinc-200 mb-5 text-xs"
           >
             {(['quick', 'login', 'signup'] as const).map((mode) => (
               <button
@@ -145,7 +146,7 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: (token: strin
                 onClick={() => setAuthMode(mode)}
                 className={`py-2 rounded-lg font-medium capitalize transition cursor-pointer ${
                   authMode === mode
-                    ? 'bg-white text-zinc-900 font-semibold shadow-xs border border-[#E5E2DC]'
+                    ? 'bg-white text-zinc-900 font-semibold shadow-xs'
                     : 'text-zinc-600 hover:text-zinc-900'
                 }`}
               >
@@ -165,7 +166,7 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: (token: strin
                     <input
                       id="auth-name"
                       autoComplete="name"
-                      className="w-full mt-1 rounded-xl bg-[#F3F2EE] border border-[#E5E2DC] px-3.5 py-2.5 text-sm text-zinc-900 focus:bg-white"
+                      className="w-full mt-1 rounded-xl bg-zinc-50 border border-zinc-200 px-3.5 py-2.5 text-sm text-zinc-900 focus:bg-white"
                       placeholder="Enter your name"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
@@ -181,7 +182,7 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: (token: strin
                     id="auth-email"
                     type="email"
                     autoComplete="email"
-                    className="w-full mt-1 rounded-xl bg-[#F3F2EE] border border-[#E5E2DC] px-3.5 py-2.5 text-sm text-zinc-900 focus:bg-white"
+                    className="w-full mt-1 rounded-xl bg-zinc-50 border border-zinc-200 px-3.5 py-2.5 text-sm text-zinc-900 focus:bg-white"
                     placeholder="name@company.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -192,16 +193,26 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: (token: strin
                   <label htmlFor="auth-password" className="text-xs font-medium text-zinc-700">
                     Password
                   </label>
-                  <input
-                    id="auth-password"
-                    type="password"
-                    autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'}
-                    className="w-full mt-1 rounded-xl bg-[#F3F2EE] border border-[#E5E2DC] px-3.5 py-2.5 text-sm text-zinc-900 focus:bg-white"
-                    placeholder="Minimum 6 characters"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                  />
+                  <div className="relative mt-1">
+                    <input
+                      id="auth-password"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'}
+                      className="w-full rounded-xl bg-zinc-50 border border-zinc-200 pl-3.5 pr-10 py-2.5 text-sm text-zinc-900 focus:bg-white"
+                      placeholder="Minimum 6 characters"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-3 top-2.5 text-zinc-400 hover:text-zinc-700 cursor-pointer"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
                 </div>
               </>
             )}
@@ -215,7 +226,7 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: (token: strin
                     </label>
                     <select
                       id="auth-city"
-                      className="w-full mt-1 rounded-xl bg-[#F3F2EE] border border-[#E5E2DC] px-3 py-2.5 text-sm text-zinc-900 focus:bg-white"
+                      className="w-full mt-1 rounded-xl bg-zinc-50 border border-zinc-200 px-3 py-2.5 text-sm text-zinc-900 focus:bg-white"
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
                     >
@@ -232,7 +243,7 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: (token: strin
                     </label>
                     <select
                       id="auth-diet"
-                      className="w-full mt-1 rounded-xl bg-[#F3F2EE] border border-[#E5E2DC] px-3 py-2.5 text-sm text-zinc-900 focus:bg-white"
+                      className="w-full mt-1 rounded-xl bg-zinc-50 border border-zinc-200 px-3 py-2.5 text-sm text-zinc-900 focus:bg-white"
                       value={diet}
                       onChange={(e) => setDiet(e.target.value as DietType)}
                     >
@@ -251,7 +262,7 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: (token: strin
                     </label>
                     <input
                       id="auth-allergens"
-                      className="w-full mt-1 rounded-xl bg-[#F3F2EE] border border-[#E5E2DC] px-3.5 py-2.5 text-sm text-zinc-900 focus:bg-white"
+                      className="w-full mt-1 rounded-xl bg-zinc-50 border border-zinc-200 px-3.5 py-2.5 text-sm text-zinc-900 focus:bg-white"
                       value={allergensText}
                       onChange={(e) => setAllergensText(e.target.value)}
                       placeholder="peanut, shellfish"
@@ -265,7 +276,7 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: (token: strin
                       id="auth-budget"
                       type="number"
                       min={50}
-                      className="w-full mt-1 rounded-xl bg-[#F3F2EE] border border-[#E5E2DC] px-3.5 py-2.5 text-sm text-zinc-900 focus:bg-white"
+                      className="w-full mt-1 rounded-xl bg-zinc-50 border border-zinc-200 px-3.5 py-2.5 text-sm text-zinc-900 focus:bg-white"
                       value={budget}
                       onChange={(e) => setBudget(Number(e.target.value))}
                     />
@@ -286,7 +297,7 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: (token: strin
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 rounded-xl bg-[#EA580C] hover:bg-[#DC4C07] disabled:opacity-60 text-white font-semibold transition cursor-pointer"
+              className="btn-sheen w-full py-3 rounded-xl bg-[#EA580C] hover:bg-[#DC4C07] disabled:opacity-60 text-white font-semibold cursor-pointer"
             >
               {loading
                 ? 'Starting session…'

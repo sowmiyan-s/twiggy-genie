@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Clock, Plus, Search, Star } from 'lucide-react';
+import { ArrowLeft, Clock, Flame, Plus, Search, Star } from 'lucide-react';
 import { twiggyApi } from '@/lib/api';
 import type { CartState, DishItem, RestaurantItem } from '@/types/twiggy';
 import { DietBadge } from './DietBadge';
@@ -51,7 +51,7 @@ export function ExploreDrawer({
   }
 
   return (
-    <div className="flex flex-col h-full bg-[#F8F7F4] p-4 sm:p-5 space-y-4 overflow-y-auto">
+    <div className="flex flex-col h-full bg-dot-grid p-4 sm:p-6 space-y-4 overflow-y-auto">
       {selected ? (
         <>
           <button
@@ -65,11 +65,11 @@ export function ExploreDrawer({
             <ArrowLeft className="w-3.5 h-3.5" /> Back to restaurants
           </button>
 
-          <div className="rounded-2xl border border-[#E5E2DC] bg-white p-4 shadow-2xs">
+          <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-xs">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-base text-zinc-900">{selected.name}</h3>
               <span
-                className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
+                className={`text-[10px] px-2.5 py-0.5 rounded-full font-semibold ${
                   selected.is_open
                     ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                     : 'bg-red-50 text-red-700 border border-red-200'
@@ -92,47 +92,56 @@ export function ExploreDrawer({
             </div>
           )}
 
-          <div className="space-y-2">
+          {/* 21st.dev Menu Item Card / Restaurant Menu Block */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {dishes.map((d) => (
               <div
                 key={d.id}
-                className="rounded-xl border border-[#E5E2DC] bg-white p-3 flex items-center justify-between gap-3"
+                className="rounded-2xl border border-zinc-200 bg-white p-3.5 flex flex-col justify-between gap-3 shadow-2xs hover:border-zinc-300 transition"
               >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
                     <DietBadge vegType={d.veg_type} jainFriendly={d.jain_friendly} />
-                    <p className="text-xs font-semibold text-zinc-900 truncate">{d.name}</p>
+                    <span className="inline-flex items-center gap-0.5 text-[11px] text-zinc-500">
+                      <Flame className="w-3 h-3 text-[#EA580C]" /> {d.spice_level}/5
+                    </span>
                   </div>
-                  <p className="text-[11px] text-zinc-600 mt-1">
-                    ₹{d.price} · Spice {d.spice_level}/5
-                    {d.allergens.length > 0 ? ` · Contains: ${d.allergens.join(', ')}` : ''}
-                  </p>
+                  <p className="text-sm font-semibold text-zinc-900 mt-2">{d.name}</p>
+                  {d.allergens.length > 0 && (
+                    <p className="text-[11px] text-red-700 mt-0.5">
+                      Contains: {d.allergens.join(', ')}
+                    </p>
+                  )}
                 </div>
-                <button
-                  type="button"
-                  disabled={!selected.is_open || d.compatible_with_profile === false}
-                  onClick={() => handleAdd(d.id)}
-                  className="px-3 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#DC4C07] disabled:bg-[#F3F2EE] disabled:text-zinc-400 text-white text-xs font-semibold inline-flex items-center gap-1 shrink-0 cursor-pointer"
-                >
-                  <Plus className="w-3 h-3" /> Add
-                </button>
+
+                <div className="flex items-center justify-between pt-2 border-t border-zinc-100">
+                  <span className="text-sm font-bold text-zinc-900">₹{d.price}</span>
+                  <button
+                    type="button"
+                    disabled={!selected.is_open || d.compatible_with_profile === false}
+                    onClick={() => handleAdd(d.id)}
+                    className="px-3 py-1.5 rounded-full bg-[#EA580C] hover:bg-[#DC4C07] disabled:bg-zinc-100 disabled:text-zinc-400 text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition"
+                  >
+                    <Plus className="w-3 h-3" /> Add
+                  </button>
+                </div>
               </div>
             ))}
           </div>
         </>
       ) : (
         <>
-          <div className="relative">
+          <div className="relative max-w-md">
             <label htmlFor="explore-search" className="sr-only">
               Search restaurants or dishes
             </label>
-            <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-2.5" />
+            <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-2.5" />
             <input
               id="explore-search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search restaurants or dishes..."
-              className="w-full rounded-xl bg-white border border-[#E5E2DC] pl-9 pr-3 py-2 text-xs text-zinc-900 focus:outline-none focus:border-[#EA580C]"
+              className="w-full rounded-full bg-white border border-zinc-200 pl-10 pr-4 py-2 text-xs text-zinc-900 shadow-2xs focus:outline-none focus:border-[#EA580C]"
             />
           </div>
 
@@ -141,21 +150,21 @@ export function ExploreDrawer({
           ) : restaurants.length === 0 ? (
             <p className="text-xs text-zinc-500">No matching restaurants found.</p>
           ) : (
-            <div className="space-y-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {restaurants.map((r) => (
                 <button
                   key={r.id}
                   type="button"
                   onClick={() => openMenu(r)}
-                  className="w-full text-left rounded-2xl border border-[#E5E2DC] bg-white hover:border-[#EA580C]/60 p-3.5 transition shadow-2xs cursor-pointer"
+                  className="w-full text-left rounded-2xl border border-zinc-200 bg-white hover:border-[#EA580C] hover:shadow-sm p-4 transition cursor-pointer"
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-sm text-zinc-900">{r.name}</span>
-                    <span className="inline-flex items-center gap-1 text-xs text-amber-700 font-semibold">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-sm text-zinc-900 truncate">{r.name}</span>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-xs text-amber-800 font-semibold shrink-0">
                       <Star className="w-3 h-3 fill-amber-500 text-amber-500" /> {r.rating}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between text-[11px] text-zinc-600 mt-1">
+                  <div className="flex items-center justify-between text-[11px] text-zinc-600 mt-2">
                     <span>
                       {r.cuisine} · {r.city}
                     </span>
@@ -163,7 +172,7 @@ export function ExploreDrawer({
                       <Clock className="w-3 h-3" /> {r.eta_minutes}m ·{' '}
                       <span
                         className={
-                          r.is_open ? 'text-emerald-700 font-medium' : 'text-red-700 font-medium'
+                          r.is_open ? 'text-emerald-700 font-semibold' : 'text-red-700 font-semibold'
                         }
                       >
                         {r.is_open ? 'Open' : 'Closed'}

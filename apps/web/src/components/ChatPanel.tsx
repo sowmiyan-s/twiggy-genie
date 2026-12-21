@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Mic, MicOff, Send, Sparkles } from 'lucide-react';
+import { ArrowUp, Check, Copy, Flame, Mic, MicOff, Sparkles, User } from 'lucide-react';
 import type { ChatMessage } from '@/types/twiggy';
 import { ToolCallCard } from './ToolCallCard';
 
@@ -21,6 +21,7 @@ const STARTER_PROMPTS = [
 export function ChatPanel({ messages, isStreaming, onSend }: ChatPanelProps) {
   const [input, setInput] = useState('');
   const [listening, setListening] = useState(false);
+  const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -32,6 +33,12 @@ export function ChatPanel({ messages, isStreaming, onSend }: ChatPanelProps) {
     if (!input.trim() || isStreaming) return;
     onSend(input.trim());
     setInput('');
+  }
+
+  function copyMessage(text: string, idx: number) {
+    navigator.clipboard?.writeText(text).catch(() => {});
+    setCopiedIdx(idx);
+    setTimeout(() => setCopiedIdx(null), 1500);
   }
 
   function startVoiceInput() {
@@ -56,11 +63,11 @@ export function ChatPanel({ messages, isStreaming, onSend }: ChatPanelProps) {
   }
 
   return (
-    <section className="flex flex-col h-full bg-[#F8F7F4]">
+    <section className="flex flex-col h-full bg-dot-grid">
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
         {messages.length === 0 && (
           <div className="max-w-xl mx-auto mt-8 sm:mt-14 text-center space-y-4">
-            <div className="inline-flex h-12 w-12 rounded-2xl bg-orange-100 border border-orange-200 items-center justify-center text-[#EA580C]">
+            <div className="inline-flex h-12 w-12 rounded-2xl bg-orange-50 border border-orange-200 items-center justify-center text-[#EA580C] shadow-xs">
               <Sparkles className="w-6 h-6" />
             </div>
             <h2 className="text-2xl font-bold tracking-tight text-zinc-900">
@@ -76,7 +83,7 @@ export function ChatPanel({ messages, isStreaming, onSend }: ChatPanelProps) {
                   key={prompt}
                   type="button"
                   onClick={() => onSend(prompt)}
-                  className="text-xs px-3.5 py-3 rounded-2xl bg-white border border-[#E5E2DC] hover:border-[#EA580C] text-zinc-800 transition shadow-2xs cursor-pointer"
+                  className="text-xs px-4 py-3 rounded-2xl bg-white border border-zinc-200 hover:border-[#EA580C] hover:shadow-sm text-zinc-800 transition cursor-pointer"
                 >
                   {prompt}
                 </button>
@@ -86,8 +93,9 @@ export function ChatPanel({ messages, isStreaming, onSend }: ChatPanelProps) {
         )}
 
         {messages.map((m, idx) => {
+          const isUser = m.role === 'user';
           const hasPreview =
-            m.role === 'assistant' &&
+            !isUser &&
             idx === messages.length - 1 &&
             !isStreaming &&
             m.toolCalls?.some((t) => t.name === 'preview_order' && !t.isError) &&
@@ -96,78 +104,111 @@ export function ChatPanel({ messages, isStreaming, onSend }: ChatPanelProps) {
           return (
             <div
               key={idx}
-              className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}
+              className={`group flex items-start gap-2.5 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}
             >
-              {m.toolCalls && m.toolCalls.length > 0 && (
-                <div className="mb-2 space-y-1.5 max-w-2xl w-full">
-                  {m.toolCalls.map((tc, tIdx) => (
-                    <ToolCallCard key={tIdx} trace={tc} />
-                  ))}
-                </div>
-              )}
-
+              {/* Avatar (21st.dev AI Message Bubble pattern) */}
               <div
-                className={`max-w-2xl rounded-2xl px-4 py-3 text-sm whitespace-pre-wrap leading-relaxed ${
-                  m.role === 'user'
-                    ? 'bg-[#EA580C] text-white font-medium shadow-2xs'
-                    : 'bg-white border border-[#E5E2DC] text-zinc-900 shadow-2xs'
+                className={`h-7 w-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 border ${
+                  isUser
+                    ? 'bg-zinc-900 border-zinc-900 text-white'
+                    : 'bg-orange-50 border-orange-200 text-[#EA580C]'
                 }`}
               >
-                {m.content || (isStreaming && idx === messages.length - 1 ? 'Thinking…' : '')}
+                {isUser ? <User className="w-3.5 h-3.5" /> : <Flame className="w-3.5 h-3.5" />}
               </div>
 
-              {hasPreview && (
-                <div className="mt-2 flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onSend('Yes, confirm and place the order.')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition cursor-pointer"
-                  >
-                    <Check className="w-3.5 h-3.5" /> Yes, Place Order
-                  </button>
+              <div className={`flex flex-col max-w-2xl ${isUser ? 'items-end' : 'items-start'}`}>
+                {m.toolCalls && m.toolCalls.length > 0 && (
+                  <div className="mb-2 space-y-1.5 w-full">
+                    {m.toolCalls.map((tc, tIdx) => (
+                      <ToolCallCard key={tIdx} trace={tc} />
+                    ))}
+                  </div>
+                )}
+
+                <div
+                  className={`rounded-2xl px-4 py-3 text-sm whitespace-pre-wrap leading-relaxed ${
+                    isUser
+                      ? 'bg-zinc-900 text-white shadow-xs rounded-tr-sm'
+                      : 'bg-white border border-zinc-200 text-zinc-900 shadow-xs rounded-tl-sm'
+                  }`}
+                >
+                  {m.content || (isStreaming && idx === messages.length - 1 ? 'Thinking…' : '')}
                 </div>
-              )}
+
+                {!isUser && m.content && (
+                  <div className="mt-1 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button
+                      type="button"
+                      onClick={() => copyMessage(m.content, idx)}
+                      className="inline-flex items-center gap-1 text-[11px] text-zinc-500 hover:text-zinc-900 cursor-pointer"
+                    >
+                      {copiedIdx === idx ? (
+                        <Check className="w-3 h-3 text-emerald-700" />
+                      ) : (
+                        <Copy className="w-3 h-3" />
+                      )}
+                      {copiedIdx === idx ? 'Copied' : 'Copy'}
+                    </button>
+                  </div>
+                )}
+
+                {hasPreview && (
+                  <div className="mt-2 flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onSend('Yes, confirm and place the order.')}
+                      className="btn-sheen inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer"
+                    >
+                      <Check className="w-3.5 h-3.5" /> Yes, Place Order
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           );
         })}
         <div ref={endRef} />
       </div>
 
-      <form
-        onSubmit={handleSubmit}
-        className="p-3 sm:p-4 border-t border-[#E5E2DC] bg-white flex items-center gap-2"
-      >
-        <button
-          type="button"
-          onClick={startVoiceInput}
-          aria-label="Voice input"
-          className={`p-2.5 rounded-xl border transition cursor-pointer ${
-            listening
-              ? 'bg-red-50 border-red-300 text-red-700 animate-pulse'
-              : 'bg-[#F3F2EE] border-[#E5E2DC] text-zinc-600 hover:text-zinc-900'
-          }`}
+      {/* Floating Pill Composer (21st.dev AI Chat Input pattern) */}
+      <div className="p-3 sm:p-4 bg-gradient-to-t from-[#FAFAFA] via-[#FAFAFA]/90 to-transparent">
+        <form
+          onSubmit={handleSubmit}
+          className="max-w-3xl mx-auto rounded-full bg-white border border-zinc-200 shadow-md shadow-zinc-200/60 px-2 py-1.5 flex items-center gap-2 focus-within:border-[#EA580C] transition"
         >
-          {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-        </button>
-        <label htmlFor="chat-input" className="sr-only">
-          Message Genie
-        </label>
-        <input
-          id="chat-input"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask Genie in English or Hinglish…"
-          className="flex-1 rounded-xl bg-[#F3F2EE] border border-[#E5E2DC] px-4 py-2.5 text-sm text-zinc-900 focus:bg-white focus:outline-none focus:border-[#EA580C]"
-        />
-        <button
-          type="submit"
-          disabled={isStreaming || !input.trim()}
-          className="px-4 py-2.5 rounded-xl bg-[#EA580C] hover:bg-[#DC4C07] disabled:opacity-50 text-white font-semibold flex items-center gap-1.5 text-sm transition cursor-pointer"
-        >
-          <Send className="w-4 h-4" />
-          <span className="hidden sm:inline">Send</span>
-        </button>
-      </form>
+          <button
+            type="button"
+            onClick={startVoiceInput}
+            aria-label="Voice input"
+            className={`h-9 w-9 rounded-full flex items-center justify-center transition cursor-pointer shrink-0 ${
+              listening
+                ? 'bg-red-50 text-red-700 animate-pulse'
+                : 'text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100'
+            }`}
+          >
+            {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+          </button>
+          <label htmlFor="chat-input" className="sr-only">
+            Message Genie
+          </label>
+          <input
+            id="chat-input"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="Ask Genie in English or Hinglish…"
+            className="flex-1 bg-transparent px-2 py-1.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={isStreaming || !input.trim()}
+            aria-label="Send message"
+            className="h-9 w-9 rounded-full bg-[#EA580C] hover:bg-[#DC4C07] disabled:bg-zinc-200 disabled:text-zinc-400 text-white flex items-center justify-center transition cursor-pointer shrink-0"
+          >
+            <ArrowUp className="w-4 h-4" />
+          </button>
+        </form>
+      </div>
     </section>
   );
 }

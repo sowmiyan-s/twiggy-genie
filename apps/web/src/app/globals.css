@@ -1,10 +1,10 @@
 @import "tailwindcss";
 
 :root {
-  --bg-app: #f8f7f4;
+  --bg-app: #fafaf9;
   --bg-surface: #ffffff;
-  --bg-subtle: #f3f2ee;
-  --border-subtle: #e5e2dc;
+  --bg-subtle: #f4f4f5;
+  --border-subtle: #e4e4e7;
   --text-primary: #18181b;
   --text-secondary: #52525b;
   --accent-saffron: #ea580c;
@@ -13,6 +13,27 @@
 body {
   background-color: var(--bg-app);
   color: var(--text-primary);
+}
+
+/* 21st.dev Dot Grid / React Bits subtle light background */
+.bg-dot-grid {
+  background-color: var(--bg-app);
+  background-image: radial-gradient(#d4d4d8 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* 21st.dev Sheen / Shimmer primary button micro-interaction */
+.btn-sheen {
+  position: relative;
+  overflow: hidden;
+  transition: transform 150ms ease-out, background-color 150ms ease-out, box-shadow 150ms ease-out;
+}
+.btn-sheen:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px -6px rgba(234, 88, 12, 0.45);
+}
+.btn-sheen:active:not(:disabled) {
+  transform: translateY(0);
 }
 
 :focus-visible {
