@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Check, Clock, Headphones, MessageSquare, Send, ShieldCheck, XCircle } from 'lucide-react';
+import { Check, Clock, ShieldCheck, XCircle } from 'lucide-react';
 import type { OrderState } from '@/types/twiggy';
 
 const STAGES = [
@@ -32,19 +32,12 @@ export function formatOrderEtaCountdown(order: OrderState, nowMs: number): strin
 
 export function InChatOrderCard({
   order,
-  onAskGenieStatus,
-  onAskAdmin,
 }: {
   order: OrderState;
   onAskGenieStatus: (orderId: string, restaurantName: string) => void;
   onAskAdmin: (orderId: string, message: string) => Promise<void>;
 }) {
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const [helpOpen, setHelpOpen] = useState(false);
-  const [helpText, setHelpText] = useState('');
-  const [sendingHelp, setSendingHelp] = useState(false);
-  const [helpSent, setHelpSent] = useState(false);
-
   const isTerminal = order.status === 'DELIVERED' || order.status === 'CANCELLED';
 
   useEffect(() => {
@@ -61,21 +54,6 @@ export function InChatOrderCard({
         ev.status,
         new Date(ev.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       );
-    }
-  }
-
-  async function submitHelp(e: React.FormEvent) {
-    e.preventDefault();
-    if (!helpText.trim()) return;
-    setSendingHelp(true);
-    try {
-      await onAskAdmin(order.id, helpText.trim());
-      setHelpText('');
-      setHelpOpen(false);
-      setHelpSent(true);
-      setTimeout(() => setHelpSent(false), 4000);
-    } finally {
-      setSendingHelp(false);
     }
   }
 
@@ -177,50 +155,7 @@ export function InChatOrderCard({
         </div>
       )}
 
-      {/* Quick Support / Status Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-100">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onAskGenieStatus(order.id, order.restaurant.name)}
-            className="px-2.5 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-[11px] font-semibold inline-flex items-center gap-1 transition cursor-pointer"
-          >
-            <MessageSquare className="w-3 h-3 text-[#EA580C]" /> Ask Genie Status
-          </button>
-          <button
-            type="button"
-            onClick={() => setHelpOpen((v) => !v)}
-            className="px-2.5 py-1.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-[#C2410C] text-[11px] font-semibold inline-flex items-center gap-1 transition cursor-pointer"
-          >
-            <Headphones className="w-3 h-3" /> Get Help / Ask Admin
-          </button>
-        </div>
-        {helpSent && (
-          <span className="text-[11px] text-emerald-700 font-semibold">
-            ✓ Help request sent to Admin
-          </span>
-        )}
-      </div>
 
-      {helpOpen && (
-        <form onSubmit={submitHelp} className="flex items-center gap-2 pt-1">
-          <input
-            type="text"
-            value={helpText}
-            onChange={(e) => setHelpText(e.target.value)}
-            placeholder="Describe your issue for Admin (e.g. delay, missing item)..."
-            className="flex-1 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs text-zinc-900 focus:bg-white focus:outline-none focus:border-[#EA580C]"
-            required
-          />
-          <button
-            type="submit"
-            disabled={sendingHelp || !helpText.trim()}
-            className="px-3 py-1.5 rounded-xl bg-[#EA580C] hover:bg-[#DC4C07] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
-          >
-            <Send className="w-3 h-3" /> {sendingHelp ? 'Sending…' : 'Send'}
-          </button>
-        </form>
-      )}
     </div>
   );
 }

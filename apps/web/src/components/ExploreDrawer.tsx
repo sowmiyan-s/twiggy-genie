@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Check, Clock, Flame, Minus, Plus, Search, Star } from 'lucide-react';
+import { ArrowLeft, Check, Clock, Flame, Heart, Minus, Plus, Search, Star } from 'lucide-react';
 import { twiggyApi } from '@/lib/api';
 import type { CartState, DishItem, RestaurantItem } from '@/types/twiggy';
 import { DietBadge } from './DietBadge';
@@ -10,6 +10,7 @@ const CUISINES = ['All', 'South Indian', 'North Indian', 'Biryani', 'Chinese', '
 
 export function ExploreDrawer({
   token,
+  userId,
   city,
   diet,
   cart,
@@ -17,6 +18,7 @@ export function ExploreDrawer({
   onUpdateQty,
 }: {
   token: string;
+  userId?: string;
   city?: string;
   diet?: string;
   cart: CartState | null;
@@ -29,6 +31,8 @@ export function ExploreDrawer({
   const [under300, setUnder300] = useState(false);
   const [spicyOnly, setSpicyOnly] = useState(false);
   const [openOnly, setOpenOnly] = useState(false);
+  const [maxEta, setMaxEta] = useState(0);
+  const [minRating, setMinRating] = useState(0);
 
   const [restaurants, setRestaurants] = useState<RestaurantItem[]>([]);
   const [selected, setSelected] = useState<RestaurantItem | null>(null);
@@ -36,31 +40,66 @@ export function ExploreDrawer({
   const [addedDishId, setAddedDishId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [menuLoading, setMenuLoading] = useState(false);
+  const [favorites, setFavorites] = useState<Record<string, string>>({});
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
 
   useEffect(() => {
+    if (!userId) { setFavorites({}); return; }
+    try {
+      const saved = JSON.parse(localStorage.getItem(`twiggy_favorites_${userId}`) || '{}');
+      setFavorites(saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {});
+    } catch {
+      setFavorites({});
+    }
+  }, [userId]);
+
+  function toggleFavorite(dishId: string, restaurantId: string) {
+    if (!userId) return;
+    const next = { ...favorites };
+    if (next[dishId]) delete next[dishId];
+    else next[dishId] = restaurantId;
+    setFavorites(next);
+    try {
+      localStorage.setItem(`twiggy_favorites_${userId}`, JSON.stringify(next));
+    } catch {
+      setError('Favorites could not be saved on this device.');
+    }
+  }
+
+  useEffect(() => {
+    let active = true;
     setLoading(true);
-    setSelected(null);
-    twiggyApi
+    setError('');
+    const timer = setTimeout(() => { void twiggyApi
       .searchRestaurants(token, {
         query: query || undefined,
         cuisine: cuisine === 'All' ? undefined : cuisine,
         max_price: under300 ? 300 : undefined,
         spicy: spicyOnly,
         open_only: openOnly,
+        max_eta: maxEta || undefined,
+        min_rating: minRating || undefined,
       })
-      .then((d) => setRestaurants(d.restaurants))
-      .catch((e) => setError(e instanceof Error ? e.message : 'Failed to load'))
-      .finally(() => setLoading(false));
-  }, [token, city, diet, query, cuisine, under300, spicyOnly, openOnly]);
+      .then((d) => { if (active) setRestaurants(d.restaurants); })
+      .catch((e) => { if (active) { setRestaurants([]); setError(e instanceof Error ? e.message : 'Failed to load'); } })
+      .finally(() => { if (active) setLoading(false); });
+    }, 250);
+    return () => { active = false; clearTimeout(timer); };
+  }, [token, city, diet, query, cuisine, under300, spicyOnly, openOnly, maxEta, minRating]);
 
   async function openMenu(rest: RestaurantItem) {
     setSelected(rest);
+    setDishes([]);
+    setMenuLoading(true);
     setError('');
     try {
       const data = await twiggyApi.getMenu(token, rest.id);
       setDishes(data.dishes);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load menu');
+    } finally {
+      setMenuLoading(false);
     }
   }
 
@@ -168,6 +207,7 @@ export function ExploreDrawer({
             </div>
           )}
 
+          {menuLoading && <p role="status" className="text-sm text-zinc-600">Loading menu…</p>}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {dishes.map((d) => {
               const isAdded = addedDishId === d.id;
@@ -185,7 +225,12 @@ export function ExploreDrawer({
                         <Flame className="w-3 h-3 text-[#EA580C]" /> {d.spice_level}/5
                       </span>
                     </div>
-                    <p className="text-sm font-semibold text-zinc-900 mt-2">{d.name}</p>
+                    <div className="flex items-center justify-between gap-2 mt-2">
+                      <p className="text-sm font-semibold text-zinc-900">{d.name}</p>
+                      <button type="button" onClick={() => toggleFavorite(d.id, selected.id)} aria-label={favorites[d.id] ? `Remove ${d.name} from favorites` : `Save ${d.name} to favorites`} aria-pressed={!!favorites[d.id]} className="p-2 text-orange-700">
+                        <Heart size={18} fill={favorites[d.id] ? 'currentColor' : 'none'} />
+                      </button>
+                    </div>
                     {d.allergens.length > 0 && (
                       <p className="text-[11px] text-red-700 mt-0.5">
                         Contains: {d.allergens.join(', ')}
@@ -269,6 +314,14 @@ export function ExploreDrawer({
 
               <button
                 type="button"
+                aria-pressed={favoritesOnly}
+                onClick={() => setFavoritesOnly((v) => !v)}
+                className={`px-3 py-2 rounded-full text-xs border ${favoritesOnly ? 'bg-orange-700 text-white border-orange-700' : 'bg-white text-zinc-700 border-zinc-200'}`}
+              >
+                <Heart size={13} className="inline mr-1" /> Favorites
+              </button>
+              <button
+                type="button"
                 onClick={() => setUnder300((v) => !v)}
                 className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${
                   under300
@@ -301,6 +354,17 @@ export function ExploreDrawer({
                 Open Now
               </button>
 
+              <select aria-label="Maximum delivery time" value={maxEta} onChange={(e) => setMaxEta(Number(e.target.value))} className="px-3 py-2 rounded-full text-xs border border-zinc-200 bg-white">
+                <option value={0}>Any delivery time</option>
+                <option value={30}>Within 30 min</option>
+                <option value={45}>Within 45 min</option>
+                <option value={60}>Within 60 min</option>
+              </select>
+              <select aria-label="Minimum restaurant rating" value={minRating} onChange={(e) => setMinRating(Number(e.target.value))} className="px-3 py-2 rounded-full text-xs border border-zinc-200 bg-white">
+                <option value={0}>Any rating</option>
+                <option value={4}>4 stars & up</option>
+                <option value={4.5}>4.5 stars & up</option>
+              </select>
               <label htmlFor="explore-sort" className="sr-only">
                 Sort restaurants
               </label>
@@ -334,10 +398,12 @@ export function ExploreDrawer({
             </div>
           </div>
 
-          {loading ? (
+          {error ? (
+            <p role="alert" className="text-sm text-red-700">{error}</p>
+          ) : loading ? (
             <p className="text-xs text-zinc-500">Loading restaurants…</p>
-          ) : restaurants.length === 0 ? (
-            <p className="text-xs text-zinc-500">No matching restaurants found.</p>
+          ) : restaurants.filter((r) => !favoritesOnly || Object.values(favorites).includes(r.id)).length === 0 ? (
+            <p className="text-sm text-zinc-600">No matching restaurants found. Try another search or clear your filters.</p>
           ) : (
             <>
               <p className="text-[11px] text-zinc-500">
@@ -346,6 +412,7 @@ export function ExploreDrawer({
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {[...restaurants]
+                .filter((r) => !favoritesOnly || Object.values(favorites).includes(r.id))
                 .sort((a, b) => {
                   if (sortBy === 'eta') return a.eta_minutes - b.eta_minutes;
                   if (sortBy === 'rating') return b.rating - a.rating;

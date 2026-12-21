@@ -158,7 +158,11 @@ export default function OrdersPage() {
 
   async function handleAskAdmin(orderId: string, message: string) {
     try {
-      await twiggyApi.requestOrderHelp(token, orderId, message);
+      const receipt = await twiggyApi.requestOrderHelp(token, orderId, message);
+      setOrders((prev) => prev.map((order) => order.id === orderId ? {
+        ...order,
+        events: [...(order.events ?? []), { status: order.status, message: receipt.message, created_at: receipt.created_at }],
+      } : order));
       pushNotification('Support Sent', 'Your help request was sent to Admin.', 'info');
     } catch (err) {
       setBannerError(err instanceof Error ? err.message : 'Could not send help request');

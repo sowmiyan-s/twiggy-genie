@@ -134,6 +134,11 @@ export async function searchRestaurants(user: AuthUser, params: SearchRestaurant
   const contentTokens = tokens.filter(
     (t) => !SPICY_TOKENS.has(t) && !MILD_TOKENS.has(t) && !DESSERT_TOKENS.has(t) && !CITY_ALIASES[t],
   );
+  const dishNameTokens = contentTokens.filter((token) =>
+    filteredByCity.some((restaurant) =>
+      restaurant.dishes.some((dish) => dish.name.toLowerCase().includes(token)),
+    ),
+  );
 
   const results = filteredByCity
     .map((r) => {
@@ -143,6 +148,8 @@ export async function searchRestaurants(user: AuthUser, params: SearchRestaurant
           const dishAllergens = parseAllergens(d.allergens);
           if (hasAllergenConflict(user.allergens, dishAllergens).length > 0) return false;
           if (params.max_price !== undefined && d.price > params.max_price) return false;
+          if (params.max_eta_mins !== undefined &&
+            calculateEtaMinutes(d.prepMinutes, user.lat, user.lng, r.lat, r.lng) > params.max_eta_mins) return false;
           if (params.spicy && d.spiceLevel < 3) return false;
           if (wantsSpicy && d.spiceLevel < 3) return false;
           if (wantsMild && d.spiceLevel > 2) return false;
@@ -163,8 +170,9 @@ export async function searchRestaurants(user: AuthUser, params: SearchRestaurant
         })
         .sort((a, b) => b.dishScore - a.dishScore || b.dish.rating - a.dish.rating);
 
-      const matchedDishes =
-        contentTokens.length > 0 || wantsDessert
+      const matchedDishes = dishNameTokens.length
+        ? safeDishes.filter(({ dish }) => dishNameTokens.some((token) => dish.name.toLowerCase().includes(token))).map((x) => x.dish)
+        : contentTokens.length > 0 || wantsDessert
           ? safeDishes.filter((x) => x.dishScore > 0).map((x) => x.dish)
           : safeDishes.map((x) => x.dish);
 
@@ -187,9 +195,9 @@ export async function searchRestaurants(user: AuthUser, params: SearchRestaurant
       const matchesQuery =
         tokens.length === 0 ||
         matchedDishes.length > 0 ||
-        restScore > 0 ||
-        (wantsSpicy && safeDishes.length > 0) ||
-        (wantsMild && safeDishes.length > 0);
+        (dishNameTokens.length === 0 && restScore > 0) ||
+        (dishNameTokens.length === 0 && wantsSpicy && safeDishes.length > 0) ||
+        (dishNameTokens.length === 0 && wantsMild && safeDishes.length > 0);
 
       const finalDishes = (matchedDishes.length > 0 ? matchedDishes : safeDishes.map((x) => x.dish)).slice(0, 3);
 
@@ -212,6 +220,7 @@ export async function searchRestaurants(user: AuthUser, params: SearchRestaurant
           jain_friendly: d.jainFriendly,
           spice_level: d.spiceLevel,
           prep_minutes: d.prepMinutes,
+          eta_minutes: calculateEtaMinutes(d.prepMinutes, user.lat, user.lng, r.lat, r.lng),
           allergens: parseAllergens(d.allergens),
           rating: d.rating,
         })),
@@ -221,7 +230,7 @@ export async function searchRestaurants(user: AuthUser, params: SearchRestaurant
     })
     .filter((r) => r._matchesQuery)
     .filter((r) => (params.max_eta_mins !== undefined ? r.eta_minutes <= params.max_eta_mins : true))
-    .filter((r) => (params.max_price !== undefined || params.spicy ? r.matching_dishes.length > 0 : true))
+    .filter((r) => (params.max_price !== undefined || params.max_eta_mins !== undefined || params.spicy ? r.matching_dishes.length > 0 : true))
     .sort((a, b) => b._score - a._score || b.rating - a.rating)
     .slice(0, params.limit ?? 5)
     .map(({ _matchesQuery, _score, ...rest }) => rest);
@@ -264,6 +273,7 @@ export async function getRestaurantMenu(user: AuthUser, restaurantId: string) {
         allergens,
         price: d.price,
         prep_minutes: d.prepMinutes,
+        eta_minutes: calculateEtaMinutes(d.prepMinutes, user.lat, user.lng, restaurant.lat, restaurant.lng),
         rating: d.rating,
         compatible_with_profile: dietOk && conflicts.length === 0,
       };

@@ -90,6 +90,7 @@ export const twiggyApi = {
       cuisine?: string;
       max_price?: number;
       min_rating?: number;
+      max_eta?: number;
       spicy?: boolean;
       open_only?: boolean;
     } = {},
@@ -100,6 +101,7 @@ export const twiggyApi = {
     if (params.cuisine) sp.set('cuisine', params.cuisine);
     if (params.max_price) sp.set('max_price', String(params.max_price));
     if (params.min_rating) sp.set('min_rating', String(params.min_rating));
+    if (params.max_eta) sp.set('max_eta', String(params.max_eta));
     if (params.spicy) sp.set('spicy', 'true');
     sp.set('limit', '200');
     return apiFetch<{ restaurants: RestaurantItem[] }>(`/api/restaurants?${sp.toString()}`, token);

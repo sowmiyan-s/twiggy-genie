@@ -90,6 +90,18 @@ describe('Twiggy Commerce API, Auth & Guardrails', () => {
       .set('Authorization', `Bearer ${evalToken}`);
     expect(semantic.status).toBe(200);
     expect(semantic.body.restaurants.length).toBeGreaterThan(0);
+    for (const restaurant of semantic.body.restaurants) {
+      expect(restaurant.matching_dishes.length).toBeGreaterThan(0);
+      for (const dish of restaurant.matching_dishes) {
+        expect(dish.name.toLowerCase()).toContain('dosa');
+        expect(dish.eta_minutes).toBeGreaterThan(0);
+      }
+    }
+
+    const impossibleEta = await request(app)
+      .get('/api/restaurants?city=Bengaluru&q=dosa&max_eta=1')
+      .set('Authorization', `Bearer ${evalToken}`);
+    expect(impossibleEta.body.restaurants).toHaveLength(0);
 
     const aliasSearch = await request(app)
       .get('/api/restaurants?city=All%20India&q=bombay%20dosa')

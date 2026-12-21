@@ -18,6 +18,7 @@ import { Header } from '@/components/Header';
 import { ChatPanel } from '@/components/ChatPanel';
 import { ChatThreadsSidebar } from '@/components/ChatThreadsSidebar';
 import { CartPanel } from '@/components/CartPanel';
+import { extractDishesFromTraces } from '@/lib/dishRecommendations';
 import { ExploreDrawer } from '@/components/ExploreDrawer';
 import { AdminDispatchPanel } from '@/components/AdminDispatchPanel';
 import { ProfileModal } from '@/components/ProfileModal';
@@ -42,7 +43,7 @@ export default function GeniePage() {
   } | null>(null);
   const orderThreadMapRef = useRef<Record<string, string>>({});
   const threadsRef = useRef<ChatThread[]>([]);
-
+  const placingOrderRef = useRef(false);
   const [activeView, setActiveView] = useState<'chat' | 'explore' | 'orders' | 'dispatch'>('chat');
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [showMcpModal, setShowMcpModal] = useState(false);
@@ -189,26 +190,85 @@ export default function GeniePage() {
       });
       setThreads((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
     } catch {
-      // ignore background persistence failure
+      showError('This chat could not be saved.', () => { void persistThread(threadId, nextMessages); });
     }
   }
 
   async function createNewThread() {
     if (!token) return;
+    try {
     const created = await twiggyApi.createChat(token, `Order Chat ${threads.length + 1}`, []);
     setThreads((prev) => [created, ...prev]);
     setActiveThreadId(created.id);
     setMessages([]);
+    } catch (err) {
+      showError(err instanceof Error ? err.message : 'Could not create chat');
+    }
   }
 
   async function deleteThread(id: string) {
     if (!token || threads.length <= 1) return;
-    await twiggyApi.deleteChat(token, id).catch(() => {});
+    try {
+      await twiggyApi.deleteChat(token, id);
+    } catch (err) {
+      showError(err instanceof Error ? err.message : 'Could not delete chat');
+      return;
+    }
     const remaining = threads.filter((t) => t.id !== id);
     setThreads(remaining);
     if (activeThreadId === id && remaining[0]) {
       setActiveThreadId(remaining[0].id);
       setMessages(remaining[0].messages ?? []);
+    }
+  }
+
+  async function confirmChatPreview(confirmationId: string, highValueConfirmed: boolean) {
+    if (placingOrderRef.current) return;
+    placingOrderRef.current = true;
+    try {
+      const order = await twiggyApi.placeOrder(
+        token,
+        confirmationId,
+        highValueConfirmed,
+      );
+      if (activeThreadIdRef.current) {
+        orderThreadMapRef.current[order.id] = activeThreadIdRef.current;
+      }
+      const orderWithEvent: OrderState = {
+        ...order,
+        events: order.events ?? [
+          {
+            status: 'PLACED',
+            message: 'Order placed and sent to restaurant',
+            created_at: order.created_at ?? new Date().toISOString(),
+          },
+        ],
+      };
+      setOrders((prev) => [orderWithEvent, ...prev]);
+      setCart(null);
+      void twiggyApi.getCart(token).then(setCart).catch(() => {});
+      pushNotification(
+        'Order Placed',
+        `${order.restaurant.name} · ₹${order.total_amount}`,
+        'order',
+      );
+      const confirmMsg: ChatMessage = {
+        role: 'assistant',
+        content: `Order placed at **${order.restaurant.name}** (₹${order.total_amount}). Live delivery tracking is active below.`,
+        liveOrderId: order.id,
+      };
+      setMessages((prev) => {
+        const next = [...prev, confirmMsg];
+        void persistThread(activeThreadIdRef.current, next);
+        return next;
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Checkout failed';
+      showError(msg);
+      pushNotification('Checkout Blocked', msg, 'alert');
+    }
+    finally {
+      placingOrderRef.current = false;
     }
   }
 
@@ -229,7 +289,15 @@ export default function GeniePage() {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          messages: nextMessages.map((m) => ({ role: m.role, content: m.content })),
+          messages: nextMessages.map((m) => {
+            const visible = m.role === 'assistant' ? extractDishesFromTraces(m.toolCalls ?? []) : [];
+            const context = visible.length
+              ? `\nVisible dish cards in order:\n${visible.map((d, i) => `${i + 1}. ${d.name} (dish ${d.id}), ${d.restaurantName}, ₹${d.price}${d.etaMinutes ? `, ${d.etaMinutes} min` : ''}`).join('\n')}`
+              : '';
+            const preview = m.toolCalls?.find((t) => t.name === 'preview_order' && !t.isError);
+            const previewContext = preview ? `\nDisplayed order preview: ${JSON.stringify(preview.result)}` : '';
+            return { role: m.role, content: m.content + context + previewContext };
+          }),
         }),
       });
 
@@ -261,15 +329,11 @@ export default function GeniePage() {
           const payload = JSON.parse(dataStr);
 
           if (eventName === 'text') {
-            setMessages((prev) => {
-              const copy = [...prev];
-              const last = copy[copy.length - 1];
-              if (last?.role === 'assistant') {
-                copy[copy.length - 1] = { ...last, content: last.content + payload.delta };
-              }
-              finalMessages = copy;
-              return copy;
-            });
+            const last = finalMessages[finalMessages.length - 1];
+            if (last?.role === 'assistant') {
+              finalMessages = [...finalMessages.slice(0, -1), { ...last, content: last.content + payload.delta }];
+              setMessages(finalMessages);
+            }
           } else if (eventName === 'tool') {
             const tc = payload as ToolCallTrace;
             if (tc.isError) {
@@ -280,20 +344,14 @@ export default function GeniePage() {
                 orderThreadMapRef.current[placedId] = threadId;
               }
             }
-            setMessages((prev) => {
-              const copy = [...prev];
-              const last = copy[copy.length - 1];
-              if (last?.role === 'assistant') {
-                copy[copy.length - 1] = {
-                  ...last,
-                  toolCalls: [...(last.toolCalls ?? []), tc],
-                };
-              }
-              finalMessages = copy;
-              return copy;
-            });
+            const last = finalMessages[finalMessages.length - 1];
+            if (last?.role === 'assistant') {
+              finalMessages = [...finalMessages.slice(0, -1), { ...last, toolCalls: [...(last.toolCalls ?? []), tc] }];
+              setMessages(finalMessages);
+            }
           } else if (eventName === 'done') {
             if (payload.cart) setCart(payload.cart);
+            void twiggyApi.getProfile(token).then(setProfile).catch(() => {});
             twiggyApi.getOrders(token).then((d) => setOrders(d.orders)).catch(() => {});
           } else if (eventName === 'error') {
             throw new Error(payload.error);
@@ -545,6 +603,7 @@ export default function GeniePage() {
             {activeView === 'explore' ? (
               <ExploreDrawer
                 token={token}
+                userId={profile?.id}
                 city={profile?.city}
                 diet={profile?.diet}
                 cart={cart}
@@ -563,6 +622,7 @@ export default function GeniePage() {
             ) : (
               <ChatPanel
                 messages={messages}
+                address={profile?.address}
                 isStreaming={isStreaming}
                 cart={cart}
                 orders={orders}
@@ -608,49 +668,7 @@ export default function GeniePage() {
                     showError(err instanceof Error ? err.message : 'Could not update quantity');
                   }
                 }}
-                onConfirmPreviewOrder={async (confirmationId, highValueConfirmed) => {
-                  try {
-                    const order = await twiggyApi.placeOrder(
-                      token,
-                      confirmationId,
-                      highValueConfirmed,
-                    );
-                    if (activeThreadIdRef.current) {
-                      orderThreadMapRef.current[order.id] = activeThreadIdRef.current;
-                    }
-                    const orderWithEvent: OrderState = {
-                      ...order,
-                      events: order.events ?? [
-                        {
-                          status: 'PLACED',
-                          message: 'Order placed and sent to restaurant',
-                          created_at: order.created_at ?? new Date().toISOString(),
-                        },
-                      ],
-                    };
-                    setOrders((prev) => [orderWithEvent, ...prev]);
-                    setCart(await twiggyApi.getCart(token));
-                    pushNotification(
-                      'Order Placed',
-                      `${order.restaurant.name} · ₹${order.total_amount}`,
-                      'order',
-                    );
-                    const confirmMsg: ChatMessage = {
-                      role: 'assistant',
-                      content: `Order placed at **${order.restaurant.name}** (₹${order.total_amount}). Live delivery tracking is active below.`,
-                      liveOrderId: order.id,
-                    };
-                    setMessages((prev) => {
-                      const next = [...prev, confirmMsg];
-                      void persistThread(activeThreadIdRef.current, next);
-                      return next;
-                    });
-                  } catch (err) {
-                    const msg = err instanceof Error ? err.message : 'Checkout failed';
-                    showError(msg);
-                    pushNotification('Checkout Blocked', msg, 'alert');
-                  }
-                }}
+                onConfirmPreviewOrder={confirmChatPreview}
                 onAskAdmin={handleAskAdmin}
                 onResetChat={createNewThread}
               />
@@ -692,6 +710,8 @@ export default function GeniePage() {
 
           <CartPanel
             cart={cart}
+            address={profile?.address}
+            onReview={() => twiggyApi.previewOrder(token)}
             onUpdateQty={async (id, qty) => {
               try {
                 const updated = await twiggyApi.updateCartItem(token, id, qty);
@@ -713,16 +733,16 @@ export default function GeniePage() {
               setMobileTab('main');
               sendMessage('Preview my current cart so I can confirm and place the order.');
             }}
-            onDirectCheckout={async (highValueConfirmed) => {
+            onDirectCheckout={async (confirmationId, highValueConfirmed) => {
               try {
-                const preview = await twiggyApi.previewOrder(token);
                 const order = await twiggyApi.placeOrder(
                   token,
-                  preview.confirmation_id,
+                  confirmationId,
                   highValueConfirmed,
                 );
                 setOrders((prev) => [order, ...prev]);
-                setCart(await twiggyApi.getCart(token));
+                setCart(null);
+                void twiggyApi.getCart(token).then(setCart).catch(() => {});
                 pushNotification(
                   'Order Placed',
                   `${order.restaurant.name} · ₹${order.total_amount}`,
@@ -740,11 +760,20 @@ export default function GeniePage() {
                 const msg = err instanceof Error ? err.message : 'Checkout failed';
                 showError(msg);
                 pushNotification('Checkout Blocked', msg, 'alert');
+                throw err;
               }
             }}
           />
         </aside>
       </main>
+
+      {mobileTab === 'main' && !!cart?.items.length && (
+        <div className="lg:hidden shrink-0 border-t border-zinc-200 bg-white px-4 py-2">
+          <button type="button" onClick={() => setMobileTab('cart')} className="w-full rounded-xl bg-orange-700 text-white py-3 font-semibold text-sm">
+            View cart · ₹{cart.total}
+          </button>
+        </div>
+      )}
 
       <ProfileModal
         open={showProfileModal}

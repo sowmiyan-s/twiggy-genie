@@ -1,171 +1,136 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Check, Clock, Minus, Plus, ShoppingBag, Sparkles, Trash2 } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Clock, Minus, Plus, ShoppingBag, Sparkles, Trash2 } from 'lucide-react';
 import type { CartState } from '@/types/twiggy';
+
+type Preview = CartState & { confirmation_id: string; expires_at?: string };
 
 interface CartPanelProps {
   cart: CartState | null;
+  address?: string;
   onUpdateQty: (dishId: string, qty: number) => void;
   onClear: () => void;
   onPreviewViaGenie: () => void;
-  onDirectCheckout: (highValueConfirmed: boolean) => Promise<void>;
+  onReview: () => Promise<Preview>;
+  onDirectCheckout: (confirmationId: string, highValueConfirmed: boolean) => Promise<void>;
 }
 
 export function CartPanel({
-  cart,
-  onUpdateQty,
-  onClear,
-  onPreviewViaGenie,
-  onDirectCheckout,
+  cart, address, onUpdateQty, onClear, onPreviewViaGenie, onReview, onDirectCheckout,
 }: CartPanelProps) {
-  const [confirming, setConfirming] = useState(false);
-  const [highValueAck, setHighValueAck] = useState(false);
-  const [placing, setPlacing] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [ack, setAck] = useState(false);
+  const [error, setError] = useState('');
+  const cartKey = JSON.stringify([cart?.restaurant?.id, cart?.items, cart?.total, address]);
 
-  async function handleCheckout() {
-    if (!cart) return;
-    if (!confirming) {
-      setConfirming(true);
-      setHighValueAck(false);
-      return;
-    }
-    if (cart.requires_high_value_confirmation && !highValueAck) return;
-    setPlacing(true);
+  useEffect(() => {
+    setPreview(null);
+    setAck(false);
+    setError('');
+    dialog.current?.close();
+  }, [cartKey]);
+
+  useEffect(() => {
+    if (preview && !dialog.current?.open) dialog.current?.showModal();
+  }, [preview]);
+
+  async function review() {
+    setBusy(true);
+    setError('');
     try {
-      await onDirectCheckout(highValueAck);
-      setConfirming(false);
-      setHighValueAck(false);
+      setPreview(await onReview());
+      setAck(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to review order');
     } finally {
-      setPlacing(false);
+      setBusy(false);
+    }
+  }
+
+  async function place() {
+    if (!preview || busy || (preview.requires_high_value_confirmation && !ack)) return;
+    setBusy(true);
+    setError('');
+    try {
+      await onDirectCheckout(preview.confirmation_id, ack);
+      dialog.current?.close();
+      setPreview(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not place order. Review again to retry.');
+      setPreview(null);
+      dialog.current?.close();
+    } finally {
+      setBusy(false);
     }
   }
 
   return (
-    <div className="rounded-2xl border border-[#E5E2DC] bg-white p-4 space-y-3 shadow-2xs">
+    <div className="rounded-2xl border border-zinc-200 bg-white p-4 space-y-3 shadow-2xs">
       <div className="flex items-center justify-between">
         <h3 className="font-semibold flex items-center gap-2 text-sm text-zinc-900">
-          <ShoppingBag className="w-4 h-4 text-[#EA580C]" /> Live Cart
+          <ShoppingBag className="w-4 h-4 text-orange-600" /> Live Cart
         </h3>
-        {cart && cart.items.length > 0 && (
-          <button
-            type="button"
-            onClick={() => {
-              setConfirming(false);
-              onClear();
-            }}
-            className="text-xs text-zinc-500 hover:text-red-700 flex items-center gap-1 cursor-pointer"
-          >
-            <Trash2 className="w-3.5 h-3.5" /> Clear
+        {!!cart?.items.length && (
+          <button type="button" onClick={onClear} className="text-xs text-zinc-600 flex items-center gap-1 p-2">
+            <Trash2 className="w-4 h-4" /> Clear
           </button>
         )}
       </div>
-
-      {!cart || cart.items.length === 0 ? (
-        <p className="text-xs text-zinc-500 py-2">
-          Your cart is empty. Ask Genie or browse menus to add dishes.
-        </p>
+      {!cart?.items.length ? (
+        <p className="text-sm text-zinc-600 py-2">Your cart is empty. Ask Genie or browse menus to add dishes.</p>
       ) : (
         <>
-          <div className="text-xs text-zinc-600 flex items-center justify-between">
+          <div className="text-sm text-zinc-600 flex items-center justify-between gap-2">
             <span className="font-semibold text-zinc-900">{cart.restaurant?.name}</span>
-            <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
-              <Clock className="w-3.5 h-3.5" /> {cart.eta_minutes} mins
-            </span>
+            <span className="inline-flex items-center gap-1"><Clock className="w-4 h-4" /> {cart.eta_minutes} mins</span>
           </div>
-
-          <div className="space-y-2.5 border-t border-[#E5E2DC] pt-2.5">
+          <div className="space-y-3 border-t border-zinc-200 pt-3">
             {cart.items.map((item) => (
-              <div key={item.dish_id} className="flex items-center justify-between text-xs gap-2">
+              <div key={item.dish_id} className="flex items-center justify-between text-sm gap-2">
                 <div className="min-w-0">
-                  <p className="font-medium text-zinc-900 truncate">{item.name}</p>
-                  <p className="text-zinc-500">₹{item.unit_price} each</p>
+                  <p className="font-medium text-zinc-900">{item.name}</p>
+                  <p className="text-xs text-zinc-600">₹{item.unit_price} each</p>
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => onUpdateQty(item.dish_id, item.quantity - 1)}
-                    className="p-1 rounded-lg bg-[#F3F2EE] hover:bg-[#E5E2DC] text-zinc-800 cursor-pointer"
-                    aria-label={`Decrease ${item.name}`}
-                  >
-                    <Minus className="w-3 h-3" />
-                  </button>
-                  <span className="w-5 text-center font-semibold text-zinc-900">
-                    {item.quantity}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onUpdateQty(item.dish_id, item.quantity + 1)}
-                    className="p-1 rounded-lg bg-[#F3F2EE] hover:bg-[#E5E2DC] text-zinc-800 cursor-pointer"
-                    aria-label={`Increase ${item.name}`}
-                  >
-                    <Plus className="w-3 h-3" />
-                  </button>
-                  <span className="w-14 text-right font-semibold text-zinc-900">
-                    ₹{item.line_total}
-                  </span>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button type="button" onClick={() => onUpdateQty(item.dish_id, item.quantity - 1)} aria-label={`Decrease ${item.name}`} className="p-2 rounded-lg bg-zinc-100"><Minus size={14} /></button>
+                  <span className="w-5 text-center">{item.quantity}</span>
+                  <button type="button" onClick={() => onUpdateQty(item.dish_id, item.quantity + 1)} aria-label={`Increase ${item.name}`} className="p-2 rounded-lg bg-zinc-100"><Plus size={14} /></button>
                 </div>
               </div>
             ))}
           </div>
-
-          {cart.requires_high_value_confirmation && (
-            <div className="text-xs p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 space-y-1.5">
-              <p className="font-medium">
-                High-value order (&gt; ₹2,000): explicit re-confirmation required.
-              </p>
-              {confirming && (
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={highValueAck}
-                    onChange={(e) => setHighValueAck(e.target.checked)}
-                  />
-                  <span>I confirm placing this ₹{cart.total} order</span>
-                </label>
-              )}
-            </div>
-          )}
-
-          <div className="border-t border-[#E5E2DC] pt-2.5 flex justify-between text-sm font-bold text-zinc-900">
-            <span>Total</span>
-            <span>₹{cart.total}</span>
+          <div className="border-t border-zinc-200 pt-3 flex justify-between text-sm font-bold">
+            <span>Total</span><span>₹{cart.total}</span>
           </div>
-
           <div className="flex gap-2">
-            {confirming ? (
-              <button
-                type="button"
-                disabled={placing}
-                onClick={() => {
-                  setConfirming(false);
-                  setHighValueAck(false);
-                }}
-                className="px-3 py-2 rounded-xl bg-[#F3F2EE] hover:bg-[#E5E2DC] text-zinc-700 font-semibold text-xs transition cursor-pointer"
-              >
-                Back
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={onPreviewViaGenie}
-                className="flex-1 py-2 rounded-xl bg-[#F3F2EE] hover:bg-[#E5E2DC] text-zinc-800 font-semibold text-xs flex items-center justify-center gap-1 transition cursor-pointer"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-[#EA580C]" /> Ask Genie
-              </button>
-            )}
-            <button
-              type="button"
-              disabled={placing || (confirming && cart.requires_high_value_confirmation && !highValueAck)}
-              onClick={handleCheckout}
-              className="flex-1 py-2 rounded-xl bg-[#EA580C] hover:bg-[#DC4C07] disabled:opacity-50 text-white font-semibold text-xs flex items-center justify-center gap-1 transition cursor-pointer"
-            >
-              <Check className="w-3.5 h-3.5" />
-              {placing ? 'Placing…' : confirming ? 'Confirm Order' : 'Place Order'}
-            </button>
+            <button type="button" onClick={onPreviewViaGenie} className="flex-1 py-3 rounded-xl bg-zinc-100 text-sm font-semibold flex items-center justify-center gap-1"><Sparkles size={15} /> Ask Genie</button>
+            <button type="button" disabled={busy} onClick={review} className="flex-1 py-3 rounded-xl bg-orange-700 text-white text-sm font-semibold disabled:opacity-50">{busy ? 'Loading…' : 'Review Order'}</button>
           </div>
         </>
       )}
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      <dialog ref={dialog} aria-labelledby="order-review-title" onClose={() => { setPreview(null); setAck(false); }} className="m-auto w-[min(92vw,440px)] rounded-2xl bg-white p-6 shadow-xl text-zinc-900 backdrop:bg-black/40">
+        {preview && (
+          <div className="space-y-4">
+            <h2 id="order-review-title" className="text-xl font-bold">Review your order</h2>
+            <p className="font-semibold">{preview.restaurant?.name}</p>
+            <div className="space-y-2 border-y border-zinc-200 py-3">
+              {preview.items.map((item) => <div key={item.dish_id} className="flex justify-between gap-3 text-sm"><span>{item.quantity} × {item.name}</span><span>₹{item.line_total}</span></div>)}
+              <div className="flex justify-between font-bold"><span>Total</span><span>₹{preview.total}</span></div>
+            </div>
+            <div className="text-sm space-y-1"><p className="font-semibold">Deliver to</p><p>{address || 'No address provided'}</p></div>
+            <p className="text-sm">Estimated delivery · {preview.eta_minutes} minutes</p>
+            {preview.requires_high_value_confirmation && <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} /> I confirm this order above ₹2,000.</label>}
+            <div className="flex gap-2">
+              <button type="button" disabled={busy} onClick={() => dialog.current?.close()} className="flex-1 py-3 rounded-xl bg-zinc-100">Back</button>
+              <button type="button" disabled={busy || (preview.requires_high_value_confirmation && !ack)} onClick={place} className="flex-1 py-3 rounded-xl bg-orange-700 text-white font-semibold disabled:opacity-50">{busy ? 'Placing…' : 'Place Order'}</button>
+            </div>
+          </div>
+        )}
+      </dialog>
     </div>
   );
 }

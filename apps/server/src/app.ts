@@ -28,7 +28,7 @@ import {
   updateCartItem,
   viewCart,
 } from './services/commerce';
-import { adminUpdateOrderStatus, orderEvents } from './services/simulator';
+import { adminUpdateOrderStatus, orderEvents, OrderTransitionError } from './services/simulator';
 import { handleMcpPost } from './mcp/server';
 import { runGenieTurn, streamGenieTurn } from './agent/genie';
 
@@ -441,7 +441,7 @@ export function createApp() {
   app.get('/api/admin/orders', requireAuth, requireAdmin, async (_req: AuthedRequest, res, next) => {
     try {
       const orders = await prisma.order.findMany({
-        include: { restaurant: true, user: true },
+        include: { restaurant: true, user: true, events: { orderBy: { createdAt: 'asc' } } },
         orderBy: { createdAt: 'desc' },
         take: 50,
       });
@@ -455,6 +455,7 @@ export function createApp() {
           total_amount: o.totalAmount,
           eta_minutes: o.etaMinutes,
           created_at: o.createdAt.toISOString(),
+          events: o.events.map((e) => ({ status: e.status, message: e.message, created_at: e.createdAt.toISOString() })),
         })),
       });
     } catch (err) {
@@ -544,6 +545,10 @@ export function createApp() {
 
   // Error Handler
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (err instanceof OrderTransitionError) {
+      res.status(400).json({ error: err.message });
+      return;
+    }
     if (err instanceof CommerceError) {
       res.status(err.statusCode).json({
         error: err.message,

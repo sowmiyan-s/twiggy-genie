@@ -73,6 +73,7 @@ export interface DishItem {
   allergens: string[];
   price: number;
   prep_minutes: number;
+  eta_minutes?: number;
   rating: number;
   compatible_with_profile?: boolean;
 }

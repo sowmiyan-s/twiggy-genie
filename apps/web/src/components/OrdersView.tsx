@@ -33,6 +33,23 @@ interface AvailabilityResult {
   summary: string;
 }
 
+function downloadOrderSummary(order: OrderState) {
+  const lines = [
+    'Twiggy Genie — Order summary',
+    `Order: ${order.id}`,
+    `Restaurant: ${order.restaurant.name}`,
+    `Status: ${order.status.replace(/_/g, ' ')}`,
+    ...(order.items ?? []).map((item) => `${item.quantity} × ${item.name} — ₹${item.line_total}`),
+    `Total: ₹${order.total_amount}`,
+  ];
+  const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `order-${order.id.slice(-6)}.txt`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export function OrdersView({
   token,
   orders,
@@ -157,6 +174,7 @@ export function OrdersView({
           <h2 className="text-lg font-bold text-zinc-900 flex items-center gap-2">
             <Package className="w-5 h-5 text-[#EA580C]" /> Your Orders &amp; Live Tracking
           </h2>
+          <p className="text-xs text-amber-800">Delivery updates are simulated in this demo.</p>
           <p className="text-xs text-zinc-600">
             Track live delivery progress, check item availability, reorder in one click, or contact Admin support.
           </p>
@@ -350,6 +368,9 @@ export function OrdersView({
                 )}
 
                 <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-zinc-100">
+                  <button type="button" onClick={() => downloadOrderSummary(order)} className="px-3 py-1.5 rounded-lg border border-zinc-200 text-xs font-semibold text-zinc-700">
+                    Download Summary
+                  </button>
                   {order.items && order.items.length > 0 && (
                     <>
                       <button
@@ -383,7 +404,7 @@ export function OrdersView({
                     onClick={() => setHelpOrderId((prev) => (prev === order.id ? null : order.id))}
                     className="px-3 py-1.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-[#C2410C] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                   >
-                    <Headphones className="w-3 h-3" /> Ask Admin
+                    <Headphones className="w-3 h-3" /> Contact Support
                   </button>
 
                   {cancellable &&
@@ -418,6 +439,14 @@ export function OrdersView({
                     ))}
                 </div>
 
+                {(order.events ?? []).filter((event) => event.message.startsWith('Customer Help Request:')).map((event, index) => (
+                  <p key={`${event.created_at}-${index}`} className="text-xs text-zinc-600">
+                    Support request submitted · {new Date(event.created_at).toLocaleString()}
+                  </p>
+                ))}
+                {!cancellable && !isCancelled && !isDelivered && (
+                  <p className="text-xs text-zinc-600">Cancellation is unavailable once delivery begins.</p>
+                )}
                 {helpSentId === order.id && (
                   <p className="text-xs text-emerald-700 font-semibold">
                     ✓ Help request sent to Admin support.

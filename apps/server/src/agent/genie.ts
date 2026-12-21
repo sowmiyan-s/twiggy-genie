@@ -6,17 +6,24 @@ import type { AuthUser } from '../services/auth';
 import {
   addToCart,
   cancelOrder,
+  clearCart,
   CommerceError,
   getRestaurantMenu,
   listOrders,
   placeOrder,
   previewOrder,
+  requestOrderHelp,
   searchRestaurants,
   trackOrder,
   updateCartItem,
   viewCart,
 } from '../services/commerce';
 import { buildUserPreferenceSummary } from '../services/memory';
+import { getOrderInsights } from '../services/orderInsights';
+import { adminUpdateOrderStatus } from '../services/simulator';
+import { prisma } from '../db';
+import { getCityCoordinates } from '@twiggy/shared';
+import { toAuthUser } from '../services/auth';
 
 export interface ToolCallTrace {
   name: string;
@@ -56,6 +63,10 @@ function getModelCandidates() {
 
 function buildSystemPrompt(user: AuthUser, memorySummary: string): string {
   return [
+    `Current time: ${new Date().toISOString()}. Calendar timezone: Asia/Kolkata (UTC+05:30). Role: ${user.role}.`,
+    'You are a conversational account and food ordering assistant. Choose tools based on the user’s intent. Use order_insights for historical orders, date ranges, spending and favorites. Interpret last week and last month as calendar periods in Asia/Kolkata unless the user specifies otherwise. Past month means the trailing month. Date ranges use inclusive start and exclusive end. Explain the basis of totals and distinguish order value from verified payments.',
+    'Use get_account for current preferences. Use update_account only for changes explicitly requested by the user. For admins, use admin_orders and admin_update_status for dispatch. Ask for confirmation before cancelling or changing an order status.',
+    'Use the latest visible card IDs and preview confirmation ID supplied in conversation context. For a confirmed order use the displayed preview ID. Do not create a new preview to satisfy a confirmation. Summarize tool results in natural language. If a task is unsupported, explain the limitation.',
     'You are Genie, Twiggy’s AI food ordering assistant across 6 Indian cities.',
     `User profile: city=${user.city}, diet=${user.diet}, allergens=[${user.allergens.join(', ')}], default_budget=₹${user.defaultBudget}.`,
     `Preference memory: ${memorySummary}`,
@@ -112,6 +123,74 @@ function createAgentTools(user: AuthUser, traces: ToolCallTrace[], onTrace?: (t:
   };
 
   return {
+    order_insights: tool({
+      description: 'Analyze the current user’s complete order history for a date range. Returns counts, order values, daily totals, favorites and recent orders. Dates are ISO timestamps with timezone offsets; end is exclusive. Null means unbounded.',
+      parameters: z.object({
+        from: z.string().datetime({ offset: true }).nullable(),
+        to: z.string().datetime({ offset: true }).nullable(),
+        limit: z.number().int().min(1).max(50).nullable(),
+      }),
+      execute: (args) => wrap('order_insights', args, () => getOrderInsights(user.id, {
+        from: args.from ?? undefined, to: args.to ?? undefined, limit: args.limit ?? undefined,
+      })),
+    }),
+    get_account: tool({
+      description: 'Get the current user’s profile and food preferences.',
+      parameters: z.object({}),
+      execute: () => wrap('get_account', {}, async () => {
+        const account = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+        return toAuthUser(account);
+      }),
+    }),
+    update_account: tool({
+      description: 'Update only the profile fields explicitly requested by the user. Null fields are unchanged.',
+      parameters: z.object({
+        city: z.enum(['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune']).nullable(),
+        address: z.string().min(1).nullable(),
+        diet: z.enum(['veg', 'jain', 'eggetarian', 'nonveg']).nullable(),
+        allergens: z.array(z.string()).nullable(),
+        defaultBudget: z.number().positive().nullable(),
+      }),
+      execute: (args) => wrap('update_account', args, async () => {
+        const coords = args.city ? getCityCoordinates(args.city) : undefined;
+        const updated = await prisma.user.update({ where: { id: user.id }, data: {
+          ...(args.city ? { city: args.city, lat: coords!.lat, lng: coords!.lng } : {}),
+          ...(args.address !== null ? { address: args.address } : {}),
+          ...(args.diet !== null ? { diet: args.diet } : {}),
+          ...(args.allergens !== null ? { allergens: JSON.stringify(args.allergens) } : {}),
+          ...(args.defaultBudget !== null ? { defaultBudget: args.defaultBudget } : {}),
+        } });
+        return toAuthUser(updated);
+      }),
+    }),
+    ...(user.role === 'ADMIN' ? {
+      admin_orders: tool({
+        description: 'Read the live dispatch queue, optionally filtered by status.',
+        parameters: z.object({ status: z.enum(['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED']).nullable() }),
+        execute: (args) => wrap('admin_orders', args, async () => {
+          const orders = await prisma.order.findMany({
+            where: args.status ? { status: args.status } : {},
+            include: { restaurant: true, events: { orderBy: { createdAt: 'asc' } } },
+            orderBy: { createdAt: 'desc' }, take: 50,
+          });
+          return { orders: orders.map((o) => ({
+            id: o.id, status: o.status, restaurant: o.restaurant.name, total: o.totalAmount,
+            createdAt: o.createdAt.toISOString(),
+            supportRequests: o.events.filter((e) => e.message.startsWith('Customer Help Request:'))
+              .map((e) => ({ message: e.message, createdAt: e.createdAt.toISOString() })),
+          })) };
+        }),
+      }),
+      admin_update_status: tool({
+        description: 'Update a dispatch order after the admin explicitly confirms the order and target status.',
+        parameters: z.object({ order_id: z.string(), status: z.enum(['ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED']) }),
+        execute: (args) => wrap('admin_update_status', args, async () => {
+          const result = await adminUpdateOrderStatus(args.order_id, args.status);
+          if (!result) throw new Error('Order not found.');
+          return result;
+        }),
+      }),
+    } : {}),
     search_restaurants: tool({
       description: 'Search open restaurants and safe dishes matching user filters. Pass null for unused filters.',
       parameters: z.object({
@@ -165,6 +244,16 @@ function createAgentTools(user: AuthUser, traces: ToolCallTrace[], onTrace?: (t:
       parameters: z.object({}),
       execute: (args) => wrap('view_cart', args, () => viewCart(user)),
     }),
+    clear_cart: tool({
+      description: 'Clear the current cart when the user explicitly requests it.',
+      parameters: z.object({}),
+      execute: () => wrap('clear_cart', {}, () => clearCart(user)),
+    }),
+    request_order_help: tool({
+      description: 'Submit the user’s support message for a specific order they identify.',
+      parameters: z.object({ order_id: z.string(), message: z.string().min(1).max(2000) }),
+      execute: (args) => wrap('request_order_help', args, () => requestOrderHelp(user, args.order_id, args.message)),
+    }),
     preview_order: tool({
       description: 'Preview order and generate confirmation_id required for place_order.',
       parameters: z.object({}),
@@ -205,105 +294,12 @@ async function runDeterministicFallback(
   traces: ToolCallTrace[],
   onTrace?: (t: ToolCallTrace) => void,
 ): Promise<string> {
-  const lastUserMsg = [...messages].reverse().find((m) => m.role === 'user');
-  const text = typeof lastUserMsg?.content === 'string' ? lastUserMsg.content.trim() : '';
-  const lower = text.toLowerCase();
+  return 'Genie is temporarily unavailable. Please try again shortly. You can still browse the menu and manage your cart.';
 
-  // Handle confirmation ("yes", "confirm", "place order")
-  if (/^(yes|yeah|yep|confirm|place\b)/i.test(lower)) {
-    const startPrev = Date.now();
-    try {
-      const prev = await previewOrder(user);
-      const t1: ToolCallTrace = {
-        name: 'preview_order',
-        args: {},
-        result: prev,
-        isError: false,
-        durationMs: Date.now() - startPrev,
-      };
-      traces.push(t1);
-      onTrace?.(t1);
-
-      if (prev.requires_high_value_confirmation && !lower.includes('2000') && !lower.includes('high-value')) {
-        return `Your cart total is **₹${prev.total}** (above ₹2,000). Please confirm that you want to place this high-value order.`;
-      }
-
-      const startPlace = Date.now();
-      const order = await placeOrder(user, prev.confirmation_id, true);
-      const t2: ToolCallTrace = {
-        name: 'place_order',
-        args: { confirmation_id: prev.confirmation_id, high_value_confirmed: true },
-        result: order,
-        isError: false,
-        durationMs: Date.now() - startPlace,
-      };
-      traces.push(t2);
-      onTrace?.(t2);
-      return `Order placed at **${order.restaurant.name}** (₹${order.total_amount}, ETA ${order.eta_minutes} mins).`;
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unable to place order';
-      return `Could not place order: ${msg}`;
-    }
-  }
-
-  // Handle preview request
-  if (lower.includes('preview')) {
-    const start = Date.now();
-    try {
-      const prev = await previewOrder(user);
-      const t: ToolCallTrace = {
-        name: 'preview_order',
-        args: {},
-        result: prev,
-        isError: false,
-        durationMs: Date.now() - start,
-      };
-      traces.push(t);
-      onTrace?.(t);
-      return `Here is your order preview from **${prev.restaurant?.name}** — Total **₹${prev.total}** (ETA ${prev.eta_minutes} mins). Click **Yes, Place Order** to confirm.`;
-    } catch (err) {
-      return err instanceof Error ? err.message : 'Your cart is empty.';
-    }
-  }
-
-  // Default: semantic search using user query
-  const priceMatch = lower.match(/(?:under|below|max|<=)\s*₹?\s*(\d+)/);
-  const etaMatch = lower.match(/(\d+)\s*(?:min|mins|minutes)/);
-  const params = {
-    query: text,
-    max_price: priceMatch ? Number(priceMatch[1]) : undefined,
-    max_eta_mins: etaMatch ? Number(etaMatch[1]) : undefined,
-    spicy: /\b(spicy|hot|teekha)\b/.test(lower) ? true : undefined,
-    open_only: true,
-  };
-  const start = Date.now();
-  const res = await searchRestaurants(user, params);
-  const trace: ToolCallTrace = {
-    name: 'search_restaurants',
-    args: params,
-    result: res,
-    isError: false,
-    durationMs: Date.now() - start,
-  };
-  traces.push(trace);
-  onTrace?.(trace);
-
-  if (res.restaurants.length === 0) {
-    return `I couldn't find open restaurants matching "${text}" for your ${user.diet} profile. Try relaxing your budget or switching to All India.`;
-  }
-  return `Here are safe ${user.diet} options matching your request. Click **+ Add** on any dish card below to add it to your cart!`;
 }
 
 export async function runGenieTurn(user: AuthUser, messages: CoreMessage[]) {
   const models = getModelCandidates();
-  if (models.length === 0) {
-    throw new CommerceError(
-      'LLM_NOT_CONFIGURED',
-      'No LLM API key configured. Set GEMINI_API_KEY, GROQ_API_KEY, or OPENROUTER_API_KEY in .env.',
-      503,
-    );
-  }
-
   const start = Date.now();
   const traces: ToolCallTrace[] = [];
   const memorySummary = await buildUserPreferenceSummary(user.id);
@@ -349,14 +345,6 @@ export async function streamGenieTurn(
   emit: (event: string, data: unknown) => void,
 ) {
   const models = getModelCandidates();
-  if (models.length === 0) {
-    throw new CommerceError(
-      'LLM_NOT_CONFIGURED',
-      'No LLM API key configured. Set GEMINI_API_KEY, GROQ_API_KEY, or OPENROUTER_API_KEY in .env.',
-      503,
-    );
-  }
-
   const start = Date.now();
   const traces: ToolCallTrace[] = [];
   const memorySummary = await buildUserPreferenceSummary(user.id);
