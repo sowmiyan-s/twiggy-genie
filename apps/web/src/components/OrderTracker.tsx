@@ -25,7 +25,7 @@ export function OrderTracker({
         <h3 className="font-semibold flex items-center gap-2 text-sm text-zinc-900">
           <Truck className="w-4 h-4 text-emerald-700" /> Live Order Tracker
         </h3>
-        <span className="text-[11px] text-emerald-700 font-medium">Live SSE</span>
+        <span className="text-[11px] text-emerald-700 font-medium">Live Updates</span>
       </div>
 
       {orders.length === 0 ? (

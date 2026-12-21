@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Eye, EyeOff, Flame, ShieldCheck, Sparkles, Terminal } from 'lucide-react';
+import { Eye, EyeOff, Flame, ShieldCheck, Sparkles, Truck } from 'lucide-react';
 import { API_URL } from '@/lib/api';
 import type { DietType } from '@/types/twiggy';
 
@@ -78,43 +78,43 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: (token: strin
           </div>
           <div>
             <h1 className="font-bold text-xl tracking-tight">Twiggy Genie</h1>
-            <p className="text-xs text-zinc-500">MCP-Native Food Commerce · 6 Indian Cities</p>
+            <p className="text-xs text-zinc-500">Fresh Food Delivered Fast · 6 Indian Cities</p>
           </div>
         </div>
 
         <div className="space-y-6 max-w-lg">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-orange-50 text-[#C2410C] border border-orange-200">
-            <Sparkles className="w-3.5 h-3.5" /> Streamable HTTP MCP Server
+            <Sparkles className="w-3.5 h-3.5" /> Your Personal Food Assistant
           </span>
           <h2 className="text-4xl font-bold leading-tight tracking-tight text-zinc-900">
-            Order from any AI assistant, <span className="text-[#EA580C]">safely</span>, every time.
+            Craving something delicious? <span className="text-[#EA580C]">Just ask Genie.</span>
           </h2>
           <p className="text-zinc-600 text-sm leading-relaxed">
-            120 restaurants and 3,000 dishes across Bengaluru, Mumbai, Delhi, Hyderabad, Chennai,
-            and Pune with deterministic dietary, allergen, and budget guardrails.
+            Explore 120 kitchens and 3,000+ dishes across Bengaluru, Mumbai, Delhi, Hyderabad,
+            Chennai, and Pune — tailored to your taste, diet, and budget.
           </p>
 
           <div className="grid grid-cols-2 gap-3 pt-2">
             <div className="rounded-2xl border border-zinc-200 bg-zinc-50/80 p-4 space-y-1.5">
               <ShieldCheck className="w-4 h-4 text-emerald-700" />
-              <p className="text-xs font-semibold text-zinc-900">Code-Level Guardrails</p>
+              <p className="text-xs font-semibold text-zinc-900">Safe for Your Diet</p>
               <p className="text-[11px] text-zinc-600">
-                Allergens, diet rules, closed kitchens, &gt;₹2,000 gates, and prompt-injection
-                filtering enforced in code.
+                Strictly respects your Veg, Jain, Eggetarian, and allergy preferences on every
+                order.
               </p>
             </div>
             <div className="rounded-2xl border border-zinc-200 bg-zinc-50/80 p-4 space-y-1.5">
-              <Terminal className="w-4 h-4 text-[#EA580C]" />
-              <p className="text-xs font-semibold text-zinc-900">8 Typed MCP Tools</p>
+              <Truck className="w-4 h-4 text-[#EA580C]" />
+              <p className="text-xs font-semibold text-zinc-900">Fast &amp; Live Tracking</p>
               <p className="text-[11px] text-zinc-600">
-                Connect Claude Desktop, Cursor, or MCP Inspector directly to <code>/mcp</code>.
+                Always confirms your cart first, then tracks your meal live from kitchen to door.
               </p>
             </div>
           </div>
         </div>
 
         <p className="text-xs text-zinc-500">
-          Preview confirmation gate · Live SSE order simulator · Multi-turn Genie agent
+          Veg, Jain &amp; Allergy-Safe · Live Order Updates · Instant Reordering
         </p>
       </section>
 
@@ -150,7 +150,7 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: (token: strin
                     : 'text-zinc-600 hover:text-zinc-900'
                 }`}
               >
-                {mode === 'quick' ? 'Instant Profile' : mode}
+                {mode === 'quick' ? 'Quick Start' : mode}
               </button>
             ))}
           </div>

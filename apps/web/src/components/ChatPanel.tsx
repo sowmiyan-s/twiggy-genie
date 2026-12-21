@@ -74,8 +74,8 @@ export function ChatPanel({ messages, isStreaming, onSend }: ChatPanelProps) {
               What would you like to order?
             </h2>
             <p className="text-sm text-zinc-600">
-              Genie searches Twiggy across 6 cities, enforces your diet &amp; allergens in code,
-              and always previews your cart before ordering.
+              Tell Genie what you&apos;re craving, your budget, or spice level — we&apos;ll find the
+              best dishes near you and confirm before placing your order.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-3 text-left">
               {STARTER_PROMPTS.map((prompt) => (

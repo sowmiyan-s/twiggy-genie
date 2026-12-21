@@ -148,7 +148,7 @@ export function ProfileModal({ open, token, profile, onClose, onUpdated }: Profi
 
         <div>
           <span className="text-xs font-medium text-zinc-700 block mb-1.5">
-            Allergens (blocked in backend code)
+            Allergies &amp; Ingredients to Avoid
           </span>
           <div className="flex flex-wrap gap-1.5">
             {COMMON_ALLERGENS.map((item) => {
