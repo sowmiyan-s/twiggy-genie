@@ -56,15 +56,17 @@ export function ChatPanel({ messages, isStreaming, onSend }: ChatPanelProps) {
   }
 
   return (
-    <section className="flex flex-col h-full bg-[#0F0E0D]">
+    <section className="flex flex-col h-full bg-[#F8F7F4]">
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
         {messages.length === 0 && (
           <div className="max-w-xl mx-auto mt-8 sm:mt-14 text-center space-y-4">
-            <div className="inline-flex h-12 w-12 rounded-2xl bg-[#FF6B2C]/15 border border-[#FF6B2C]/30 items-center justify-center text-[#FF6B2C]">
+            <div className="inline-flex h-12 w-12 rounded-2xl bg-orange-100 border border-orange-200 items-center justify-center text-[#EA580C]">
               <Sparkles className="w-6 h-6" />
             </div>
-            <h2 className="text-2xl font-bold tracking-tight">What are you craving today?</h2>
-            <p className="text-sm text-stone-400">
+            <h2 className="text-2xl font-bold tracking-tight text-zinc-900">
+              What would you like to order?
+            </h2>
+            <p className="text-sm text-zinc-600">
               Genie searches Twiggy across 6 cities, enforces your diet &amp; allergens in code,
               and always previews your cart before ordering.
             </p>
@@ -74,7 +76,7 @@ export function ChatPanel({ messages, isStreaming, onSend }: ChatPanelProps) {
                   key={prompt}
                   type="button"
                   onClick={() => onSend(prompt)}
-                  className="text-xs px-3.5 py-3 rounded-2xl bg-[#181614] border border-[#2E2925] hover:border-[#FF6B2C]/60 text-stone-200 transition cursor-pointer"
+                  className="text-xs px-3.5 py-3 rounded-2xl bg-white border border-[#E5E2DC] hover:border-[#EA580C] text-zinc-800 transition shadow-2xs cursor-pointer"
                 >
                   {prompt}
                 </button>
@@ -107,8 +109,8 @@ export function ChatPanel({ messages, isStreaming, onSend }: ChatPanelProps) {
               <div
                 className={`max-w-2xl rounded-2xl px-4 py-3 text-sm whitespace-pre-wrap leading-relaxed ${
                   m.role === 'user'
-                    ? 'bg-[#FF6B2C] text-black font-medium'
-                    : 'bg-[#181614] border border-[#2E2925] text-stone-100'
+                    ? 'bg-[#EA580C] text-white font-medium shadow-2xs'
+                    : 'bg-white border border-[#E5E2DC] text-zinc-900 shadow-2xs'
                 }`}
               >
                 {m.content || (isStreaming && idx === messages.length - 1 ? 'Thinking…' : '')}
@@ -119,7 +121,7 @@ export function ChatPanel({ messages, isStreaming, onSend }: ChatPanelProps) {
                   <button
                     type="button"
                     onClick={() => onSend('Yes, confirm and place the order.')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-semibold transition cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition cursor-pointer"
                   >
                     <Check className="w-3.5 h-3.5" /> Yes, Place Order
                   </button>
@@ -133,30 +135,34 @@ export function ChatPanel({ messages, isStreaming, onSend }: ChatPanelProps) {
 
       <form
         onSubmit={handleSubmit}
-        className="p-3 sm:p-4 border-t border-[#2E2925] bg-[#181614]/80 flex items-center gap-2"
+        className="p-3 sm:p-4 border-t border-[#E5E2DC] bg-white flex items-center gap-2"
       >
         <button
           type="button"
           onClick={startVoiceInput}
-          title="Voice input"
+          aria-label="Voice input"
           className={`p-2.5 rounded-xl border transition cursor-pointer ${
             listening
-              ? 'bg-red-500/20 border-red-500 text-red-300 animate-pulse'
-              : 'bg-[#221F1C] border-[#2E2925] text-stone-400 hover:text-stone-100'
+              ? 'bg-red-50 border-red-300 text-red-700 animate-pulse'
+              : 'bg-[#F3F2EE] border-[#E5E2DC] text-zinc-600 hover:text-zinc-900'
           }`}
         >
           {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
         </button>
+        <label htmlFor="chat-input" className="sr-only">
+          Message Genie
+        </label>
         <input
+          id="chat-input"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask Genie in English or Hinglish…"
-          className="flex-1 rounded-xl bg-[#221F1C] border border-[#2E2925] px-4 py-2.5 text-sm focus:outline-none focus:border-[#FF6B2C]"
+          className="flex-1 rounded-xl bg-[#F3F2EE] border border-[#E5E2DC] px-4 py-2.5 text-sm text-zinc-900 focus:bg-white focus:outline-none focus:border-[#EA580C]"
         />
         <button
           type="submit"
           disabled={isStreaming || !input.trim()}
-          className="px-4 py-2.5 rounded-xl bg-[#FF6B2C] hover:bg-[#ff7d45] disabled:opacity-50 text-black font-semibold flex items-center gap-1.5 text-sm transition cursor-pointer"
+          className="px-4 py-2.5 rounded-xl bg-[#EA580C] hover:bg-[#DC4C07] disabled:opacity-50 text-white font-semibold flex items-center gap-1.5 text-sm transition cursor-pointer"
         >
           <Send className="w-4 h-4" />
           <span className="hidden sm:inline">Send</span>

@@ -22,43 +22,45 @@ export function Header({
   onSignOut,
 }: HeaderProps) {
   return (
-    <header className="h-14 border-b border-[#2E2925] px-4 sm:px-6 flex items-center justify-between bg-[#181614]/95 backdrop-blur">
+    <header className="h-14 border-b border-[#E5E2DC] px-4 sm:px-6 flex items-center justify-between bg-white">
       <div className="flex items-center gap-3 min-w-0">
-        <div className="h-8 w-8 rounded-lg bg-[#FF6B2C] flex items-center justify-center text-black shrink-0">
+        <div className="h-8 w-8 rounded-lg bg-[#EA580C] flex items-center justify-center text-white shrink-0">
           <Flame className="w-4 h-4" />
         </div>
-        <span className="font-bold text-base tracking-tight shrink-0">Twiggy Genie</span>
+        <span className="font-bold text-base tracking-tight text-zinc-900 shrink-0">
+          Twiggy Genie
+        </span>
 
         {profile && (
           <button
             type="button"
             onClick={onOpenProfile}
-            className="hidden md:inline-flex items-center gap-1.5 text-xs px-3 py-1 rounded-full bg-[#221F1C] hover:border-[#FF6B2C]/60 text-stone-300 border border-[#2E2925] transition truncate"
+            className="hidden md:inline-flex items-center gap-1.5 text-xs px-3 py-1 rounded-full bg-[#F3F2EE] hover:border-[#EA580C]/60 text-zinc-700 border border-[#E5E2DC] transition truncate cursor-pointer"
           >
-            <MapPin className="w-3 h-3 text-[#FF6B2C]" />
-            <span>{profile.city}</span>
-            <span className="text-stone-500">·</span>
-            <span className="uppercase font-semibold text-emerald-400">{profile.diet}</span>
+            <MapPin className="w-3 h-3 text-[#EA580C]" />
+            <span className="font-medium">{profile.city}</span>
+            <span className="text-zinc-400">·</span>
+            <span className="uppercase font-semibold text-emerald-700">{profile.diet}</span>
             {profile.allergens.length > 0 && (
               <>
-                <span className="text-stone-500">·</span>
-                <span className="text-red-300">no {profile.allergens.join(', ')}</span>
+                <span className="text-zinc-400">·</span>
+                <span className="text-red-700">no {profile.allergens.join(', ')}</span>
               </>
             )}
-            <span className="text-stone-500">·</span>
+            <span className="text-zinc-400">·</span>
             <span>₹{profile.defaultBudget}</span>
           </button>
         )}
       </div>
 
-      <div className="flex items-center gap-2">
+      <nav aria-label="Workspace actions" className="flex items-center gap-2">
         <button
           type="button"
           onClick={onToggleExplore}
           className={`text-xs px-3 py-1.5 rounded-lg border flex items-center gap-1.5 transition cursor-pointer ${
             showExplore
-              ? 'bg-[#FF6B2C] text-black border-[#FF6B2C] font-semibold'
-              : 'bg-[#221F1C] text-stone-300 border-[#2E2925] hover:border-stone-600'
+              ? 'bg-[#EA580C] text-white border-[#EA580C] font-semibold'
+              : 'bg-white text-zinc-700 border-[#E5E2DC] hover:bg-[#F3F2EE]'
           }`}
         >
           <Store className="w-3.5 h-3.5" />
@@ -68,17 +70,17 @@ export function Header({
         <button
           type="button"
           onClick={onOpenMcp}
-          className="text-xs px-3 py-1.5 rounded-lg bg-[#221F1C] border border-[#2E2925] hover:border-[#FF6B2C]/50 text-stone-200 flex items-center gap-1.5 transition cursor-pointer"
+          className="text-xs px-3 py-1.5 rounded-lg bg-white border border-[#E5E2DC] hover:bg-[#F3F2EE] text-zinc-800 flex items-center gap-1.5 transition cursor-pointer"
         >
-          <Plug className="w-3.5 h-3.5 text-[#FF6B2C]" />
+          <Plug className="w-3.5 h-3.5 text-[#EA580C]" />
           <span className="hidden sm:inline">MCP</span>
         </button>
 
         <button
           type="button"
           onClick={onOpenProfile}
-          className="text-xs p-1.5 sm:px-3 sm:py-1.5 rounded-lg bg-[#221F1C] border border-[#2E2925] hover:border-stone-600 text-stone-300 flex items-center gap-1.5 transition cursor-pointer"
-          title="Edit Profile"
+          className="text-xs p-1.5 sm:px-3 sm:py-1.5 rounded-lg bg-white border border-[#E5E2DC] hover:bg-[#F3F2EE] text-zinc-700 flex items-center gap-1.5 transition cursor-pointer"
+          aria-label="Edit dietary and delivery profile"
         >
           <SlidersHorizontal className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">Profile</span>
@@ -87,12 +89,12 @@ export function Header({
         <button
           type="button"
           onClick={onSignOut}
-          className="text-xs p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg text-stone-400 hover:text-stone-100 hover:bg-[#221F1C] flex items-center gap-1 transition cursor-pointer"
-          title="Sign out"
+          className="text-xs p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-[#F3F2EE] flex items-center gap-1 transition cursor-pointer"
+          aria-label="Sign out"
         >
           <LogOut className="w-3.5 h-3.5" />
         </button>
-      </div>
+      </nav>
     </header>
   );
 }

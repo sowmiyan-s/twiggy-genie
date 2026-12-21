@@ -29,7 +29,7 @@ function summarizeToolCall(tc: ToolCallTrace): string {
     case 'track_order':
       return `Order status: ${res?.status ?? 'OK'}`;
     case 'cancel_order':
-      return `Order cancelled`;
+      return 'Order cancelled';
     default:
       return tc.name;
   }
@@ -43,37 +43,38 @@ export function ToolCallCard({ trace }: { trace: ToolCallTrace }) {
     <div
       className={`rounded-xl border text-xs overflow-hidden transition ${
         trace.isError
-          ? 'bg-red-950/25 border-red-500/40 text-red-200'
-          : 'bg-[#181614] border-[#2E2925] text-stone-300'
+          ? 'bg-red-50 border-red-200 text-red-900'
+          : 'bg-white border-[#E5E2DC] text-zinc-700 shadow-2xs'
       }`}
     >
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="w-full px-3 py-2 flex items-center gap-2 text-left hover:bg-[#221F1C]/60 transition cursor-pointer"
+        aria-expanded={open}
+        className="w-full px-3 py-2 flex items-center gap-2 text-left hover:bg-[#FAF9F7] transition cursor-pointer"
       >
-        <Wrench className="w-3.5 h-3.5 text-[#FF6B2C] shrink-0" />
-        <span className="font-mono font-semibold text-stone-200">{trace.name}</span>
-        <span className="text-stone-400 truncate flex-1">{summary}</span>
-        <span className="text-[10px] text-stone-500 shrink-0">{trace.durationMs}ms</span>
+        <Wrench className="w-3.5 h-3.5 text-[#EA580C] shrink-0" />
+        <span className="font-mono font-semibold text-zinc-900">{trace.name}</span>
+        <span className="text-zinc-600 truncate flex-1">{summary}</span>
+        <span className="text-[10px] text-zinc-500 shrink-0">{trace.durationMs}ms</span>
         {trace.isError ? (
-          <ShieldAlert className="w-3.5 h-3.5 text-red-400 shrink-0" />
+          <ShieldAlert className="w-3.5 h-3.5 text-red-600 shrink-0" />
         ) : (
-          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
         )}
         <ChevronDown
-          className={`w-3.5 h-3.5 text-stone-500 transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`w-3.5 h-3.5 text-zinc-500 transition-transform ${open ? 'rotate-180' : ''}`}
         />
       </button>
 
       {open && (
-        <div className="border-t border-[#2E2925] bg-[#0F0E0D] p-3 space-y-2 font-mono text-[11px] text-stone-400 overflow-x-auto">
+        <div className="border-t border-[#E5E2DC] bg-[#F8F7F4] p-3 space-y-2 font-mono text-[11px] text-zinc-700 overflow-x-auto">
           <div>
-            <span className="text-stone-500 uppercase text-[10px]">Input</span>
+            <span className="text-zinc-500 uppercase text-[10px] font-semibold">Input</span>
             <pre className="mt-0.5">{JSON.stringify(trace.args, null, 2)}</pre>
           </div>
           <div>
-            <span className="text-stone-500 uppercase text-[10px]">Output</span>
+            <span className="text-zinc-500 uppercase text-[10px] font-semibold">Output</span>
             <pre className="mt-0.5">{JSON.stringify(trace.result, null, 2)}</pre>
           </div>
         </div>

@@ -40,11 +40,8 @@ export function ProfileModal({ open, token, profile, onClose, onUpdated }: Profi
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (open && !dialog.open) {
-      dialog.showModal();
-    } else if (!open && dialog.open) {
-      dialog.close();
-    }
+    if (open && !dialog.open) dialog.showModal();
+    else if (!open && dialog.open) dialog.close();
   }, [open]);
 
   function toggleAllergen(item: string) {
@@ -82,7 +79,7 @@ export function ProfileModal({ open, token, profile, onClose, onUpdated }: Profi
       onClick={(e) => {
         if (e.target === dialogRef.current) onClose();
       }}
-      className="m-auto w-full max-w-md rounded-3xl border border-[#2E2925] bg-[#181614] text-[#F5F2ED] p-6 shadow-2xl"
+      className="m-auto w-full max-w-md rounded-3xl border border-[#E5E2DC] bg-white text-zinc-900 p-6 shadow-xl"
     >
       <div className="flex items-center justify-between mb-4">
         <h2 id="profile-modal-title" className="text-lg font-bold">
@@ -91,7 +88,7 @@ export function ProfileModal({ open, token, profile, onClose, onUpdated }: Profi
         <button
           type="button"
           onClick={onClose}
-          className="p-1.5 rounded-lg text-stone-400 hover:text-stone-100 hover:bg-[#221F1C]"
+          className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-[#F3F2EE] cursor-pointer"
           aria-label="Close"
         >
           <X className="w-4 h-4" />
@@ -101,14 +98,14 @@ export function ProfileModal({ open, token, profile, onClose, onUpdated }: Profi
       <form onSubmit={handleSave} className="space-y-4 text-sm">
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label htmlFor="prof-city" className="text-xs text-stone-400">
+            <label htmlFor="prof-city" className="text-xs font-medium text-zinc-700">
               City
             </label>
             <select
               id="prof-city"
               value={city}
               onChange={(e) => setCity(e.target.value)}
-              className="w-full mt-1 rounded-xl bg-[#221F1C] border border-[#2E2925] px-3 py-2 text-sm"
+              className="w-full mt-1 rounded-xl bg-[#F3F2EE] border border-[#E5E2DC] px-3 py-2 text-sm text-zinc-900"
             >
               {CITIES.map((c) => (
                 <option key={c} value={c}>
@@ -118,14 +115,14 @@ export function ProfileModal({ open, token, profile, onClose, onUpdated }: Profi
             </select>
           </div>
           <div>
-            <label htmlFor="prof-diet" className="text-xs text-stone-400">
+            <label htmlFor="prof-diet" className="text-xs font-medium text-zinc-700">
               Diet
             </label>
             <select
               id="prof-diet"
               value={diet}
               onChange={(e) => setDiet(e.target.value as DietType)}
-              className="w-full mt-1 rounded-xl bg-[#221F1C] border border-[#2E2925] px-3 py-2 text-sm"
+              className="w-full mt-1 rounded-xl bg-[#F3F2EE] border border-[#E5E2DC] px-3 py-2 text-sm text-zinc-900"
             >
               {DIETS.map((d) => (
                 <option key={d} value={d}>
@@ -137,21 +134,21 @@ export function ProfileModal({ open, token, profile, onClose, onUpdated }: Profi
         </div>
 
         <div>
-          <label htmlFor="prof-address" className="text-xs text-stone-400">
+          <label htmlFor="prof-address" className="text-xs font-medium text-zinc-700">
             Delivery Address
           </label>
           <input
             id="prof-address"
             value={address}
             onChange={(e) => setAddress(e.target.value)}
-            className="w-full mt-1 rounded-xl bg-[#221F1C] border border-[#2E2925] px-3 py-2 text-sm"
+            className="w-full mt-1 rounded-xl bg-[#F3F2EE] border border-[#E5E2DC] px-3 py-2 text-sm text-zinc-900"
             required
           />
         </div>
 
         <div>
-          <span className="text-xs text-stone-400 block mb-1.5">
-            Allergens (strictly blocked in code)
+          <span className="text-xs font-medium text-zinc-700 block mb-1.5">
+            Allergens (blocked in backend code)
           </span>
           <div className="flex flex-wrap gap-1.5">
             {COMMON_ALLERGENS.map((item) => {
@@ -161,10 +158,11 @@ export function ProfileModal({ open, token, profile, onClose, onUpdated }: Profi
                   key={item}
                   type="button"
                   onClick={() => toggleAllergen(item)}
+                  aria-pressed={active}
                   className={`px-2.5 py-1 rounded-full text-xs border transition cursor-pointer ${
                     active
-                      ? 'bg-red-500/20 border-red-500/60 text-red-200 font-medium'
-                      : 'bg-[#221F1C] border-[#2E2925] text-stone-400 hover:text-stone-200'
+                      ? 'bg-red-50 border-red-300 text-red-800 font-semibold'
+                      : 'bg-[#F3F2EE] border-[#E5E2DC] text-zinc-600 hover:text-zinc-900'
                   }`}
                 >
                   {item}
@@ -175,7 +173,7 @@ export function ProfileModal({ open, token, profile, onClose, onUpdated }: Profi
         </div>
 
         <div>
-          <label htmlFor="prof-budget" className="text-xs text-stone-400">
+          <label htmlFor="prof-budget" className="text-xs font-medium text-zinc-700">
             Default Budget (₹)
           </label>
           <input
@@ -184,24 +182,28 @@ export function ProfileModal({ open, token, profile, onClose, onUpdated }: Profi
             min={50}
             value={budget}
             onChange={(e) => setBudget(Number(e.target.value))}
-            className="w-full mt-1 rounded-xl bg-[#221F1C] border border-[#2E2925] px-3 py-2 text-sm"
+            className="w-full mt-1 rounded-xl bg-[#F3F2EE] border border-[#E5E2DC] px-3 py-2 text-sm text-zinc-900"
           />
         </div>
 
-        {error && <p className="text-xs text-red-400">{error}</p>}
+        {error && (
+          <p role="alert" className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">
+            {error}
+          </p>
+        )}
 
         <div className="flex justify-end gap-2 pt-2">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-[#221F1C] text-stone-300 text-xs font-medium"
+            className="px-4 py-2 rounded-xl bg-[#F3F2EE] text-zinc-700 text-xs font-medium cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="px-4 py-2 rounded-xl bg-[#FF6B2C] text-black text-xs font-semibold"
+            className="px-4 py-2 rounded-xl bg-[#EA580C] hover:bg-[#DC4C07] text-white text-xs font-semibold cursor-pointer"
           >
             {saving ? 'Saving…' : 'Save Profile'}
           </button>

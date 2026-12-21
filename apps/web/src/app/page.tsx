@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { AlertCircle } from 'lucide-react';
 import { API_URL, twiggyApi } from '@/lib/api';
 import type { CartState, ChatMessage, OrderState, ToolCallTrace, UserProfile } from '@/types/twiggy';
 import { AuthScreen } from '@/components/AuthScreen';
@@ -19,6 +20,7 @@ export default function GeniePage() {
   const [isStreaming, setIsStreaming] = useState(false);
   const [cart, setCart] = useState<CartState | null>(null);
   const [orders, setOrders] = useState<OrderState[]>([]);
+  const [bannerError, setBannerError] = useState('');
 
   const [showExplore, setShowExplore] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
@@ -33,6 +35,7 @@ export default function GeniePage() {
   useEffect(() => {
     if (!token) return;
     localStorage.setItem('twiggy_token', token);
+    setBannerError('');
 
     twiggyApi
       .getProfile(token)
@@ -59,11 +62,15 @@ export default function GeniePage() {
         // ignore heartbeat
       }
     };
+    es.onerror = () => {
+      // EventSource auto-reconnects; keep quiet unless persistent
+    };
     return () => es.close();
   }, [token]);
 
   async function sendMessage(content: string) {
     if (!content || isStreaming) return;
+    setBannerError('');
     const nextMessages: ChatMessage[] = [...messages, { role: 'user', content }];
     setMessages([...nextMessages, { role: 'assistant', content: '', toolCalls: [] }]);
     setIsStreaming(true);
@@ -138,6 +145,7 @@ export default function GeniePage() {
       }
     } catch (err) {
       const errMsg = err instanceof Error ? err.message : 'Something went wrong';
+      setBannerError(errMsg);
       setMessages((prev) => {
         const copy = [...prev];
         const last = copy[copy.length - 1];
@@ -156,7 +164,7 @@ export default function GeniePage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#0F0E0D] text-[#F5F2ED]">
+    <div className="min-h-screen flex flex-col bg-[#F8F7F4] text-[#18181B]">
       <Header
         profile={profile}
         showExplore={showExplore}
@@ -171,27 +179,45 @@ export default function GeniePage() {
         }}
       />
 
+      {bannerError && (
+        <div
+          role="alert"
+          className="bg-red-50 border-b border-red-200 px-4 py-2 text-xs text-red-800 flex items-center justify-between"
+        >
+          <span className="flex items-center gap-2">
+            <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {bannerError}
+          </span>
+          <button
+            type="button"
+            onClick={() => setBannerError('')}
+            className="font-semibold underline cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {/* Mobile Tab Switcher */}
-      <div className="lg:hidden grid grid-cols-2 border-b border-[#2E2925] bg-[#181614] text-xs">
+      <div className="lg:hidden grid grid-cols-2 border-b border-[#E5E2DC] bg-white text-xs">
         <button
           type="button"
           onClick={() => setMobileTab('chat')}
-          className={`py-2.5 font-semibold ${mobileTab === 'chat' ? 'text-[#FF6B2C] border-b-2 border-[#FF6B2C]' : 'text-stone-400'}`}
+          className={`py-2.5 font-semibold ${mobileTab === 'chat' ? 'text-[#EA580C] border-b-2 border-[#EA580C]' : 'text-zinc-500'}`}
         >
           {showExplore ? 'Explore Menus' : 'Genie Chat'}
         </button>
         <button
           type="button"
           onClick={() => setMobileTab('cart')}
-          className={`py-2.5 font-semibold ${mobileTab === 'cart' ? 'text-[#FF6B2C] border-b-2 border-[#FF6B2C]' : 'text-stone-400'}`}
+          className={`py-2.5 font-semibold ${mobileTab === 'cart' ? 'text-[#EA580C] border-b-2 border-[#EA580C]' : 'text-zinc-500'}`}
         >
           Cart ({cart?.items.length ?? 0}) &amp; Orders ({orders.length})
         </button>
       </div>
 
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-3 h-[calc(100vh-56px)] overflow-hidden">
+      <main className="flex-1 grid grid-cols-1 lg:grid-cols-3 h-[calc(100vh-56px)] overflow-hidden">
         <div
-          className={`lg:col-span-2 border-r border-[#2E2925] h-full overflow-hidden ${
+          className={`lg:col-span-2 border-r border-[#E5E2DC] h-full overflow-hidden ${
             mobileTab === 'chat' ? 'block' : 'hidden lg:block'
           }`}
         >
@@ -203,7 +229,8 @@ export default function GeniePage() {
         </div>
 
         <aside
-          className={`p-4 sm:p-5 space-y-5 overflow-y-auto h-full bg-[#12100E] ${
+          aria-label="Cart and order tracking"
+          className={`p-4 sm:p-5 space-y-5 overflow-y-auto h-full bg-[#F3F2EE]/70 ${
             mobileTab === 'cart' ? 'block' : 'hidden lg:block'
           }`}
         >
@@ -228,7 +255,7 @@ export default function GeniePage() {
             }
           />
         </aside>
-      </div>
+      </main>
 
       <ProfileModal
         open={showProfileModal}

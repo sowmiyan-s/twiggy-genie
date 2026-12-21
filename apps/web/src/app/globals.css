@@ -1,16 +1,23 @@
 @import "tailwindcss";
 
 :root {
-  --bg-app: #0f0e0d;
-  --bg-surface: #181614;
-  --bg-elevated: #221f1c;
-  --border-subtle: #2e2925;
-  --accent-saffron: #ff6b2c;
+  --bg-app: #f8f7f4;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f3f2ee;
+  --border-subtle: #e5e2dc;
+  --text-primary: #18181b;
+  --text-secondary: #52525b;
+  --accent-saffron: #ea580c;
 }
 
 body {
   background-color: var(--bg-app);
-  color: #f5f2ed;
+  color: var(--text-primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-saffron);
+  outline-offset: 2px;
 }
 
 /* Modern Web Guidance: prevent page scroll under native <dialog> modals */
@@ -19,8 +26,19 @@ dialog:modal {
 }
 
 dialog::backdrop {
-  background: rgba(8, 7, 6, 0.72);
-  backdrop-filter: blur(6px);
+  background: rgba(24, 24, 27, 0.45);
+  backdrop-filter: blur(4px);
   overflow: hidden;
   overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
