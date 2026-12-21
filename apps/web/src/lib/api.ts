@@ -47,6 +47,18 @@ export const twiggyApi = {
       body: JSON.stringify({ quantity }),
     }),
   clearCart: (token: string) => apiFetch<CartState>('/api/cart', token, { method: 'DELETE' }),
+  previewOrder: (token: string) =>
+    apiFetch<CartState & { confirmation_id: string }>('/api/orders/preview', token, {
+      method: 'POST',
+    }),
+  placeOrder: (token: string, confirmationId: string, highValueConfirmed = false) =>
+    apiFetch<OrderState>('/api/orders', token, {
+      method: 'POST',
+      body: JSON.stringify({
+        confirmation_id: confirmationId,
+        high_value_confirmed: highValueConfirmed,
+      }),
+    }),
   getOrders: (token: string) => apiFetch<{ orders: OrderState[] }>('/api/orders', token),
   cancelOrder: (token: string, orderId: string) =>
     apiFetch<{ id: string; status: string }>(`/api/orders/${orderId}/cancel`, token, {

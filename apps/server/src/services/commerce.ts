@@ -40,10 +40,20 @@ export interface SearchRestaurantsParams {
   max_eta_mins?: number;
   spicy?: boolean;
   open_only?: boolean;
+  limit?: number;
 }
 
 export async function searchRestaurants(user: AuthUser, params: SearchRestaurantsParams) {
   const cityFilter = params.city ?? user.city;
+  const dietDishFilter =
+    user.diet === 'veg'
+      ? { vegType: 'veg' }
+      : user.diet === 'jain'
+        ? { vegType: 'veg', jainFriendly: true }
+        : user.diet === 'eggetarian'
+          ? { vegType: { in: ['veg', 'egg'] } }
+          : {};
+
   const restaurants = await prisma.restaurant.findMany({
     where: {
       ...(cityFilter ? { city: { equals: cityFilter } } : {}),
@@ -51,7 +61,15 @@ export async function searchRestaurants(user: AuthUser, params: SearchRestaurant
       ...(params.min_rating !== undefined ? { rating: { gte: params.min_rating } } : {}),
       ...(params.open_only ? { isOpen: true } : {}),
     },
-    include: { dishes: true },
+    include: {
+      dishes: {
+        where: {
+          ...dietDishFilter,
+          ...(params.max_price !== undefined ? { price: { lte: params.max_price } } : {}),
+          ...(params.spicy ? { spiceLevel: { gte: 3 } } : {}),
+        },
+      },
+    },
   });
 
   const q = params.query?.trim().toLowerCase();
@@ -108,7 +126,7 @@ export async function searchRestaurants(user: AuthUser, params: SearchRestaurant
     .filter((r) => (params.max_eta_mins !== undefined ? r.eta_minutes <= params.max_eta_mins : true))
     .filter((r) => (params.max_price !== undefined || params.spicy ? r.matching_dishes.length > 0 : true))
     .sort((a, b) => b.rating - a.rating)
-    .slice(0, 5)
+    .slice(0, params.limit ?? 5)
     .map(({ _matchesQuery, ...rest }) => rest);
 
   return { restaurants: results };

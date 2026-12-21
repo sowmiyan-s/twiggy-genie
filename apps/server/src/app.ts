@@ -172,6 +172,7 @@ export function createApp() {
         max_eta_mins: req.query.max_eta ? Number(req.query.max_eta) : undefined,
         spicy: req.query.spicy === 'true',
         open_only: req.query.open_only === 'true',
+        limit: req.query.limit ? Number(req.query.limit) : 12,
       });
       res.json(result);
     } catch (err) {

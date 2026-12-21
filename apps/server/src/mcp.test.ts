@@ -83,9 +83,18 @@ describe('Twiggy Remote Streamable HTTP MCP Server (/mcp)', () => {
     // 3. add_to_cart with veg dish D0001 -> succeeds
     const goodAdd = await client.callTool({
       name: 'add_to_cart',
-      arguments: { dish_id: 'D0001', quantity: 1 },
+      arguments: { dish_id: 'D0001', quantity: 2 },
     });
     expect(goodAdd.isError).toBeFalsy();
+
+    // 3b. update_cart_item reduces quantity to 1
+    const updatedCart = await client.callTool({
+      name: 'update_cart_item',
+      arguments: { dish_id: 'D0001', quantity: 1 },
+    });
+    expect(updatedCart.isError).toBeFalsy();
+    const cartData = JSON.parse((updatedCart.content as Array<{ type: string; text: string }>)[0].text);
+    expect(cartData.items[0].quantity).toBe(1);
 
     // 4. place_order without confirmation_id -> fails
     const badPlace = await client.callTool({

@@ -45,25 +45,41 @@ export default function GeniePage() {
         setToken('');
       });
 
-    twiggyApi.getCart(token).then(setCart).catch(() => {});
+    twiggyApi.getCart(token).then(setCart).catch((err) => {
+      setBannerError(err instanceof Error ? err.message : 'Unable to load cart');
+    });
     twiggyApi
       .getOrders(token)
       .then((d) => setOrders(d.orders))
-      .catch(() => {});
+      .catch((err) => {
+        setBannerError(err instanceof Error ? err.message : 'Unable to load orders');
+      });
 
     const es = new EventSource(`${API_URL}/api/orders/stream?token=${encodeURIComponent(token)}`);
     es.onmessage = (ev) => {
       try {
-        const update = JSON.parse(ev.data) as { orderId: string; status: string };
+        const update = JSON.parse(ev.data) as { orderId: string; status: string; message?: string };
         setOrders((prev) =>
           prev.map((o) => (o.id === update.orderId ? { ...o, status: update.status } : o)),
         );
+        if (update.status && update.status !== 'PLACED') {
+          setMessages((prev) => [
+            ...prev,
+            {
+              role: 'assistant',
+              content: `**Order Update:** ${update.message ?? `Order is now ${update.status.replace(/_/g, ' ').toLowerCase()}`}`,
+            },
+          ]);
+        }
       } catch {
         // ignore heartbeat
       }
     };
     es.onerror = () => {
-      // EventSource auto-reconnects; keep quiet unless persistent
+      // EventSource automatically reconnects; surface only if offline
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        setBannerError('You appear to be offline. Live order updates paused.');
+      }
     };
     return () => es.close();
   }, [token]);
@@ -222,7 +238,7 @@ export default function GeniePage() {
           }`}
         >
           {showExplore ? (
-            <ExploreDrawer token={token} onCartUpdated={setCart} />
+            <ExploreDrawer token={token} cart={cart} onCartUpdated={setCart} />
           ) : (
             <ChatPanel
               messages={messages}
@@ -271,6 +287,27 @@ export default function GeniePage() {
               setMobileTab('chat');
               sendMessage('Preview my current cart so I can confirm and place the order.');
             }}
+            onDirectCheckout={async (highValueConfirmed) => {
+              try {
+                const preview = await twiggyApi.previewOrder(token);
+                const order = await twiggyApi.placeOrder(
+                  token,
+                  preview.confirmation_id,
+                  highValueConfirmed,
+                );
+                setOrders((prev) => [order, ...prev]);
+                setCart(await twiggyApi.getCart(token));
+                setMessages((prev) => [
+                  ...prev,
+                  {
+                    role: 'assistant',
+                    content: `Order placed at **${order.restaurant.name}** (₹${order.total_amount}, ETA ${order.eta_minutes} mins). Tracking live updates now.`,
+                  },
+                ]);
+              } catch (err) {
+                setBannerError(err instanceof Error ? err.message : 'Checkout failed');
+              }
+            }}
           />
           <OrderTracker
             orders={orders}
@@ -281,6 +318,18 @@ export default function GeniePage() {
                 ),
               )
             }
+            onReorder={async (items) => {
+              try {
+                await twiggyApi.clearCart(token);
+                let latest = null;
+                for (const item of items) {
+                  latest = await twiggyApi.addCartItem(token, item.dish_id, item.quantity);
+                }
+                if (latest) setCart(latest);
+              } catch (err) {
+                setBannerError(err instanceof Error ? err.message : 'Could not reorder items');
+              }
+            }}
           />
         </aside>
       </main>

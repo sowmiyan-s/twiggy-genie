@@ -1,7 +1,7 @@
 'use client';
 
-import React from 'react';
-import { Clock, Minus, Plus, ShoppingBag, Sparkles, Trash2 } from 'lucide-react';
+import React, { useState } from 'react';
+import { Check, Clock, Minus, Plus, ShoppingBag, Sparkles, Trash2 } from 'lucide-react';
 import type { CartState } from '@/types/twiggy';
 
 interface CartPanelProps {
@@ -9,9 +9,38 @@ interface CartPanelProps {
   onUpdateQty: (dishId: string, qty: number) => void;
   onClear: () => void;
   onPreviewViaGenie: () => void;
+  onDirectCheckout: (highValueConfirmed: boolean) => Promise<void>;
 }
 
-export function CartPanel({ cart, onUpdateQty, onClear, onPreviewViaGenie }: CartPanelProps) {
+export function CartPanel({
+  cart,
+  onUpdateQty,
+  onClear,
+  onPreviewViaGenie,
+  onDirectCheckout,
+}: CartPanelProps) {
+  const [confirming, setConfirming] = useState(false);
+  const [highValueAck, setHighValueAck] = useState(false);
+  const [placing, setPlacing] = useState(false);
+
+  async function handleCheckout() {
+    if (!cart) return;
+    if (!confirming) {
+      setConfirming(true);
+      setHighValueAck(false);
+      return;
+    }
+    if (cart.requires_high_value_confirmation && !highValueAck) return;
+    setPlacing(true);
+    try {
+      await onDirectCheckout(highValueAck);
+      setConfirming(false);
+      setHighValueAck(false);
+    } finally {
+      setPlacing(false);
+    }
+  }
+
   return (
     <div className="rounded-2xl border border-[#E5E2DC] bg-white p-4 space-y-3 shadow-2xs">
       <div className="flex items-center justify-between">
@@ -21,7 +50,10 @@ export function CartPanel({ cart, onUpdateQty, onClear, onPreviewViaGenie }: Car
         {cart && cart.items.length > 0 && (
           <button
             type="button"
-            onClick={onClear}
+            onClick={() => {
+              setConfirming(false);
+              onClear();
+            }}
             className="text-xs text-zinc-500 hover:text-red-700 flex items-center gap-1 cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" /> Clear
@@ -78,8 +110,20 @@ export function CartPanel({ cart, onUpdateQty, onClear, onPreviewViaGenie }: Car
           </div>
 
           {cart.requires_high_value_confirmation && (
-            <div className="text-xs p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-medium">
-              High-value order (&gt; ₹2,000): explicit re-confirmation required before checkout.
+            <div className="text-xs p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 space-y-1.5">
+              <p className="font-medium">
+                High-value order (&gt; ₹2,000): explicit re-confirmation required.
+              </p>
+              {confirming && (
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={highValueAck}
+                    onChange={(e) => setHighValueAck(e.target.checked)}
+                  />
+                  <span>I confirm placing this ₹{cart.total} order</span>
+                </label>
+              )}
             </div>
           )}
 
@@ -88,13 +132,24 @@ export function CartPanel({ cart, onUpdateQty, onClear, onPreviewViaGenie }: Car
             <span>₹{cart.total}</span>
           </div>
 
-          <button
-            type="button"
-            onClick={onPreviewViaGenie}
-            className="w-full py-2.5 rounded-xl bg-[#EA580C] hover:bg-[#DC4C07] text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
-          >
-            <Sparkles className="w-3.5 h-3.5" /> Preview &amp; Confirm with Genie
-          </button>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={onPreviewViaGenie}
+              className="py-2 rounded-xl bg-[#F3F2EE] hover:bg-[#E5E2DC] text-zinc-800 font-semibold text-xs flex items-center justify-center gap-1 transition cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#EA580C]" /> Ask Genie
+            </button>
+            <button
+              type="button"
+              disabled={placing || (confirming && cart.requires_high_value_confirmation && !highValueAck)}
+              onClick={handleCheckout}
+              className="py-2 rounded-xl bg-[#EA580C] hover:bg-[#DC4C07] disabled:opacity-50 text-white font-semibold text-xs flex items-center justify-center gap-1 transition cursor-pointer"
+            >
+              <Check className="w-3.5 h-3.5" />
+              {placing ? 'Placing…' : confirming ? 'Confirm Order' : 'Place Order'}
+            </button>
+          </div>
         </>
       )}
     </div>

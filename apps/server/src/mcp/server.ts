@@ -12,6 +12,7 @@ import {
   previewOrder,
   searchRestaurants,
   trackOrder,
+  updateCartItem,
   viewCart,
 } from '../services/commerce';
 
@@ -97,6 +98,19 @@ export function createUserMcpServer(user: AuthUser): McpServer {
     (args) =>
       runTool(() =>
         addToCart(user, String(args.dish_id), Number(args.quantity ?? 1)),
+      ),
+  );
+
+  register(
+    'update_cart_item',
+    'Set exact quantity for a dish in the cart (pass quantity=0 to remove it).',
+    {
+      dish_id: z.string().min(1).describe('Dish ID, e.g. D0001'),
+      quantity: z.number().int().min(0).max(50).describe('New quantity (0 removes item)'),
+    },
+    (args) =>
+      runTool(() =>
+        updateCartItem(user, String(args.dish_id), Number(args.quantity)),
       ),
   );
 

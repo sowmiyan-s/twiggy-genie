@@ -1,8 +1,8 @@
 'use client';
 
-import React from 'react';
-import { Check, Clock, Truck, XCircle } from 'lucide-react';
-import type { OrderState } from '@/types/twiggy';
+import React, { useState } from 'react';
+import { Check, Clock, RotateCcw, Truck, XCircle } from 'lucide-react';
+import type { CartItem, OrderState } from '@/types/twiggy';
 
 const STAGES = [
   { key: 'PLACED', label: 'Order Placed' },
@@ -15,10 +15,15 @@ const STAGES = [
 export function OrderTracker({
   orders,
   onCancel,
+  onReorder,
 }: {
   orders: OrderState[];
   onCancel: (orderId: string) => void;
+  onReorder: (items: CartItem[]) => Promise<void>;
 }) {
+  const [showAll, setShowAll] = useState(false);
+  const visibleOrders = showAll ? orders : orders.slice(0, 3);
+
   return (
     <div className="rounded-2xl border border-[#E5E2DC] bg-white p-4 space-y-3 shadow-2xs">
       <div className="flex items-center justify-between">
@@ -32,7 +37,7 @@ export function OrderTracker({
         <p className="text-xs text-zinc-500">No active orders yet.</p>
       ) : (
         <div className="space-y-4">
-          {orders.slice(0, 3).map((order) => {
+          {visibleOrders.map((order) => {
             const isCancelled = order.status === 'CANCELLED';
             const stageIdx = STAGES.findIndex((s) => s.key === order.status);
             const cancellable = !['OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'].includes(
@@ -42,7 +47,7 @@ export function OrderTracker({
             return (
               <div
                 key={order.id}
-                className="rounded-xl border border-[#E5E2DC] bg-[#FAF9F7] p-3.5 space-y-3 text-xs"
+                className="rounded-xl border border-[#E5E2DC] bg-[#FAF9F7] p-3.5 space-y-2.5 text-xs"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -67,12 +72,18 @@ export function OrderTracker({
                   </span>
                 </div>
 
+                {order.items && order.items.length > 0 && (
+                  <p className="text-[11px] text-zinc-600">
+                    {order.items.map((i) => `${i.quantity}× ${i.name}`).join(', ')}
+                  </p>
+                )}
+
                 {isCancelled ? (
                   <div className="flex items-center gap-1.5 text-red-700 text-[11px]">
                     <XCircle className="w-3.5 h-3.5" /> Order cancelled
                   </div>
                 ) : (
-                  <div className="space-y-2 pl-1">
+                  <div className="space-y-1.5 pl-1">
                     {STAGES.map((stage, idx) => {
                       const done = idx < stageIdx || order.status === 'DELIVERED';
                       const active = idx === stageIdx && order.status !== 'DELIVERED';
@@ -103,18 +114,39 @@ export function OrderTracker({
                   </div>
                 )}
 
-                {cancellable && (
-                  <button
-                    type="button"
-                    onClick={() => onCancel(order.id)}
-                    className="w-full py-1.5 rounded-lg border border-red-200 bg-white text-red-700 hover:bg-red-50 text-[11px] font-semibold transition cursor-pointer"
-                  >
-                    Cancel Order
-                  </button>
-                )}
+                <div className="flex gap-2 pt-1">
+                  {cancellable && (
+                    <button
+                      type="button"
+                      onClick={() => onCancel(order.id)}
+                      className="flex-1 py-1.5 rounded-lg border border-red-200 bg-white text-red-700 hover:bg-red-50 text-[11px] font-semibold transition cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  )}
+                  {order.items && order.items.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => onReorder(order.items!)}
+                      className="flex-1 py-1.5 rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 text-[11px] font-semibold inline-flex items-center justify-center gap-1 transition cursor-pointer"
+                    >
+                      <RotateCcw className="w-3 h-3" /> Reorder
+                    </button>
+                  )}
+                </div>
               </div>
             );
           })}
+
+          {orders.length > 3 && (
+            <button
+              type="button"
+              onClick={() => setShowAll((v) => !v)}
+              className="w-full text-center text-xs font-medium text-[#EA580C] hover:underline cursor-pointer"
+            >
+              {showAll ? 'Show recent 3' : `Show all ${orders.length} orders`}
+            </button>
+          )}
         </div>
       )}
     </div>

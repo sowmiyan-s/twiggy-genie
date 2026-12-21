@@ -31,6 +31,7 @@ export function ChatPanel({
 }: ChatPanelProps) {
   const [input, setInput] = useState('');
   const [listening, setListening] = useState(false);
+  const [voiceNotice, setVoiceNotice] = useState('');
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -57,7 +58,11 @@ export function ChatPanel({
         .SpeechRecognition ||
       (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition;
 
-    if (!SpeechRec) return;
+    if (!SpeechRec) {
+      setVoiceNotice('Voice input is not supported in this browser (try Chrome or Edge).');
+      setTimeout(() => setVoiceNotice(''), 3000);
+      return;
+    }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const rec = new (SpeechRec as any)();
     rec.lang = 'en-IN';
@@ -117,11 +122,18 @@ export function ChatPanel({
 
         {messages.map((m, idx) => {
           const isUser = m.role === 'user';
+          const previewTrace = m.toolCalls?.find(
+            (t) => t.name === 'preview_order' && !t.isError,
+          );
+          const isHighValue = Boolean(
+            (previewTrace?.result as { requires_high_value_confirmation?: boolean } | undefined)
+              ?.requires_high_value_confirmation,
+          );
           const hasPreview =
             !isUser &&
             idx === messages.length - 1 &&
             !isStreaming &&
-            m.toolCalls?.some((t) => t.name === 'preview_order' && !t.isError) &&
+            Boolean(previewTrace) &&
             !m.toolCalls?.some((t) => t.name === 'place_order' && !t.isError);
 
           return (
@@ -189,13 +201,29 @@ export function ChatPanel({
                 )}
 
                 {hasPreview && (
-                  <div className="mt-2.5 flex gap-2">
+                  <div className="mt-2.5 flex flex-col gap-1.5">
+                    {isHighValue && (
+                      <span className="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1">
+                        Order exceeds ₹2,000 — please confirm high-value checkout
+                      </span>
+                    )}
                     <button
                       type="button"
-                      onClick={() => onSend('Yes, confirm and place the order.')}
-                      className="btn-sheen inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer"
+                      onClick={() =>
+                        onSend(
+                          isHighValue
+                            ? 'Yes, I confirm this high-value order above ₹2,000. Please place it.'
+                            : 'Yes, confirm and place the order.',
+                        )
+                      }
+                      className={`btn-sheen inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-white text-xs font-semibold cursor-pointer w-fit ${
+                        isHighValue
+                          ? 'bg-amber-600 hover:bg-amber-700'
+                          : 'bg-emerald-700 hover:bg-emerald-800'
+                      }`}
                     >
-                      <Check className="w-3.5 h-3.5" /> Yes, Place Order
+                      <Check className="w-3.5 h-3.5" />
+                      {isHighValue ? 'Yes, Confirm High-Value Order' : 'Yes, Place Order'}
                     </button>
                   </div>
                 )}
@@ -208,6 +236,11 @@ export function ChatPanel({
 
       {/* Floating Pill Composer */}
       <div className="p-3 sm:p-4 bg-gradient-to-t from-[#FAFAFA] via-[#FAFAFA]/90 to-transparent">
+        {voiceNotice && (
+          <p className="max-w-3xl mx-auto mb-2 text-center text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-full py-1 px-3">
+            {voiceNotice}
+          </p>
+        )}
         <form
           onSubmit={handleSubmit}
           className="max-w-3xl mx-auto rounded-full bg-white border border-zinc-200 shadow-md shadow-zinc-200/60 px-2 py-1.5 flex items-center gap-2 focus-within:border-[#EA580C] transition"

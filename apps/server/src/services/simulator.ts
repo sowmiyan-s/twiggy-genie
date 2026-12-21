@@ -53,3 +53,12 @@ export function clearOrderSimulation(orderId: string) {
     activeTimers.delete(orderId);
   }
 }
+
+export async function resumeInFlightOrders(stepDelayMs = 4000) {
+  const inFlight = await prisma.order.findMany({
+    where: { status: { in: ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY'] } },
+  });
+  for (const order of inFlight) {
+    scheduleOrderSimulation(order.id, stepDelayMs);
+  }
+}

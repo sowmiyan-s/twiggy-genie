@@ -10,9 +10,11 @@ const CUISINES = ['All', 'South Indian', 'North Indian', 'Biryani', 'Chinese', '
 
 export function ExploreDrawer({
   token,
+  cart,
   onCartUpdated,
 }: {
   token: string;
+  cart: CartState | null;
   onCartUpdated: (cart: CartState) => void;
 }) {
   const [query, setQuery] = useState('');
@@ -54,8 +56,21 @@ export function ExploreDrawer({
     }
   }
 
-  async function handleAdd(dishId: string) {
+  const [pendingSwitchDishId, setPendingSwitchDishId] = useState<string | null>(null);
+
+  async function handleAdd(dishId: string, forceSwitch = false) {
     setError('');
+    if (
+      !forceSwitch &&
+      selected &&
+      cart?.restaurant &&
+      cart.items.length > 0 &&
+      cart.restaurant.id !== selected.id
+    ) {
+      setPendingSwitchDishId(dishId);
+      return;
+    }
+    setPendingSwitchDishId(null);
     try {
       const updated = await twiggyApi.addCartItem(token, dishId, 1);
       onCartUpdated(updated);
@@ -105,6 +120,34 @@ export function ExploreDrawer({
               className="text-xs p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-800"
             >
               {error}
+            </div>
+          )}
+
+          {pendingSwitchDishId && cart?.restaurant && (
+            <div
+              role="alert"
+              className="text-xs p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex items-center justify-between gap-2"
+            >
+              <span>
+                Your cart has items from <strong>{cart.restaurant.name}</strong>. Replace cart with{' '}
+                <strong>{selected.name}</strong>?
+              </span>
+              <div className="flex gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setPendingSwitchDishId(null)}
+                  className="px-2.5 py-1 rounded-lg bg-white border border-amber-200 font-medium cursor-pointer"
+                >
+                  Keep
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAdd(pendingSwitchDishId, true)}
+                  className="px-2.5 py-1 rounded-lg bg-[#EA580C] text-white font-semibold cursor-pointer"
+                >
+                  Replace
+                </button>
+              </div>
             </div>
           )}
 
