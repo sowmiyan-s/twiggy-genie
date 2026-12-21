@@ -1,14 +1,18 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUp, Check, Copy, Flame, Mic, MicOff, Sparkles, User } from 'lucide-react';
+import { ArrowUp, Check, Copy, Flame, Mic, MicOff, RotateCcw, Sparkles, User } from 'lucide-react';
 import type { ChatMessage } from '@/types/twiggy';
 import { ToolCallCard } from './ToolCallCard';
+import { MarkdownText } from './MarkdownText';
+import { InChatDishCards } from './InChatDishCards';
 
 interface ChatPanelProps {
   messages: ChatMessage[];
   isStreaming: boolean;
   onSend: (text: string) => void;
+  onAddDish: (dishId: string) => Promise<void>;
+  onResetChat: () => void;
 }
 
 const STARTER_PROMPTS = [
@@ -18,7 +22,13 @@ const STARTER_PROMPTS = [
   'Show top rated restaurants near me',
 ];
 
-export function ChatPanel({ messages, isStreaming, onSend }: ChatPanelProps) {
+export function ChatPanel({
+  messages,
+  isStreaming,
+  onSend,
+  onAddDish,
+  onResetChat,
+}: ChatPanelProps) {
   const [input, setInput] = useState('');
   const [listening, setListening] = useState(false);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
@@ -64,6 +74,19 @@ export function ChatPanel({ messages, isStreaming, onSend }: ChatPanelProps) {
 
   return (
     <section className="flex flex-col h-full bg-dot-grid">
+      {messages.length > 0 && (
+        <div className="px-4 sm:px-6 py-2 border-b border-zinc-200/70 bg-white/80 backdrop-blur-xs flex items-center justify-between text-xs">
+          <span className="text-zinc-500 font-medium">Genie Order Assistant</span>
+          <button
+            type="button"
+            onClick={onResetChat}
+            className="inline-flex items-center gap-1 text-zinc-600 hover:text-zinc-900 font-medium cursor-pointer"
+          >
+            <RotateCcw className="w-3 h-3" /> New Chat
+          </button>
+        </div>
+      )}
+
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
         {messages.length === 0 && (
           <div className="max-w-xl mx-auto mt-8 sm:mt-14 text-center space-y-4">
@@ -74,8 +97,8 @@ export function ChatPanel({ messages, isStreaming, onSend }: ChatPanelProps) {
               What would you like to order?
             </h2>
             <p className="text-sm text-zinc-600">
-              Tell Genie what you&apos;re craving, your budget, or spice level — we&apos;ll find the
-              best dishes near you and confirm before placing your order.
+              Tell Genie what you&apos;re craving, your budget, or spice level — we&apos;ll find
+              the best dishes near you and confirm before placing your order.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-3 text-left">
               {STARTER_PROMPTS.map((prompt) => (
@@ -106,7 +129,6 @@ export function ChatPanel({ messages, isStreaming, onSend }: ChatPanelProps) {
               key={idx}
               className={`group flex items-start gap-2.5 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}
             >
-              {/* Avatar (21st.dev AI Message Bubble pattern) */}
               <div
                 className={`h-7 w-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 border ${
                   isUser
@@ -117,7 +139,7 @@ export function ChatPanel({ messages, isStreaming, onSend }: ChatPanelProps) {
                 {isUser ? <User className="w-3.5 h-3.5" /> : <Flame className="w-3.5 h-3.5" />}
               </div>
 
-              <div className={`flex flex-col max-w-2xl ${isUser ? 'items-end' : 'items-start'}`}>
+              <div className={`flex flex-col max-w-2xl w-full ${isUser ? 'items-end' : 'items-start'}`}>
                 {m.toolCalls && m.toolCalls.length > 0 && (
                   <div className="mb-2 space-y-1.5 w-full">
                     {m.toolCalls.map((tc, tIdx) => (
@@ -127,14 +149,27 @@ export function ChatPanel({ messages, isStreaming, onSend }: ChatPanelProps) {
                 )}
 
                 <div
-                  className={`rounded-2xl px-4 py-3 text-sm whitespace-pre-wrap leading-relaxed ${
+                  className={`rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                     isUser
                       ? 'bg-zinc-900 text-white shadow-xs rounded-tr-sm'
-                      : 'bg-white border border-zinc-200 text-zinc-900 shadow-xs rounded-tl-sm'
+                      : 'bg-white border border-zinc-200 text-zinc-900 shadow-xs rounded-tl-sm w-full'
                   }`}
                 >
-                  {m.content || (isStreaming && idx === messages.length - 1 ? 'Thinking…' : '')}
+                  {isUser ? (
+                    m.content
+                  ) : m.content ? (
+                    <MarkdownText content={m.content} />
+                  ) : isStreaming && idx === messages.length - 1 ? (
+                    <span className="text-zinc-500">Finding the best options…</span>
+                  ) : (
+                    ''
+                  )}
                 </div>
+
+                {/* Clickable Dish Cards extracted from tool results */}
+                {!isUser && m.toolCalls && m.toolCalls.length > 0 && (
+                  <InChatDishCards traces={m.toolCalls} onAddDish={onAddDish} />
+                )}
 
                 {!isUser && m.content && (
                   <div className="mt-1 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -154,7 +189,7 @@ export function ChatPanel({ messages, isStreaming, onSend }: ChatPanelProps) {
                 )}
 
                 {hasPreview && (
-                  <div className="mt-2 flex gap-2">
+                  <div className="mt-2.5 flex gap-2">
                     <button
                       type="button"
                       onClick={() => onSend('Yes, confirm and place the order.')}
@@ -171,7 +206,7 @@ export function ChatPanel({ messages, isStreaming, onSend }: ChatPanelProps) {
         <div ref={endRef} />
       </div>
 
-      {/* Floating Pill Composer (21st.dev AI Chat Input pattern) */}
+      {/* Floating Pill Composer */}
       <div className="p-3 sm:p-4 bg-gradient-to-t from-[#FAFAFA] via-[#FAFAFA]/90 to-transparent">
         <form
           onSubmit={handleSubmit}

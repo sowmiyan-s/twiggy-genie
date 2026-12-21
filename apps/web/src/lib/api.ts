@@ -52,11 +52,26 @@ export const twiggyApi = {
     apiFetch<{ id: string; status: string }>(`/api/orders/${orderId}/cancel`, token, {
       method: 'POST',
     }),
-  searchRestaurants: (token: string, query = '') =>
-    apiFetch<{ restaurants: RestaurantItem[] }>(
-      `/api/restaurants?open_only=false${query ? `&q=${encodeURIComponent(query)}` : ''}`,
-      token,
-    ),
+  searchRestaurants: (
+    token: string,
+    params: {
+      query?: string;
+      cuisine?: string;
+      max_price?: number;
+      min_rating?: number;
+      spicy?: boolean;
+      open_only?: boolean;
+    } = {},
+  ) => {
+    const sp = new URLSearchParams();
+    sp.set('open_only', String(params.open_only ?? false));
+    if (params.query) sp.set('q', params.query);
+    if (params.cuisine) sp.set('cuisine', params.cuisine);
+    if (params.max_price) sp.set('max_price', String(params.max_price));
+    if (params.min_rating) sp.set('min_rating', String(params.min_rating));
+    if (params.spicy) sp.set('spicy', 'true');
+    return apiFetch<{ restaurants: RestaurantItem[] }>(`/api/restaurants?${sp.toString()}`, token);
+  },
   getMenu: (token: string, restaurantId: string) =>
     apiFetch<{ restaurant: RestaurantItem; dishes: DishItem[] }>(
       `/api/restaurants/${restaurantId}/menu`,

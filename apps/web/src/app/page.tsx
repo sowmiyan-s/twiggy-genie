@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, MapPin } from 'lucide-react';
 import { API_URL, twiggyApi } from '@/lib/api';
 import type { CartState, ChatMessage, OrderState, ToolCallTrace, UserProfile } from '@/types/twiggy';
 import { AuthScreen } from '@/components/AuthScreen';
@@ -224,16 +224,44 @@ export default function GeniePage() {
           {showExplore ? (
             <ExploreDrawer token={token} onCartUpdated={setCart} />
           ) : (
-            <ChatPanel messages={messages} isStreaming={isStreaming} onSend={sendMessage} />
+            <ChatPanel
+              messages={messages}
+              isStreaming={isStreaming}
+              onSend={sendMessage}
+              onAddDish={async (dishId) => {
+                try {
+                  const updated = await twiggyApi.addCartItem(token, dishId, 1);
+                  setCart(updated);
+                } catch (err) {
+                  setBannerError(err instanceof Error ? err.message : 'Could not add dish');
+                }
+              }}
+              onResetChat={() => setMessages([])}
+            />
           )}
         </div>
 
         <aside
-          aria-label="Cart and order tracking"
-          className={`p-4 sm:p-5 space-y-5 overflow-y-auto h-full bg-[#F3F2EE]/70 ${
+          aria-label="Delivery, cart and order tracking"
+          className={`p-4 sm:p-5 space-y-4 overflow-y-auto h-full bg-[#F4F4F5]/70 ${
             mobileTab === 'cart' ? 'block' : 'hidden lg:block'
           }`}
         >
+          {profile && (
+            <button
+              type="button"
+              onClick={() => setShowProfileModal(true)}
+              className="w-full text-left rounded-2xl border border-[#E5E2DC] bg-white p-3.5 hover:border-[#EA580C]/60 transition shadow-2xs cursor-pointer"
+            >
+              <div className="flex items-center justify-between text-xs">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-zinc-900">
+                  <MapPin className="w-3.5 h-3.5 text-[#EA580C]" /> Delivering to {profile.city}
+                </span>
+                <span className="text-[#EA580C] font-semibold">Edit</span>
+              </div>
+              <p className="text-[11px] text-zinc-500 mt-1 truncate">{profile.address}</p>
+            </button>
+          )}
           <CartPanel
             cart={cart}
             onUpdateQty={(id, qty) => twiggyApi.updateCartItem(token, id, qty).then(setCart)}

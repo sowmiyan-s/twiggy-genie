@@ -71,9 +71,10 @@ export function Header({
           type="button"
           onClick={onOpenMcp}
           className="text-xs px-3 py-1.5 rounded-lg bg-white border border-[#E5E2DC] hover:bg-[#F3F2EE] text-zinc-800 flex items-center gap-1.5 transition cursor-pointer"
+          title="Connect external AI assistants"
         >
           <Plug className="w-3.5 h-3.5 text-[#EA580C]" />
-          <span className="hidden sm:inline">MCP</span>
+          <span className="hidden sm:inline">Connect AI</span>
         </button>
 
         <button
