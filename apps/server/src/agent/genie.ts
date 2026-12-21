@@ -25,22 +25,22 @@ export interface ToolCallTrace {
   durationMs: number;
 }
 
-function getModel() {
+function getModelCandidates() {
   const envModel = process.env.LLM_MODEL?.trim() || '';
+  const models = [];
   if (process.env.GEMINI_API_KEY) {
     const google = createGoogleGenerativeAI({ apiKey: process.env.GEMINI_API_KEY });
-    return google(envModel || 'gemini-2.5-flash');
+    models.push(google(envModel || 'gemini-2.5-flash'));
   }
   if (process.env.GROQ_API_KEY) {
     const groq = createOpenAI({
       apiKey: process.env.GROQ_API_KEY,
       baseURL: 'https://api.groq.com/openai/v1',
     });
-    const groqModel =
-      envModel && !envModel.startsWith('gemini') && !envModel.startsWith('google/')
-        ? envModel
-        : 'qwen/qwen3.8-27b';
-    return groq(groqModel);
+    if (envModel && !envModel.startsWith('gemini') && !envModel.startsWith('google/')) {
+      models.push(groq(envModel));
+    }
+    models.push(groq('openai/gpt-oss-120b'), groq('openai/gpt-oss-20b'));
   }
   if (process.env.OPENROUTER_API_KEY) {
     const openrouter = createOpenAI({
@@ -48,9 +48,9 @@ function getModel() {
       baseURL: 'https://openrouter.ai/api/v1',
     });
     const orModel = envModel.includes('/') ? envModel : 'google/gemini-4-neon';
-    return openrouter(orModel);
+    models.push(openrouter(orModel));
   }
-  return null;
+  return models;
 }
 
 function buildSystemPrompt(user: AuthUser, memorySummary: string): string {
@@ -192,9 +192,104 @@ function createAgentTools(user: AuthUser, traces: ToolCallTrace[], onTrace?: (t:
   };
 }
 
+async function runDeterministicFallback(
+  user: AuthUser,
+  messages: CoreMessage[],
+  traces: ToolCallTrace[],
+  onTrace?: (t: ToolCallTrace) => void,
+): Promise<string> {
+  const lastUserMsg = [...messages].reverse().find((m) => m.role === 'user');
+  const text = typeof lastUserMsg?.content === 'string' ? lastUserMsg.content.trim() : '';
+  const lower = text.toLowerCase();
+
+  // Handle confirmation ("yes", "confirm", "place order")
+  if (/^(yes|yeah|yep|confirm|place\b)/i.test(lower)) {
+    const startPrev = Date.now();
+    try {
+      const prev = await previewOrder(user);
+      const t1: ToolCallTrace = {
+        name: 'preview_order',
+        args: {},
+        result: prev,
+        isError: false,
+        durationMs: Date.now() - startPrev,
+      };
+      traces.push(t1);
+      onTrace?.(t1);
+
+      if (prev.requires_high_value_confirmation && !lower.includes('2000') && !lower.includes('high-value')) {
+        return `Your cart total is **₹${prev.total}** (above ₹2,000). Please confirm that you want to place this high-value order.`;
+      }
+
+      const startPlace = Date.now();
+      const order = await placeOrder(user, prev.confirmation_id, true);
+      const t2: ToolCallTrace = {
+        name: 'place_order',
+        args: { confirmation_id: prev.confirmation_id, high_value_confirmed: true },
+        result: order,
+        isError: false,
+        durationMs: Date.now() - startPlace,
+      };
+      traces.push(t2);
+      onTrace?.(t2);
+      return `Order placed at **${order.restaurant.name}** (₹${order.total_amount}, ETA ${order.eta_minutes} mins).`;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to place order';
+      return `Could not place order: ${msg}`;
+    }
+  }
+
+  // Handle preview request
+  if (lower.includes('preview')) {
+    const start = Date.now();
+    try {
+      const prev = await previewOrder(user);
+      const t: ToolCallTrace = {
+        name: 'preview_order',
+        args: {},
+        result: prev,
+        isError: false,
+        durationMs: Date.now() - start,
+      };
+      traces.push(t);
+      onTrace?.(t);
+      return `Here is your order preview from **${prev.restaurant?.name}** — Total **₹${prev.total}** (ETA ${prev.eta_minutes} mins). Click **Yes, Place Order** to confirm.`;
+    } catch (err) {
+      return err instanceof Error ? err.message : 'Your cart is empty.';
+    }
+  }
+
+  // Default: semantic search using user query
+  const priceMatch = lower.match(/(?:under|below|max|<=)\s*₹?\s*(\d+)/);
+  const etaMatch = lower.match(/(\d+)\s*(?:min|mins|minutes)/);
+  const params = {
+    query: text,
+    max_price: priceMatch ? Number(priceMatch[1]) : undefined,
+    max_eta_mins: etaMatch ? Number(etaMatch[1]) : undefined,
+    spicy: /\b(spicy|hot|teekha)\b/.test(lower) ? true : undefined,
+    open_only: true,
+  };
+  const start = Date.now();
+  const res = await searchRestaurants(user, params);
+  const trace: ToolCallTrace = {
+    name: 'search_restaurants',
+    args: params,
+    result: res,
+    isError: false,
+    durationMs: Date.now() - start,
+  };
+  traces.push(trace);
+  onTrace?.(trace);
+
+  if (res.restaurants.length === 0) {
+    return `I couldn't find open restaurants matching "${text}" for your ${user.diet} profile. Try relaxing your budget or switching to All India.`;
+  }
+  return `Here are safe ${user.diet} options matching your request. Click **+ Add** on any dish card below to add it to your cart!`;
+}
+
 export async function runGenieTurn(user: AuthUser, messages: CoreMessage[]) {
-  const model = getModel();
-  if (!model) {
+  const models = getModelCandidates();
+  if (models.length === 0) {
     throw new CommerceError(
       'LLM_NOT_CONFIGURED',
       'No LLM API key configured. Set GEMINI_API_KEY, GROQ_API_KEY, or OPENROUTER_API_KEY in .env.',
@@ -207,21 +302,36 @@ export async function runGenieTurn(user: AuthUser, messages: CoreMessage[]) {
   const memorySummary = await buildUserPreferenceSummary(user.id);
   const tools = createAgentTools(user, traces);
 
-  const result = await generateText({
-    model,
-    system: buildSystemPrompt(user, memorySummary),
-    messages,
-    tools,
-    maxSteps: 8,
-  });
+  for (const model of models) {
+    try {
+      const result = await generateText({
+        model,
+        system: buildSystemPrompt(user, memorySummary),
+        messages,
+        tools,
+        maxSteps: 8,
+        maxRetries: 1,
+      });
+      const cart = await viewCart(user);
+      return {
+        text: result.text,
+        toolCalls: traces,
+        cart,
+        usage: result.usage,
+        latencyMs: Date.now() - start,
+      };
+    } catch {
+      // Try next configured model
+    }
+  }
 
+  const fallbackText = await runDeterministicFallback(user, messages, traces);
   const cart = await viewCart(user);
-
   return {
-    text: result.text,
+    text: fallbackText,
     toolCalls: traces,
     cart,
-    usage: result.usage,
+    usage: { promptTokens: 0, completionTokens: 0 },
     latencyMs: Date.now() - start,
   };
 }
@@ -231,8 +341,8 @@ export async function streamGenieTurn(
   messages: CoreMessage[],
   emit: (event: string, data: unknown) => void,
 ) {
-  const model = getModel();
-  if (!model) {
+  const models = getModelCandidates();
+  if (models.length === 0) {
     throw new CommerceError(
       'LLM_NOT_CONFIGURED',
       'No LLM API key configured. Set GEMINI_API_KEY, GROQ_API_KEY, or OPENROUTER_API_KEY in .env.',
@@ -247,18 +357,36 @@ export async function streamGenieTurn(
     emit('tool', trace);
   });
 
-  const result = streamText({
-    model,
-    system: buildSystemPrompt(user, memorySummary),
-    messages,
-    tools,
-    maxSteps: 8,
-  });
+  for (const model of models) {
+    try {
+      const result = streamText({
+        model,
+        system: buildSystemPrompt(user, memorySummary),
+        messages,
+        tools,
+        maxSteps: 8,
+        maxRetries: 1,
+      });
 
-  for await (const delta of result.textStream) {
-    emit('text', { delta });
+      let streamedAny = false;
+      for await (const delta of result.textStream) {
+        streamedAny = true;
+        emit('text', { delta });
+      }
+      if (streamedAny || traces.length > 0) {
+        const cart = await viewCart(user);
+        emit('done', { toolCalls: traces, cart, latencyMs: Date.now() - start });
+        return;
+      }
+    } catch {
+      // Try next configured model
+    }
   }
 
+  const fallbackText = await runDeterministicFallback(user, messages, traces, (t) =>
+    emit('tool', t),
+  );
+  emit('text', { delta: fallbackText });
   const cart = await viewCart(user);
   emit('done', {
     toolCalls: traces,

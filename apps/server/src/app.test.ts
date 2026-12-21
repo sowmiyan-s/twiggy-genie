@@ -90,6 +90,14 @@ describe('Twiggy Commerce API, Auth & Guardrails', () => {
       .set('Authorization', `Bearer ${evalToken}`);
     expect(semantic.status).toBe(200);
     expect(semantic.body.restaurants.length).toBeGreaterThan(0);
+
+    const aliasSearch = await request(app)
+      .get('/api/restaurants?city=All%20India&q=bombay%20dosa')
+      .set('Authorization', `Bearer ${evalToken}`);
+    expect(aliasSearch.status).toBe(200);
+    if (aliasSearch.body.restaurants.length > 0) {
+      expect(aliasSearch.body.restaurants[0].city).toBe('Mumbai');
+    }
   });
 
   it('returns menu for R001', async () => {

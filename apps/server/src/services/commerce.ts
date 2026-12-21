@@ -47,15 +47,56 @@ const SPICY_TOKENS = new Set(['spicy', 'hot', 'teekha', 'mirchi', 'fiery']);
 const MILD_TOKENS = new Set(['mild', 'light', 'soft', 'gentle', 'non-spicy']);
 const DESSERT_TOKENS = new Set(['dessert', 'desserts', 'sweet', 'sweets', 'meetha', 'mithai']);
 
+const CITY_ALIASES: Record<string, string> = {
+  bengaluru: 'Bengaluru',
+  bangalore: 'Bengaluru',
+  blr: 'Bengaluru',
+  mumbai: 'Mumbai',
+  bombay: 'Mumbai',
+  bom: 'Mumbai',
+  delhi: 'Delhi',
+  'new delhi': 'Delhi',
+  ncr: 'Delhi',
+  del: 'Delhi',
+  hyderabad: 'Hyderabad',
+  hyd: 'Hyderabad',
+  chennai: 'Chennai',
+  madras: 'Chennai',
+  maa: 'Chennai',
+  pune: 'Pune',
+  poona: 'Pune',
+  pnq: 'Pune',
+};
+
+function resolveCityAlias(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  const c = raw.trim().toLowerCase();
+  return CITY_ALIASES[c] ?? raw.trim();
+}
+
 function isAllIndiaCity(city?: string): boolean {
   if (!city) return false;
   const c = city.trim().toLowerCase();
-  return c === 'india' || c === 'all india' || c === 'all';
+  return c === 'india' || c === 'all india' || c === 'bharat' || c === 'all';
 }
 
 export async function searchRestaurants(user: AuthUser, params: SearchRestaurantsParams) {
   const rawCity = params.city ?? user.city;
-  const cityFilter = isAllIndiaCity(rawCity) ? undefined : rawCity;
+  let cityFilter = isAllIndiaCity(rawCity) ? undefined : resolveCityAlias(rawCity);
+
+  const q = params.query?.trim().toLowerCase() ?? '';
+  const rawTokens = q.split(/\s+/).filter((t) => t.length > 1);
+  let queryCity: string | undefined;
+  for (const tok of rawTokens) {
+    if (CITY_ALIASES[tok]) {
+      queryCity = CITY_ALIASES[tok];
+      break;
+    }
+  }
+  if (queryCity) {
+    cityFilter = queryCity;
+  }
+
   const dietDishFilter =
     user.diet === 'veg'
       ? { vegType: 'veg' }
@@ -86,13 +127,12 @@ export async function searchRestaurants(user: AuthUser, params: SearchRestaurant
     ? restaurants.filter((r) => r.city.toLowerCase() === cityFilter.trim().toLowerCase())
     : restaurants;
 
-  const q = params.query?.trim().toLowerCase() ?? '';
-  const tokens = q.split(/\s+/).filter((t) => t.length > 1);
+  const tokens = rawTokens;
   const wantsSpicy = tokens.some((t) => SPICY_TOKENS.has(t));
   const wantsMild = tokens.some((t) => MILD_TOKENS.has(t));
   const wantsDessert = tokens.some((t) => DESSERT_TOKENS.has(t));
   const contentTokens = tokens.filter(
-    (t) => !SPICY_TOKENS.has(t) && !MILD_TOKENS.has(t) && !DESSERT_TOKENS.has(t),
+    (t) => !SPICY_TOKENS.has(t) && !MILD_TOKENS.has(t) && !DESSERT_TOKENS.has(t) && !CITY_ALIASES[t],
   );
 
   const results = filteredByCity
