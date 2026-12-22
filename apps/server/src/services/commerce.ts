@@ -41,6 +41,7 @@ export interface SearchRestaurantsParams {
   query?: string;
   city?: string;
   cuisine?: string;
+  min_price?: number;
   max_price?: number;
   min_rating?: number;
   max_eta_mins?: number;
@@ -53,6 +54,79 @@ export interface SearchRestaurantsParams {
 const SPICY_TOKENS = new Set(['spicy', 'hot', 'teekha', 'mirchi', 'fiery']);
 const MILD_TOKENS = new Set(['mild', 'light', 'soft', 'gentle', 'non-spicy']);
 const DESSERT_TOKENS = new Set(['dessert', 'desserts', 'sweet', 'sweets', 'meetha', 'mithai']);
+
+const FOOD_TYPO_ALIASES: Record<string, string> = {
+  briyani: 'biryani',
+  biriyani: 'biryani',
+  beryani: 'biryani',
+  bryani: 'biryani',
+  birani: 'biryani',
+  briani: 'biryani',
+  biryaani: 'biryani',
+  biriyanis: 'biryani',
+  biryanis: 'biryani',
+  panner: 'paneer',
+  paner: 'paneer',
+  panir: 'paneer',
+  chiken: 'chicken',
+  chikn: 'chicken',
+  chkn: 'chicken',
+  dosai: 'dosa',
+  dhosa: 'dosa',
+  dosas: 'dosa',
+  idly: 'idli',
+  idlis: 'idli',
+  masla: 'masala',
+  parata: 'paratha',
+  parotta: 'paratha',
+  parantha: 'paratha',
+  noodels: 'noodles',
+  noodls: 'noodles',
+  nodles: 'noodles',
+  momos: 'momo',
+  samosas: 'samosa',
+  kulchas: 'kulcha',
+  rotis: 'roti',
+  naans: 'naan',
+  tikkas: 'tikka',
+};
+
+function normalizeFoodToken(raw: string): string {
+  const cleaned = raw.toLowerCase().replace(/[^a-z0-9-]/g, '');
+  return FOOD_TYPO_ALIASES[cleaned] ?? cleaned;
+}
+
+function levenshtein(a: string, b: string): number {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  const prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let diag = prev[0];
+    prev[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const temp = prev[j];
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      prev[j] = Math.min(prev[j] + 1, prev[j - 1] + 1, diag + cost);
+      diag = temp;
+    }
+  }
+  return prev[b.length];
+}
+
+export function textMatchesToken(text: string, token: string): boolean {
+  const lower = text.toLowerCase();
+  if (!token) return false;
+  if (lower.includes(token)) return true;
+  if (token.length < 4) return false;
+  const maxDist = token.length >= 6 ? 2 : 1;
+  const words = lower.split(/[^a-z0-9]+/).filter((w) => w.length >= 3);
+  for (const word of words) {
+    if (Math.abs(word.length - token.length) > maxDist) continue;
+    if (levenshtein(word, token) <= maxDist) return true;
+  }
+  return false;
+}
 
 const CITY_ALIASES: Record<string, string> = {
   bengaluru: 'Bengaluru',
@@ -92,7 +166,10 @@ export async function searchRestaurants(user: AuthUser, params: SearchRestaurant
   let cityFilter = isAllIndiaCity(rawCity) ? undefined : resolveCityAlias(rawCity);
 
   const q = params.query?.trim().toLowerCase() ?? '';
-  const rawTokens = q.split(/\s+/).filter((t) => t.length > 1);
+  const rawTokens = q
+    .split(/\s+/)
+    .map(normalizeFoodToken)
+    .filter((t) => t.length > 1);
   let queryCity: string | undefined;
   for (const tok of rawTokens) {
     if (CITY_ALIASES[tok]) {
@@ -123,7 +200,14 @@ export async function searchRestaurants(user: AuthUser, params: SearchRestaurant
       dishes: {
         where: {
           ...dietDishFilter,
-          ...(params.max_price !== undefined ? { price: { lte: params.max_price } } : {}),
+          ...(params.min_price !== undefined || params.max_price !== undefined
+            ? {
+                price: {
+                  ...(params.min_price !== undefined ? { gte: params.min_price } : {}),
+                  ...(params.max_price !== undefined ? { lte: params.max_price } : {}),
+                },
+              }
+            : {}),
           ...(params.spicy ? { spiceLevel: { gte: 3 } } : {}),
         },
       },
@@ -143,9 +227,10 @@ export async function searchRestaurants(user: AuthUser, params: SearchRestaurant
   );
   const dishNameTokens = contentTokens.filter((token) =>
     filteredByCity.some((restaurant) =>
-      restaurant.dishes.some((dish) => dish.name.toLowerCase().includes(token)),
+      restaurant.dishes.some((dish) => textMatchesToken(dish.name, token)),
     ),
   );
+  const hasStrictQuery = contentTokens.length > 0 || wantsDessert;
 
   const results = filteredByCity
     .map((r) => {
@@ -154,6 +239,7 @@ export async function searchRestaurants(user: AuthUser, params: SearchRestaurant
           if (!isDishAllowedForDiet(user.diet, d)) return false;
           const dishAllergens = parseAllergens(d.allergens);
           if (hasAllergenConflict(user.allergens, dishAllergens).length > 0) return false;
+          if (params.min_price !== undefined && d.price < params.min_price) return false;
           if (params.max_price !== undefined && d.price > params.max_price) return false;
           if (params.max_eta_mins !== undefined &&
             calculateEtaMinutes(d.prepMinutes, user.lat, user.lng, r.lat, r.lng) > params.max_eta_mins) return false;
@@ -163,50 +249,75 @@ export async function searchRestaurants(user: AuthUser, params: SearchRestaurant
           return true;
         })
         .map((d) => {
-          const dishText = d.name.toLowerCase();
-          const restText = `${r.name} ${r.cuisine} ${r.city}`.toLowerCase();
+          const isDessertDish =
+            wantsDessert &&
+            (r.cuisine.toLowerCase().includes('dessert') ||
+              /gulab|halwa|kheer|cake|ice|sweet|jamun|rasmalai|brownie|payasam/i.test(d.name));
+          let dishMatchCount = 0;
           let dishScore = 0;
           for (const tok of contentTokens) {
-            if (dishText.includes(tok)) dishScore += 3;
-            else if (restText.includes(tok)) dishScore += 1;
+            if (textMatchesToken(d.name, tok)) {
+              dishScore += 3;
+              dishMatchCount += 1;
+            }
           }
-          if (wantsDessert && (r.cuisine.toLowerCase().includes('dessert') || /gulab|halwa|kheer|cake|ice|sweet|jamun|rasmalai|brownie|payasam/i.test(d.name))) {
+          if (isDessertDish) {
             dishScore += 3;
+            dishMatchCount += 1;
           }
-          return { dish: d, dishScore };
+          return { dish: d, dishScore, dishMatchCount };
         })
         .sort((a, b) => b.dishScore - a.dishScore || b.dish.rating - a.dish.rating);
 
       const matchedDishes = dishNameTokens.length
-        ? safeDishes.filter(({ dish }) => dishNameTokens.some((token) => dish.name.toLowerCase().includes(token))).map((x) => x.dish)
-        : contentTokens.length > 0 || wantsDessert
-          ? safeDishes.filter((x) => x.dishScore > 0).map((x) => x.dish)
+        ? safeDishes
+            .filter(({ dish }) =>
+              dishNameTokens.every((token) => textMatchesToken(dish.name, token)),
+            )
+            .map((x) => x.dish)
+        : hasStrictQuery
+          ? safeDishes.filter((x) => x.dishMatchCount > 0).map((x) => x.dish)
           : safeDishes.map((x) => x.dish);
 
-      const minPrep =
+      // If multi-word dish query had no dishes matching ALL tokens, relax to matching ANY dish token
+      const effectiveMatchedDishes =
         matchedDishes.length > 0
-          ? Math.min(...matchedDishes.map((d) => d.prepMinutes))
+          ? matchedDishes
+          : dishNameTokens.length > 1
+            ? safeDishes
+                .filter(({ dish }) =>
+                  dishNameTokens.some((token) => textMatchesToken(dish.name, token)),
+                )
+                .map((x) => x.dish)
+            : [];
+
+      const minPrep =
+        effectiveMatchedDishes.length > 0
+          ? Math.min(...effectiveMatchedDishes.map((d) => d.prepMinutes))
           : 15;
       const etaMinutes = calculateEtaMinutes(minPrep, user.lat, user.lng, r.lat, r.lng);
 
       const restScore = contentTokens.reduce(
         (acc, tok) =>
-          acc + (`${r.name} ${r.cuisine} ${r.city} ${r.description}`.toLowerCase().includes(tok) ? 2 : 0),
+          acc + (textMatchesToken(`${r.name} ${r.cuisine} ${r.city}`, tok) ? 2 : 0),
         0,
       );
       const totalScore =
         restScore +
-        (matchedDishes.length > 0 ? 3 : 0) +
+        (effectiveMatchedDishes.length > 0 ? 3 : 0) +
         (wantsDessert && r.cuisine.toLowerCase().includes('dessert') ? 4 : 0);
 
+      // Strictly require matching dishes whenever the user specifies a dish/food query,
+      // so non-relevant dishes from a restaurant are NEVER shown.
       const matchesQuery =
         tokens.length === 0 ||
-        matchedDishes.length > 0 ||
-        (dishNameTokens.length === 0 && restScore > 0) ||
-        (dishNameTokens.length === 0 && wantsSpicy && safeDishes.length > 0) ||
-        (dishNameTokens.length === 0 && wantsMild && safeDishes.length > 0);
+        effectiveMatchedDishes.length > 0 ||
+        (!hasStrictQuery && (wantsSpicy || wantsMild) && safeDishes.length > 0);
 
-      const finalDishes = (matchedDishes.length > 0 ? matchedDishes : safeDishes.map((x) => x.dish)).slice(0, 3);
+      const finalDishes = (hasStrictQuery
+        ? effectiveMatchedDishes
+        : safeDishes.map((x) => x.dish)
+      ).slice(0, 3);
       const minPrice =
         safeDishes.length > 0
           ? Math.min(...safeDishes.map((x) => x.dish.price))
@@ -242,7 +353,15 @@ export async function searchRestaurants(user: AuthUser, params: SearchRestaurant
     })
     .filter((r) => r._matchesQuery)
     .filter((r) => (params.max_eta_mins !== undefined ? r.eta_minutes <= params.max_eta_mins : true))
-    .filter((r) => (params.max_price !== undefined || params.max_eta_mins !== undefined || params.spicy ? r.matching_dishes.length > 0 : true))
+    .filter((r) =>
+      hasStrictQuery ||
+      params.min_price !== undefined ||
+      params.max_price !== undefined ||
+      params.max_eta_mins !== undefined ||
+      params.spicy
+        ? r.matching_dishes.length > 0
+        : true,
+    )
     .sort((a, b) => {
       switch (params.sort) {
         case 'rating_desc':

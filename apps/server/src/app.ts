@@ -247,6 +247,7 @@ export function createApp() {
         query: typeof req.query.q === 'string' ? req.query.q : undefined,
         city: typeof req.query.city === 'string' ? req.query.city : undefined,
         cuisine: typeof req.query.cuisine === 'string' ? req.query.cuisine : undefined,
+        min_price: req.query.min_price ? Number(req.query.min_price) : undefined,
         max_price: req.query.max_price ? Number(req.query.max_price) : undefined,
         min_rating: req.query.min_rating ? Number(req.query.min_rating) : undefined,
         max_eta_mins: req.query.max_eta ? Number(req.query.max_eta) : undefined,

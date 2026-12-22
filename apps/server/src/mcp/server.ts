@@ -74,6 +74,7 @@ export function createUserMcpServer(user: AuthUser): McpServer {
       query: z.string().optional().describe('Dish, restaurant, or cuisine keyword'),
       city: z.string().optional().describe('City name (defaults to user profile city)'),
       cuisine: z.string().optional().describe('Cuisine filter'),
+      min_price: z.number().positive().optional().describe('Min dish price in INR'),
       max_price: z.number().positive().optional().describe('Max dish price in INR'),
       min_rating: z.number().min(1).max(5).optional().describe('Minimum restaurant rating'),
       max_eta_mins: z.number().positive().optional().describe('Maximum delivery ETA in minutes'),
