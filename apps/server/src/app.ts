@@ -30,8 +30,10 @@ import {
 } from './services/commerce';
 import {
   adminUpdateOrderStatus,
+  isAutoSimulationEnabled,
   orderEvents,
   OrderTransitionError,
+  setAutoSimulationEnabled,
   syncInFlightOrders,
 } from './services/simulator';
 import { handleMcpPost } from './mcp/server';
@@ -232,6 +234,15 @@ export function createApp() {
   // M2: Restaurants & Menus
   app.get('/api/restaurants', requireAuth, async (req: AuthedRequest, res, next) => {
     try {
+      const sortRaw = typeof req.query.sort === 'string' ? req.query.sort : undefined;
+      const sort =
+        sortRaw === 'rating_desc' ||
+        sortRaw === 'eta_asc' ||
+        sortRaw === 'price_asc' ||
+        sortRaw === 'price_desc' ||
+        sortRaw === 'recommended'
+          ? sortRaw
+          : undefined;
       const result = await searchRestaurants(req.user!, {
         query: typeof req.query.q === 'string' ? req.query.q : undefined,
         city: typeof req.query.city === 'string' ? req.query.city : undefined,
@@ -241,6 +252,7 @@ export function createApp() {
         max_eta_mins: req.query.max_eta ? Number(req.query.max_eta) : undefined,
         spicy: req.query.spicy === 'true',
         open_only: req.query.open_only === 'true',
+        sort,
         limit: req.query.limit ? Number(req.query.limit) : 12,
       });
       res.json(result);
@@ -468,6 +480,21 @@ export function createApp() {
       }
       await prisma.chatThread.delete({ where: { id: existing.id } });
       res.json({ ok: true });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Admin / Live Dispatch Settings (ADMIN role only)
+  app.get('/api/admin/settings', requireAuth, requireAdmin, (_req: AuthedRequest, res) => {
+    res.json({ auto_simulation: isAutoSimulationEnabled() });
+  });
+
+  app.post('/api/admin/settings', requireAuth, requireAdmin, async (req: AuthedRequest, res, next) => {
+    try {
+      const body = z.object({ auto_simulation: z.boolean() }).parse(req.body ?? {});
+      const enabled = await setAutoSimulationEnabled(body.auto_simulation);
+      res.json({ auto_simulation: enabled });
     } catch (err) {
       next(err);
     }

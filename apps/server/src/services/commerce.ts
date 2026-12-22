@@ -46,6 +46,7 @@ export interface SearchRestaurantsParams {
   max_eta_mins?: number;
   spicy?: boolean;
   open_only?: boolean;
+  sort?: 'recommended' | 'rating_desc' | 'eta_asc' | 'price_asc' | 'price_desc';
   limit?: number;
 }
 
@@ -206,6 +207,10 @@ export async function searchRestaurants(user: AuthUser, params: SearchRestaurant
         (dishNameTokens.length === 0 && wantsMild && safeDishes.length > 0);
 
       const finalDishes = (matchedDishes.length > 0 ? matchedDishes : safeDishes.map((x) => x.dish)).slice(0, 3);
+      const minPrice =
+        safeDishes.length > 0
+          ? Math.min(...safeDishes.map((x) => x.dish.price))
+          : null;
 
       return {
         id: r.id,
@@ -217,6 +222,7 @@ export async function searchRestaurants(user: AuthUser, params: SearchRestaurant
         open_hours: r.openHours,
         is_open: r.isOpen,
         price_band: r.priceBand,
+        min_price: minPrice,
         eta_minutes: etaMinutes,
         matching_dishes: finalDishes.map((d) => ({
           id: d.id,
@@ -237,7 +243,20 @@ export async function searchRestaurants(user: AuthUser, params: SearchRestaurant
     .filter((r) => r._matchesQuery)
     .filter((r) => (params.max_eta_mins !== undefined ? r.eta_minutes <= params.max_eta_mins : true))
     .filter((r) => (params.max_price !== undefined || params.max_eta_mins !== undefined || params.spicy ? r.matching_dishes.length > 0 : true))
-    .sort((a, b) => b._score - a._score || b.rating - a.rating)
+    .sort((a, b) => {
+      switch (params.sort) {
+        case 'rating_desc':
+          return b.rating - a.rating || a.eta_minutes - b.eta_minutes;
+        case 'eta_asc':
+          return a.eta_minutes - b.eta_minutes || b.rating - a.rating;
+        case 'price_asc':
+          return (a.min_price ?? Number.MAX_SAFE_INTEGER) - (b.min_price ?? Number.MAX_SAFE_INTEGER) || b.rating - a.rating;
+        case 'price_desc':
+          return (b.min_price ?? -1) - (a.min_price ?? -1) || b.rating - a.rating;
+        default:
+          return b._score - a._score || b.rating - a.rating;
+      }
+    })
     .slice(0, params.limit ?? 5)
     .map(({ _matchesQuery, _score, ...rest }) => rest);
 
@@ -624,7 +643,7 @@ export async function placeOrder(
     message: 'Order placed and sent to restaurant',
     timestamp: new Date().toISOString(),
   });
-  scheduleOrderSimulation(order.id);
+  scheduleOrderSimulation(order.id, order.etaMinutes, 'PLACED', order.createdAt);
 
   return {
     id: order.id,

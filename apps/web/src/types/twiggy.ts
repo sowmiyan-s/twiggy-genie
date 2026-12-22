@@ -88,6 +88,7 @@ export interface RestaurantItem {
   open_hours: string;
   is_open: boolean;
   price_band: number;
+  min_price?: number | null;
   eta_minutes: number;
   matching_dishes: DishItem[];
 }

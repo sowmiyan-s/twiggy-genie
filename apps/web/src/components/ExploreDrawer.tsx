@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Check, Clock, Flame, Heart, Minus, Plus, Search, Star } from 'lucide-react';
+import { ArrowLeft, Check, Clock, Flame, Heart, MapPin, Minus, Plus, Search, SlidersHorizontal, Star, X } from 'lucide-react';
 import { twiggyApi } from '@/lib/api';
 import type { CartState, DishItem, RestaurantItem } from '@/types/twiggy';
 import { DietBadge } from './DietBadge';
@@ -12,6 +12,8 @@ import {
 } from '@/lib/dishImages';
 
 const CUISINES = ['All', 'South Indian', 'North Indian', 'Biryani', 'Chinese', 'Street Food', 'Desserts'];
+const CITIES = ['All India', 'Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune'];
+type ExploreSort = 'recommended' | 'rating_desc' | 'eta_asc' | 'price_asc' | 'price_desc';
 
 export function ExploreDrawer({
   token,
@@ -32,12 +34,19 @@ export function ExploreDrawer({
 }) {
   const [query, setQuery] = useState('');
   const [cuisine, setCuisine] = useState('All');
-  const [sortBy, setSortBy] = useState<'recommended' | 'eta' | 'rating'>('recommended');
-  const [under300, setUnder300] = useState(false);
+  const [selectedCity, setSelectedCity] = useState<string>(city || 'All India');
+  const [sortBy, setSortBy] = useState<ExploreSort>('recommended');
+  const [maxPrice, setMaxPrice] = useState<number>(0);
+  const [customMaxPrice, setCustomMaxPrice] = useState<string>('');
   const [spicyOnly, setSpicyOnly] = useState(false);
   const [openOnly, setOpenOnly] = useState(false);
   const [maxEta, setMaxEta] = useState(0);
   const [minRating, setMinRating] = useState(0);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  useEffect(() => {
+    setSelectedCity(city || 'All India');
+  }, [city]);
 
   const [restaurants, setRestaurants] = useState<RestaurantItem[]>([]);
   const [selected, setSelected] = useState<RestaurantItem | null>(null);
@@ -101,19 +110,21 @@ export function ExploreDrawer({
     const timer = setTimeout(() => { void twiggyApi
       .searchRestaurants(token, {
         query: query || undefined,
+        city: selectedCity || undefined,
         cuisine: cuisine === 'All' ? undefined : cuisine,
-        max_price: under300 ? 300 : undefined,
+        max_price: maxPrice > 0 ? maxPrice : undefined,
         spicy: spicyOnly,
         open_only: openOnly,
         max_eta: maxEta || undefined,
         min_rating: minRating || undefined,
+        sort: sortBy,
       })
       .then((d) => { if (active) setRestaurants(d.restaurants); })
       .catch((e) => { if (active) { setRestaurants([]); setError(e instanceof Error ? e.message : 'Failed to load'); } })
       .finally(() => { if (active) setLoading(false); });
-    }, 250);
+    }, 220);
     return () => { active = false; clearTimeout(timer); };
-  }, [token, city, diet, query, cuisine, under300, spicyOnly, openOnly, maxEta, minRating]);
+  }, [token, selectedCity, diet, query, cuisine, maxPrice, spicyOnly, openOnly, maxEta, minRating, sortBy]);
 
   async function openMenu(rest: RestaurantItem) {
     setSelected(rest);
@@ -361,105 +372,261 @@ export function ExploreDrawer({
       ) : (
         <>
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative flex-1 min-w-[220px]">
-                <label htmlFor="explore-search" className="sr-only">
-                  Search restaurants or dishes
-                </label>
-                <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-2.5" />
-                <input
-                  id="explore-search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Semantic search: e.g. spicy paneer, sweet dessert, masala dosa..."
-                  className="w-full rounded-full bg-white border border-zinc-200 pl-10 pr-4 py-2 text-xs text-zinc-900 shadow-2xs focus:outline-none focus:border-[#EA580C]"
-                />
-              </div>
+            {(() => {
+              const activeFilterCount =
+                (cuisine !== 'All' ? 1 : 0) +
+                (maxPrice > 0 ? 1 : 0) +
+                (maxEta > 0 ? 1 : 0) +
+                (minRating > 0 ? 1 : 0) +
+                (spicyOnly ? 1 : 0) +
+                (openOnly ? 1 : 0) +
+                (favoritesOnly ? 1 : 0) +
+                (selectedCity !== (city || 'All India') ? 1 : 0);
 
-              <button
-                type="button"
-                aria-pressed={favoritesOnly}
-                onClick={() => setFavoritesOnly((v) => !v)}
-                className={`px-3 py-2 rounded-full text-xs border ${favoritesOnly ? 'bg-orange-700 text-white border-orange-700' : 'bg-white text-zinc-700 border-zinc-200'}`}
-              >
-                <Heart size={13} className="inline mr-1" /> Favorites
-              </button>
-              <button
-                type="button"
-                onClick={() => setUnder300((v) => !v)}
-                className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${
-                  under300
-                    ? 'bg-[#EA580C] text-white border-[#EA580C] font-semibold'
-                    : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50'
-                }`}
-              >
-                Under ₹300
-              </button>
-              <button
-                type="button"
-                onClick={() => setSpicyOnly((v) => !v)}
-                className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${
-                  spicyOnly
-                    ? 'bg-[#EA580C] text-white border-[#EA580C] font-semibold'
-                    : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50'
-                }`}
-              >
-                Spicy
-              </button>
-              <button
-                type="button"
-                onClick={() => setOpenOnly((v) => !v)}
-                className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${
-                  openOnly
-                    ? 'bg-emerald-700 text-white border-emerald-700 font-semibold'
-                    : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50'
-                }`}
-              >
-                Open Now
-              </button>
+              const clearAllFilters = () => {
+                setCuisine('All');
+                setSelectedCity(city || 'All India');
+                setMaxPrice(0);
+                setCustomMaxPrice('');
+                setMaxEta(0);
+                setMinRating(0);
+                setSpicyOnly(false);
+                setOpenOnly(false);
+                setFavoritesOnly(false);
+              };
 
-              <select aria-label="Maximum delivery time" value={maxEta} onChange={(e) => setMaxEta(Number(e.target.value))} className="px-3 py-2 rounded-full text-xs border border-zinc-200 bg-white">
-                <option value={0}>Any delivery time</option>
-                <option value={30}>Within 30 min</option>
-                <option value={45}>Within 45 min</option>
-                <option value={60}>Within 60 min</option>
-              </select>
-              <select aria-label="Minimum restaurant rating" value={minRating} onChange={(e) => setMinRating(Number(e.target.value))} className="px-3 py-2 rounded-full text-xs border border-zinc-200 bg-white">
-                <option value={0}>Any rating</option>
-                <option value={4}>4 stars & up</option>
-                <option value={4.5}>4.5 stars & up</option>
-              </select>
-              <label htmlFor="explore-sort" className="sr-only">
-                Sort restaurants
-              </label>
-              <select
-                id="explore-sort"
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as 'recommended' | 'eta' | 'rating')}
-                className="px-3 py-1.5 rounded-full text-xs border border-zinc-200 bg-white text-zinc-700 cursor-pointer"
-              >
-                <option value="recommended">Sort: Recommended</option>
-                <option value="eta">Fastest ETA</option>
-                <option value="rating">Highest Rating</option>
-              </select>
-            </div>
+              return (
+                <>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="relative flex-1 min-w-[220px]">
+                      <label htmlFor="explore-search" className="sr-only">
+                        Search restaurants or dishes
+                      </label>
+                      <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-2.5" />
+                      <input
+                        id="explore-search"
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                        placeholder="Search dishes, cuisines, or restaurants..."
+                        className="w-full rounded-full bg-white border border-zinc-200 pl-10 pr-4 py-2 text-xs text-zinc-900 shadow-2xs focus:outline-none focus:border-[#EA580C]"
+                      />
+                    </div>
 
-            <div className="flex flex-wrap gap-1.5">
-              {CUISINES.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setCuisine(c)}
-                  className={`px-3 py-1 rounded-full text-xs border transition cursor-pointer ${
-                    cuisine === c
-                      ? 'bg-zinc-900 text-white border-zinc-900 font-medium'
-                      : 'bg-white text-zinc-600 border-zinc-200 hover:text-zinc-900'
-                  }`}
-                >
-                  {c}
-                </button>
-              ))}
-            </div>
+                    <button
+                      type="button"
+                      aria-expanded={filtersOpen}
+                      onClick={() => setFiltersOpen((v) => !v)}
+                      className={`px-3.5 py-2 rounded-full text-xs font-semibold border inline-flex items-center gap-1.5 transition cursor-pointer ${
+                        filtersOpen || activeFilterCount > 0
+                          ? 'bg-zinc-900 text-white border-zinc-900'
+                          : 'bg-white text-zinc-800 border-zinc-200 hover:bg-zinc-50'
+                      }`}
+                    >
+                      <SlidersHorizontal className="w-3.5 h-3.5" />
+                      Filters
+                      {activeFilterCount > 0 && (
+                        <span className="ml-0.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#EA580C] text-white text-[10px] font-bold">
+                          {activeFilterCount}
+                        </span>
+                      )}
+                    </button>
+
+                    <label htmlFor="explore-sort" className="sr-only">
+                      Sort restaurants
+                    </label>
+                    <select
+                      id="explore-sort"
+                      value={sortBy}
+                      onChange={(e) => setSortBy(e.target.value as ExploreSort)}
+                      className="px-3.5 py-2 rounded-full text-xs font-medium border border-zinc-200 bg-white text-zinc-800 cursor-pointer focus:outline-none focus:border-[#EA580C]"
+                    >
+                      <option value="recommended">Sort: Recommended</option>
+                      <option value="rating_desc">Rating: High to Low</option>
+                      <option value="eta_asc">ETA: Fastest First</option>
+                      <option value="price_asc">Price: Low to High</option>
+                      <option value="price_desc">Price: High to Low</option>
+                    </select>
+                  </div>
+
+                  {filtersOpen && (
+                    <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm space-y-4">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-700">
+                          Filter Restaurants &amp; Dishes
+                        </h3>
+                        <div className="flex items-center gap-2">
+                          {activeFilterCount > 0 && (
+                            <button
+                              type="button"
+                              onClick={clearAllFilters}
+                              className="text-xs font-semibold text-[#EA580C] hover:underline cursor-pointer"
+                            >
+                              Clear all
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setFiltersOpen(false)}
+                            aria-label="Close filters"
+                            className="p-1 rounded-lg hover:bg-zinc-100 text-zinc-500 cursor-pointer"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                        <label className="space-y-1">
+                          <span className="font-semibold text-zinc-700 inline-flex items-center gap-1">
+                            <MapPin className="w-3 h-3 text-[#EA580C]" /> Location / City
+                          </span>
+                          <select
+                            value={selectedCity}
+                            onChange={(e) => setSelectedCity(e.target.value)}
+                            className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 focus:bg-white focus:outline-none focus:border-[#EA580C]"
+                          >
+                            {CITIES.map((c) => (
+                              <option key={c} value={c}>{c}</option>
+                            ))}
+                          </select>
+                        </label>
+
+                        <label className="space-y-1">
+                          <span className="font-semibold text-zinc-700">Minimum Rating</span>
+                          <select
+                            value={minRating}
+                            onChange={(e) => setMinRating(Number(e.target.value))}
+                            className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 focus:bg-white focus:outline-none focus:border-[#EA580C]"
+                          >
+                            <option value={0}>Any rating</option>
+                            <option value={3.5}>3.5★ &amp; up</option>
+                            <option value={4}>4.0★ &amp; up</option>
+                            <option value={4.5}>4.5★ &amp; up</option>
+                          </select>
+                        </label>
+
+                        <label className="space-y-1">
+                          <span className="font-semibold text-zinc-700">Max Delivery Time</span>
+                          <select
+                            value={maxEta}
+                            onChange={(e) => setMaxEta(Number(e.target.value))}
+                            className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 focus:bg-white focus:outline-none focus:border-[#EA580C]"
+                          >
+                            <option value={0}>Any delivery time</option>
+                            <option value={30}>Within 30 min</option>
+                            <option value={45}>Within 45 min</option>
+                            <option value={60}>Within 60 min</option>
+                          </select>
+                        </label>
+
+                        <div className="space-y-1">
+                          <span className="font-semibold text-zinc-700 block">Max Dish Price (₹)</span>
+                          <input
+                            type="number"
+                            min={0}
+                            step={50}
+                            placeholder="Custom max ₹"
+                            value={customMaxPrice}
+                            onChange={(e) => {
+                              setCustomMaxPrice(e.target.value);
+                              const num = Number(e.target.value);
+                              setMaxPrice(Number.isFinite(num) && num > 0 ? num : 0);
+                            }}
+                            className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 focus:bg-white focus:outline-none focus:border-[#EA580C]"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <span className="text-xs font-semibold text-zinc-700 block">Price Presets</span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {[
+                            { label: 'Any price', val: 0 },
+                            { label: '≤ ₹200', val: 200 },
+                            { label: '≤ ₹300', val: 300 },
+                            { label: '≤ ₹500', val: 500 },
+                          ].map((preset) => (
+                            <button
+                              key={preset.val}
+                              type="button"
+                              onClick={() => {
+                                setMaxPrice(preset.val);
+                                setCustomMaxPrice(preset.val > 0 ? String(preset.val) : '');
+                              }}
+                              className={`px-3 py-1 rounded-full text-xs border transition cursor-pointer ${
+                                maxPrice === preset.val
+                                  ? 'bg-[#EA580C] text-white border-[#EA580C] font-semibold'
+                                  : 'bg-zinc-50 text-zinc-700 border-zinc-200 hover:bg-zinc-100'
+                              }`}
+                            >
+                              {preset.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-100">
+                        <div className="flex flex-wrap gap-1.5">
+                          <button
+                            type="button"
+                            aria-pressed={spicyOnly}
+                            onClick={() => setSpicyOnly((v) => !v)}
+                            className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer inline-flex items-center gap-1 ${
+                              spicyOnly
+                                ? 'bg-[#EA580C] text-white border-[#EA580C] font-semibold'
+                                : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50'
+                            }`}
+                          >
+                            <Flame className="w-3 h-3" /> Spicy Only
+                          </button>
+                          <button
+                            type="button"
+                            aria-pressed={openOnly}
+                            onClick={() => setOpenOnly((v) => !v)}
+                            className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer ${
+                              openOnly
+                                ? 'bg-emerald-700 text-white border-emerald-700 font-semibold'
+                                : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50'
+                            }`}
+                          >
+                            Open Now
+                          </button>
+                          <button
+                            type="button"
+                            aria-pressed={favoritesOnly}
+                            onClick={() => setFavoritesOnly((v) => !v)}
+                            className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer inline-flex items-center gap-1 ${
+                              favoritesOnly
+                                ? 'bg-orange-700 text-white border-orange-700 font-semibold'
+                                : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50'
+                            }`}
+                          >
+                            <Heart className="w-3 h-3" /> Favorites Only
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {CUISINES.map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => setCuisine(c)}
+                        className={`px-3 py-1 rounded-full text-xs border transition cursor-pointer ${
+                          cuisine === c
+                            ? 'bg-zinc-900 text-white border-zinc-900 font-medium'
+                            : 'bg-white text-zinc-600 border-zinc-200 hover:text-zinc-900'
+                        }`}
+                      >
+                        {c}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              );
+            })()}
           </div>
 
           {error ? (
@@ -471,17 +638,12 @@ export function ExploreDrawer({
           ) : (
             <>
               <p className="text-[11px] text-zinc-500">
-                Showing {restaurants.length} restaurants in {city ?? 'your city'} · filtered for{' '}
+                Showing {restaurants.filter((r) => !favoritesOnly || Object.values(favorites).includes(r.id)).length} restaurants in {selectedCity} · filtered for{' '}
                 <span className="font-semibold uppercase text-emerald-700">{diet ?? 'veg'}</span>
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {[...restaurants]
+              {restaurants
                 .filter((r) => !favoritesOnly || Object.values(favorites).includes(r.id))
-                .sort((a, b) => {
-                  if (sortBy === 'eta') return a.eta_minutes - b.eta_minutes;
-                  if (sortBy === 'rating') return b.rating - a.rating;
-                  return 0;
-                })
                 .map((r) => {
                   const hasFav = Object.values(favorites).includes(r.id);
                   return (
@@ -522,9 +684,16 @@ export function ExploreDrawer({
                         )}
                       </div>
                       <div className="p-3.5">
-                        <h3 className="font-semibold text-sm text-zinc-900 truncate group-hover:text-[#EA580C] transition-colors">
-                          {r.name}
-                        </h3>
+                        <div className="flex items-start justify-between gap-2">
+                          <h3 className="font-semibold text-sm text-zinc-900 truncate group-hover:text-[#EA580C] transition-colors">
+                            {r.name}
+                          </h3>
+                          {typeof r.min_price === 'number' && (
+                            <span className="shrink-0 text-[11px] font-semibold text-zinc-700">
+                              From ₹{r.min_price}
+                            </span>
+                          )}
+                        </div>
                         <p className="text-xs text-zinc-500 mt-1 truncate">
                           {r.cuisine} · {r.city}
                         </p>

@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import fs from 'node:fs';
 import path from 'node:path';
+import bcrypt from 'bcryptjs';
 import { PrismaClient } from '../generated/client';
 
 const prisma = new PrismaClient({
@@ -81,6 +82,29 @@ export async function seedDatabase(client: PrismaClient = prisma) {
       skipDuplicates: true,
     });
   }
+
+  const adminPasswordHash = await bcrypt.hash('admin', 10);
+  await client.user.upsert({
+    where: { email: 'admin@gmail.com' },
+    update: {
+      role: 'ADMIN',
+      passwordHash: adminPasswordHash,
+      name: 'Twiggy Admin',
+    },
+    create: {
+      email: 'admin@gmail.com',
+      passwordHash: adminPasswordHash,
+      name: 'Twiggy Admin',
+      city: 'Bengaluru',
+      address: 'HQ Dispatch Center, Bengaluru',
+      diet: 'veg',
+      allergens: JSON.stringify([]),
+      defaultBudget: 1000,
+      role: 'ADMIN',
+      lat: 12.9716,
+      lng: 77.5946,
+    },
+  });
 
   const restaurantCount = await client.restaurant.count();
   const dishCount = await client.dish.count();

@@ -100,22 +100,26 @@ export const twiggyApi = {
     token: string,
     params: {
       query?: string;
+      city?: string;
       cuisine?: string;
       max_price?: number;
       min_rating?: number;
       max_eta?: number;
       spicy?: boolean;
       open_only?: boolean;
+      sort?: 'recommended' | 'rating_desc' | 'eta_asc' | 'price_asc' | 'price_desc';
     } = {},
   ) => {
     const sp = new URLSearchParams();
     sp.set('open_only', String(params.open_only ?? false));
     if (params.query) sp.set('q', params.query);
+    if (params.city) sp.set('city', params.city);
     if (params.cuisine) sp.set('cuisine', params.cuisine);
     if (params.max_price) sp.set('max_price', String(params.max_price));
     if (params.min_rating) sp.set('min_rating', String(params.min_rating));
     if (params.max_eta) sp.set('max_eta', String(params.max_eta));
     if (params.spicy) sp.set('spicy', 'true');
+    if (params.sort) sp.set('sort', params.sort);
     sp.set('limit', '200');
     return apiFetch<{ restaurants: RestaurantItem[] }>(`/api/restaurants?${sp.toString()}`, token);
   },
@@ -137,6 +141,13 @@ export const twiggyApi = {
     }),
   deleteChat: (token: string, id: string) =>
     apiFetch<{ ok: boolean }>(`/api/chats/${id}`, token, { method: 'DELETE' }),
+  getAdminSettings: (token: string) =>
+    apiFetch<{ auto_simulation: boolean }>('/api/admin/settings', token),
+  updateAdminSettings: (token: string, autoSimulation: boolean) =>
+    apiFetch<{ auto_simulation: boolean }>('/api/admin/settings', token, {
+      method: 'POST',
+      body: JSON.stringify({ auto_simulation: autoSimulation }),
+    }),
   getAdminOrders: (token: string) =>
     apiFetch<{ orders: AdminOrder[] }>('/api/admin/orders', token),
   updateAdminOrderStatus: (token: string, orderId: string, status?: string) =>
