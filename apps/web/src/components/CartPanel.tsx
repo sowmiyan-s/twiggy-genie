@@ -24,6 +24,7 @@ export function CartPanel({
   const [busy, setBusy] = useState(false);
   const [ack, setAck] = useState(false);
   const [error, setError] = useState('');
+  const [now, setNow] = useState(Date.now);
   const cartKey = JSON.stringify([cart?.restaurant?.id, cart?.items, cart?.total, address]);
 
   useEffect(() => {
@@ -37,11 +38,20 @@ export function CartPanel({
     if (preview && !dialog.current?.open) dialog.current?.showModal();
   }, [preview]);
 
+  useEffect(() => {
+    if (!preview?.expires_at) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [preview?.expires_at]);
+
+  const remaining = preview?.expires_at ? Math.max(0, Math.ceil((Date.parse(preview.expires_at) - now) / 1000)) : null;
+
   async function review() {
     setBusy(true);
     setError('');
     try {
       setPreview(await onReview());
+      setNow(Date.now());
       setAck(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to review order');
@@ -51,7 +61,7 @@ export function CartPanel({
   }
 
   async function place() {
-    if (!preview || busy || (preview.requires_high_value_confirmation && !ack)) return;
+    if (!preview || busy || remaining === 0 || (preview.requires_high_value_confirmation && !ack)) return;
     setBusy(true);
     setError('');
     try {
@@ -123,10 +133,15 @@ export function CartPanel({
             </div>
             <div className="text-sm space-y-1"><p className="font-semibold">Deliver to</p><p>{address || 'No address provided'}</p></div>
             <p className="text-sm">Estimated delivery · {preview.eta_minutes} minutes</p>
+            {remaining !== null && <p role="status" className="text-xs text-zinc-600">
+              {remaining ? 'Review expires in ' + Math.floor(remaining / 60) + ':' + String(remaining % 60).padStart(2, '0') : 'This review has expired.'}
+            </p>}
+            {(remaining === 0 || error) && <button type="button" disabled={busy} onClick={() => void review()}
+              className="rounded-lg bg-zinc-100 px-3 py-2 text-sm font-semibold">Refresh review</button>}
             {preview.requires_high_value_confirmation && <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} /> I confirm this order above ₹2,000.</label>}
             <div className="flex gap-2">
               <button type="button" disabled={busy} onClick={() => dialog.current?.close()} className="flex-1 py-3 rounded-xl bg-zinc-100">Back</button>
-              <button type="button" disabled={busy || (preview.requires_high_value_confirmation && !ack)} onClick={place} className="flex-1 py-3 rounded-xl bg-orange-700 text-white font-semibold disabled:opacity-50">{busy ? 'Placing…' : 'Place Order'}</button>
+              <button type="button" disabled={busy || remaining === 0 || (preview.requires_high_value_confirmation && !ack)} onClick={place} className="flex-1 py-3 rounded-xl bg-orange-700 text-white font-semibold disabled:opacity-50">{busy ? 'Placing…' : 'Place Order'}</button>
             </div>
           </div>
         )}

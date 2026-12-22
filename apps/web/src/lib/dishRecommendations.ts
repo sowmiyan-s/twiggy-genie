@@ -24,6 +24,7 @@ export interface ExtractedDish {
   vegType: string;
   jainFriendly?: boolean;
   spiceLevel: number;
+  allergens: string[];
 }
 
 export function extractDishesFromTraces(traces: ToolCallTrace[]): ExtractedDish[] {
@@ -63,6 +64,7 @@ export function extractDishesFromTraces(traces: ToolCallTrace[]): ExtractedDish[
             vegType: String(d.veg_type ?? 'veg'),
             jainFriendly: Boolean(d.jain_friendly),
             spiceLevel: Number(d.spice_level ?? 1),
+            allergens: Array.isArray(d.allergens) ? d.allergens.map(String) : [],
           });
         }
       }
@@ -90,6 +92,7 @@ export function extractDishesFromTraces(traces: ToolCallTrace[]): ExtractedDish[
           vegType: String(d.veg_type ?? 'veg'),
           jainFriendly: Boolean(d.jain_friendly),
           spiceLevel: Number(d.spice_level ?? 1),
+          allergens: Array.isArray(d.allergens) ? d.allergens.map(String) : [],
         });
       }
     }

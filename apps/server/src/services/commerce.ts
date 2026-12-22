@@ -8,7 +8,13 @@ import {
 } from '@twiggy/shared';
 import { prisma } from '../db';
 import type { AuthUser } from './auth';
-import { clearOrderSimulation, orderEvents, scheduleOrderSimulation } from './simulator';
+import {
+  clearOrderSimulation,
+  orderEvents,
+  scheduleOrderSimulation,
+  syncInFlightOrders,
+  syncOrderProgress,
+} from './simulator';
 
 export class CommerceError extends Error {
   constructor(
@@ -619,6 +625,7 @@ export async function placeOrder(
 }
 
 export async function listOrders(user: AuthUser) {
+  await syncInFlightOrders(user.id);
   const orders = await prisma.order.findMany({
     where: { userId: user.id },
     include: {
@@ -647,6 +654,11 @@ export async function listOrders(user: AuthUser) {
 }
 
 export async function trackOrder(user: AuthUser, orderId?: string | null) {
+  if (orderId) {
+    await syncOrderProgress(orderId);
+  } else {
+    await syncInFlightOrders(user.id);
+  }
   const order = orderId
     ? await prisma.order.findUnique({
         where: { id: orderId },
@@ -698,12 +710,12 @@ export async function requestOrderHelp(user: AuthUser, orderId: string, message:
   if (!order || order.userId !== user.id) {
     throw new CommerceError('NOT_FOUND', `Order ${orderId} not found`, 404);
   }
-  const event = await prisma.orderEvent.create({
-    data: {
-      orderId: order.id,
-      status: order.status,
-      message: `Customer Help Request: ${trimmed}`,
-    },
+  const event = await prisma.$transaction(async (tx) => {
+    const created = await tx.orderEvent.create({
+      data: { orderId: order.id, status: order.status, message: `Customer Help Request: ${trimmed}` },
+    });
+    await tx.supportTicket.create({ data: { id: created.id, orderId: order.id, message: trimmed } });
+    return created;
   });
   const payload = {
     orderId: order.id,

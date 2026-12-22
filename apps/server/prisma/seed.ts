@@ -1,9 +1,11 @@
 import 'dotenv/config';
 import fs from 'node:fs';
 import path from 'node:path';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '../generated/client';
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({
+  datasourceUrl: process.env.DIRECT_URL || process.env.DATABASE_URL,
+});
 
 interface RawRestaurant {
   id: string;
@@ -41,71 +43,43 @@ export async function seedDatabase(client: PrismaClient = prisma) {
     fs.readFileSync(path.join(dataDir, 'dishes.json'), 'utf8'),
   );
 
-  for (const r of restaurantsRaw) {
-    await client.restaurant.upsert({
-      where: { id: r.id },
-      update: {
-        name: r.name,
-        city: r.city,
-        cuisine: r.cuisine,
-        description: r.description,
-        lat: r.lat,
-        lng: r.lng,
-        rating: r.rating,
-        openHours: r.open_hours,
-        isOpen: r.is_open,
-        priceBand: r.price_band,
-      },
-      create: {
-        id: r.id,
-        name: r.name,
-        city: r.city,
-        cuisine: r.cuisine,
-        description: r.description,
-        lat: r.lat,
-        lng: r.lng,
-        rating: r.rating,
-        openHours: r.open_hours,
-        isOpen: r.is_open,
-        priceBand: r.price_band,
-      },
-    });
-  }
+  const restaurantData = restaurantsRaw.map((r) => ({
+    id: r.id,
+    name: r.name,
+    city: r.city,
+    cuisine: r.cuisine,
+    description: r.description,
+    lat: r.lat,
+    lng: r.lng,
+    rating: r.rating,
+    openHours: r.open_hours,
+    isOpen: r.is_open,
+    priceBand: r.price_band,
+  }));
+  await client.restaurant.createMany({
+    data: restaurantData,
+    skipDuplicates: true,
+  });
 
-  // Batch dish upserts in chunks to keep SQLite fast
-  const chunkSize = 200;
+  // Bulk insert dishes in chunks (idempotent with skipDuplicates on PostgreSQL)
+  const chunkSize = 500;
   for (let i = 0; i < dishesRaw.length; i += chunkSize) {
-    const chunk = dishesRaw.slice(i, i + chunkSize);
-    await client.$transaction(
-      chunk.map((d) =>
-        client.dish.upsert({
-          where: { id: d.id },
-          update: {
-            restaurantId: d.restaurant_id,
-            name: d.name,
-            vegType: d.veg_type,
-            jainFriendly: d.jain_friendly,
-            spiceLevel: d.spice_level,
-            allergens: JSON.stringify(d.allergens ?? []),
-            price: d.price,
-            prepMinutes: d.prep_minutes,
-            rating: d.rating,
-          },
-          create: {
-            id: d.id,
-            restaurantId: d.restaurant_id,
-            name: d.name,
-            vegType: d.veg_type,
-            jainFriendly: d.jain_friendly,
-            spiceLevel: d.spice_level,
-            allergens: JSON.stringify(d.allergens ?? []),
-            price: d.price,
-            prepMinutes: d.prep_minutes,
-            rating: d.rating,
-          },
-        }),
-      ),
-    );
+    const chunk = dishesRaw.slice(i, i + chunkSize).map((d) => ({
+      id: d.id,
+      restaurantId: d.restaurant_id,
+      name: d.name,
+      vegType: d.veg_type,
+      jainFriendly: d.jain_friendly,
+      spiceLevel: d.spice_level,
+      allergens: JSON.stringify(d.allergens ?? []),
+      price: d.price,
+      prepMinutes: d.prep_minutes,
+      rating: d.rating,
+    }));
+    await client.dish.createMany({
+      data: chunk,
+      skipDuplicates: true,
+    });
   }
 
   const restaurantCount = await client.restaurant.count();

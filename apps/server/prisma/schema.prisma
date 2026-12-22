@@ -1,31 +1,35 @@
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  output        = "../generated/client"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model User {
-  id            String              @id @default(cuid())
-  email         String              @unique
-  passwordHash  String
-  name          String
-  city          String
-  address       String
-  lat           Float
-  lng           Float
-  diet          String              @default("veg")
-  allergens     String              @default("[]")
-  defaultBudget Int                 @default(500)
-  role          String              @default("USER")
-  createdAt     DateTime            @default(now())
-  tokens        Token[]
-  cart          Cart?
-  orders        Order[]
-  confirmations OrderConfirmation[]
-  chatThreads   ChatThread[]
+  id             String              @id @default(cuid())
+  email          String              @unique
+  passwordHash   String
+  name           String
+  city           String
+  address        String
+  lat            Float
+  lng            Float
+  diet           String              @default("veg")
+  allergens      String              @default("[]")
+  defaultBudget  Int                 @default(500)
+  role           String              @default("USER")
+  createdAt      DateTime            @default(now())
+  tokens         Token[]
+  cart           Cart?
+  orders         Order[]
+  confirmations  OrderConfirmation[]
+  chatThreads    ChatThread[]
+  favoriteDishes FavoriteDish[]
 }
 
 model ChatThread {
@@ -65,18 +69,19 @@ model Restaurant {
 }
 
 model Dish {
-  id           String     @id
+  id           String         @id
   restaurantId String
-  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  restaurant   Restaurant     @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   name         String
   vegType      String
   jainFriendly Boolean
   spiceLevel   Int
-  allergens    String     @default("[]")
+  allergens    String         @default("[]")
   price        Int
   prepMinutes  Int
   rating       Float
   cartItems    CartItem[]
+  favoritedBy  FavoriteDish[]
 }
 
 model Cart {
@@ -113,18 +118,43 @@ model OrderConfirmation {
 }
 
 model Order {
-  id           String       @id @default(cuid())
-  userId       String
-  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  restaurantId String
-  restaurant   Restaurant   @relation(fields: [restaurantId], references: [id])
-  itemsJson    String
-  totalAmount  Int
-  status       String       @default("PLACED")
-  etaMinutes   Int
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
-  events       OrderEvent[]
+  id             String          @id @default(cuid())
+  userId         String
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurantId   String
+  restaurant     Restaurant      @relation(fields: [restaurantId], references: [id])
+  itemsJson      String
+  totalAmount    Int
+  status         String          @default("PLACED")
+  etaMinutes     Int
+  manualOverride Boolean         @default(false)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  events         OrderEvent[]
+  supportTickets SupportTicket[]
+}
+
+model FavoriteDish {
+  userId    String
+  dishId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dish      Dish     @relation(fields: [dishId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, dishId])
+}
+
+model SupportTicket {
+  id         String    @id @default(cuid())
+  orderId    String
+  order      Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  message    String
+  status     String    @default("OPEN")
+  assignedTo String?
+  createdAt  DateTime  @default(now())
+  resolvedAt DateTime?
+
+  @@index([status, createdAt])
 }
 
 model OrderEvent {

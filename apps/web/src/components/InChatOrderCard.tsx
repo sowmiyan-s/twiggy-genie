@@ -31,13 +31,35 @@ export function formatOrderEtaCountdown(order: OrderState, nowMs: number): strin
 }
 
 export function InChatOrderCard({
-  order,
+  order, onAskGenieStatus, onAskAdmin, onCancelOrder,
 }: {
   order: OrderState;
   onAskGenieStatus: (orderId: string, restaurantName: string) => void;
   onAskAdmin: (orderId: string, message: string) => Promise<void>;
+  onCancelOrder: (orderId: string) => Promise<void>;
 }) {
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [helpText, setHelpText] = useState('');
+  const canCancel = !['OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'].includes(order.status);
+  async function cancel() {
+    setBusy(true);
+    setError('');
+    try { await onCancelOrder(order.id); setConfirmCancel(false); }
+    catch (err) { setError(err instanceof Error ? err.message : 'Could not cancel order'); }
+    finally { setBusy(false); }
+  }
+  async function sendHelp() {
+    if (!helpText.trim()) return;
+    setBusy(true);
+    setError('');
+    try { await onAskAdmin(order.id, helpText.trim()); setHelpOpen(false); setHelpText(''); }
+    catch (err) { setError(err instanceof Error ? err.message : 'Could not send request'); }
+    finally { setBusy(false); }
+  }
   const isTerminal = order.status === 'DELIVERED' || order.status === 'CANCELLED';
 
   useEffect(() => {
@@ -156,6 +178,24 @@ export function InChatOrderCard({
       )}
 
 
+      <div className="flex flex-wrap gap-2 border-t border-zinc-100 pt-3 text-sm">
+        <button type="button" onClick={() => onAskGenieStatus(order.id, order.restaurant.name)} className="rounded-xl bg-zinc-100 px-3 py-2 font-medium">Ask about status</button>
+        {canCancel && <button type="button" disabled={busy} onClick={() => setConfirmCancel(!confirmCancel)} className="rounded-xl bg-red-50 px-3 py-2 font-medium text-red-700">Cancel order</button>}
+        <button type="button" onClick={() => setHelpOpen(!helpOpen)} className="rounded-xl bg-zinc-100 px-3 py-2 font-medium">Get help</button>
+      </div>
+      {confirmCancel && canCancel && <div className="space-y-2 rounded-xl bg-red-50 p-3 text-sm">
+        <p>Cancel this order?</p>
+        <div className="flex gap-2">
+          <button type="button" disabled={busy} onClick={() => void cancel()} className="rounded-lg bg-red-700 px-3 py-2 text-white disabled:opacity-50">Confirm cancellation</button>
+          <button type="button" disabled={busy} onClick={() => setConfirmCancel(false)} className="rounded-lg bg-white px-3 py-2">Keep order</button>
+        </div>
+      </div>}
+      {helpOpen && <div className="space-y-2 text-sm">
+        <label className="block" htmlFor={`help-${order.id}`}>What do you need help with?</label>
+        <input id={`help-${order.id}`} value={helpText} onChange={(e) => setHelpText(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-3 py-2" />
+        <button type="button" disabled={busy || !helpText.trim()} onClick={() => void sendHelp()} className="rounded-lg bg-zinc-900 px-3 py-2 text-white disabled:opacity-50">Send request</button>
+      </div>}
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
     </div>
   );
 }

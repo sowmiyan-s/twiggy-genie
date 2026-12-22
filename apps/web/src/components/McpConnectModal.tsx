@@ -23,7 +23,9 @@ export function McpConnectModal({
     else if (!open && dialog.open) dialog.close();
   }, [open]);
 
-  const mcpUrl = `${API_URL}/mcp`;
+  const origin =
+    API_URL || (typeof window !== 'undefined' ? window.location.origin : '');
+  const mcpUrl = `${origin}/mcp`;
   const configSnippet = JSON.stringify(
     {
       mcpServers: {

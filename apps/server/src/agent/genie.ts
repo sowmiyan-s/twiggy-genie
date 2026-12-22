@@ -145,6 +145,7 @@ function createAgentTools(user: AuthUser, traces: ToolCallTrace[], onTrace?: (t:
     update_account: tool({
       description: 'Update only the profile fields explicitly requested by the user. Null fields are unchanged.',
       parameters: z.object({
+        name: z.string().min(1).nullable(),
         city: z.enum(['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune']).nullable(),
         address: z.string().min(1).nullable(),
         diet: z.enum(['veg', 'jain', 'eggetarian', 'nonveg']).nullable(),
@@ -154,6 +155,7 @@ function createAgentTools(user: AuthUser, traces: ToolCallTrace[], onTrace?: (t:
       execute: (args) => wrap('update_account', args, async () => {
         const coords = args.city ? getCityCoordinates(args.city) : undefined;
         const updated = await prisma.user.update({ where: { id: user.id }, data: {
+          ...(args.name ? { name: args.name } : {}),
           ...(args.city ? { city: args.city, lat: coords!.lat, lng: coords!.lng } : {}),
           ...(args.address !== null ? { address: args.address } : {}),
           ...(args.diet !== null ? { diet: args.diet } : {}),
@@ -324,6 +326,7 @@ export async function runGenieTurn(user: AuthUser, messages: CoreMessage[]) {
         latencyMs: Date.now() - start,
       };
     } catch {
+      if (traces.length) break;
       // Try next configured model
     }
   }
@@ -353,6 +356,7 @@ export async function streamGenieTurn(
   });
 
   for (const model of models) {
+    let streamedAny = false;
     try {
       const result = streamText({
         model,
@@ -363,7 +367,6 @@ export async function streamGenieTurn(
         maxRetries: 1,
       });
 
-      let streamedAny = false;
       for await (const delta of result.textStream) {
         streamedAny = true;
         emit('text', { delta });
@@ -374,6 +377,11 @@ export async function streamGenieTurn(
         return;
       }
     } catch {
+      if (traces.length || streamedAny) {
+        emit('text', { delta: ' The response was interrupted. Check the current cart or order before retrying.' });
+        emit('done', { toolCalls: traces, cart: await viewCart(user), latencyMs: Date.now() - start });
+        return;
+      }
       // Try next configured model
     }
   }

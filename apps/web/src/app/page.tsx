@@ -140,43 +140,51 @@ export default function GeniePage() {
       })
       .catch(() => {});
 
-    const es = new EventSource(`${API_URL}/api/orders/stream?token=${encodeURIComponent(token)}`);
-    es.onmessage = (ev) => {
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const prevStatuses = new Map<string, string>();
+    let hasSeededStatuses = false;
+
+    const pollOrders = async () => {
+      if (cancelled) return;
+      if (typeof document !== 'undefined' && document.hidden) {
+        timer = setTimeout(pollOrders, 5000);
+        return;
+      }
+      let hasActiveOrder = false;
       try {
-        const update = JSON.parse(ev.data) as {
-          orderId: string;
-          status: string;
-          message?: string;
-          timestamp?: string;
-        };
-        const ts = update.timestamp ?? new Date().toISOString();
-        const msgText =
-          update.message ?? `Order is now ${update.status.replace(/_/g, ' ').toLowerCase()}`;
-        setOrders((prev) =>
-          prev.map((o) =>
-            o.id === update.orderId
-              ? {
-                  ...o,
-                  status: update.status,
-                  events: [
-                    ...(o.events ?? []),
-                    { status: update.status, message: msgText, created_at: ts },
-                  ],
-                }
-              : o,
-          ),
-        );
-        pushNotification(`Order ${update.status}`, msgText, 'order');
+        const d = await twiggyApi.getOrders(token);
+        if (cancelled) return;
+        for (const o of d.orders) {
+          const prevStatus = prevStatuses.get(o.id);
+          if (hasSeededStatuses && prevStatus && prevStatus !== o.status) {
+            const latestEvent = o.events?.[o.events.length - 1];
+            const msgText =
+              latestEvent?.message ?? `Order is now ${o.status.replace(/_/g, ' ').toLowerCase()}`;
+            pushNotification(`Order ${o.status}`, msgText, 'order');
+          }
+          prevStatuses.set(o.id, o.status);
+          if (!['DELIVERED', 'CANCELLED'].includes(o.status)) {
+            hasActiveOrder = true;
+          }
+        }
+        hasSeededStatuses = true;
+        setOrders(d.orders);
       } catch {
-        // ignore heartbeat
+        if (typeof navigator !== 'undefined' && !navigator.onLine) {
+          setBannerError('You appear to be offline. Live order updates paused.');
+        }
+      }
+      if (!cancelled) {
+        timer = setTimeout(pollOrders, hasActiveOrder ? 3000 : 15000);
       }
     };
-    es.onerror = () => {
-      if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        setBannerError('You appear to be offline. Live order updates paused.');
-      }
+
+    timer = setTimeout(pollOrders, 3000);
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
     };
-    return () => es.close();
   }, [token]);
 
   async function persistThread(threadId: string | null, nextMessages: ChatMessage[]) {
@@ -266,9 +274,27 @@ export default function GeniePage() {
       const msg = err instanceof Error ? err.message : 'Checkout failed';
       showError(msg);
       pushNotification('Checkout Blocked', msg, 'alert');
+      throw err;
     }
     finally {
       placingOrderRef.current = false;
+    }
+  }
+
+  async function reviewCartInChat() {
+    if (isStreaming) return;
+    try {
+      const preview = await twiggyApi.previewOrder(token);
+      const message: ChatMessage = {
+        role: 'assistant',
+        content: 'Review your cart before placing the order.',
+        toolCalls: [{ name: 'preview_order', args: {}, result: preview, isError: false, durationMs: 0 }],
+      };
+      const next = [...messages, message];
+      setMessages(next);
+      await persistThread(activeThreadIdRef.current, next);
+    } catch (err) {
+      showError(err instanceof Error ? err.message : 'Could not review order');
     }
   }
 
@@ -289,14 +315,19 @@ export default function GeniePage() {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          messages: nextMessages.map((m) => {
+          messages: nextMessages.map((m, index) => {
             const visible = m.role === 'assistant' ? extractDishesFromTraces(m.toolCalls ?? []) : [];
             const context = visible.length
               ? `\nVisible dish cards in order:\n${visible.map((d, i) => `${i + 1}. ${d.name} (dish ${d.id}), ${d.restaurantName}, ₹${d.price}${d.etaMinutes ? `, ${d.etaMinutes} min` : ''}`).join('\n')}`
               : '';
             const preview = m.toolCalls?.find((t) => t.name === 'preview_order' && !t.isError);
             const previewContext = preview ? `\nDisplayed order preview: ${JSON.stringify(preview.result)}` : '';
-            return { role: m.role, content: m.content + context + previewContext };
+            const recentTools = index >= nextMessages.length - 6 ? (m.toolCalls ?? []).filter((t) =>
+              ['order_insights', 'list_orders', 'track_order', 'view_cart', 'add_to_cart', 'update_cart_item',
+                'place_order', 'admin_orders', 'admin_update_status', 'request_order_help'].includes(t.name),
+            ).map((t) => ({ name: t.name, result: t.result, isError: t.isError })) : [];
+            const toolContext = recentTools.length ? `\nRecent tool results: ${JSON.stringify(recentTools).slice(0, 16000)}` : '';
+            return { role: m.role, content: m.content + context + previewContext + toolContext };
           }),
         }),
       });
@@ -400,6 +431,7 @@ export default function GeniePage() {
       const msg = err instanceof Error ? err.message : 'Could not cancel order';
       showError(msg);
       pushNotification('Cancel Failed', msg, 'alert');
+      throw err;
     }
   }
 
@@ -436,9 +468,9 @@ export default function GeniePage() {
         }
       };
 
-      if (cart?.restaurant && cart.items.length > 0 && cart.restaurant.id !== restaurantId) {
+      if (cart?.restaurant && cart.items.length > 0) {
         setPendingCartAction({
-          message: `Your cart has items from ${cart.restaurant.name}. Replace cart with your previous order from ${restaurantName}?`,
+          message: `Replace ${cart.items.map((i) => i.quantity + ' x ' + i.name).join(', ')} from ${cart.restaurant.name} with your previous order from ${restaurantName}?`,
           onConfirm: executeReorder,
         });
         return;
@@ -543,7 +575,7 @@ export default function GeniePage() {
       )}
 
       {/* Mobile Navigation Bar (customer-only tabs) */}
-      <div className="lg:hidden shrink-0 grid grid-cols-4 border-b border-zinc-200 bg-white text-xs">
+      <div className={`lg:hidden shrink-0 grid border-b border-zinc-200 bg-white text-xs ${profile?.role === 'ADMIN' ? 'grid-cols-5' : 'grid-cols-4'}`}>
         <button
           type="button"
           onClick={() => {
@@ -577,6 +609,12 @@ export default function GeniePage() {
         >
           Cart ({cart?.items.length ?? 0})
         </button>
+        {profile?.role === 'ADMIN' && (
+          <button type="button" onClick={() => { setActiveView('dispatch'); setMobileTab('main'); }}
+            className={`py-2.5 font-semibold ${mobileTab === 'main' && activeView === 'dispatch' ? 'text-orange-700 border-b-2 border-orange-700' : 'text-zinc-500'}`}>
+            Dispatch
+          </button>
+        )}
       </div>
 
       {/* Main Workspace */}
@@ -621,6 +659,7 @@ export default function GeniePage() {
               <AdminDispatchPanel token={token} />
             ) : (
               <ChatPanel
+                token={token}
                 messages={messages}
                 address={profile?.address}
                 isStreaming={isStreaming}
@@ -634,10 +673,10 @@ export default function GeniePage() {
                 }}
                 onDeleteThread={deleteThread}
                 onSend={sendMessage}
-                onAddDish={async (dishId, restaurantId, restaurantName) => {
+                onAddDish={async (dishId, restaurantId, restaurantName, quantity) => {
                   const doAdd = async () => {
                     try {
-                      const updated = await twiggyApi.addCartItem(token, dishId, 1);
+                      const updated = await twiggyApi.addCartItem(token, dishId, quantity);
                       setCart(updated);
                       pushNotification('Cart Updated', 'Added dish to your cart.', 'info');
                     } catch (err) {
@@ -653,7 +692,7 @@ export default function GeniePage() {
                     cart.restaurant.id !== restaurantId
                   ) {
                     setPendingCartAction({
-                      message: `Your cart has items from ${cart.restaurant.name}. Replace cart with ${restaurantName}?`,
+                      message: `Remove ${cart.items.map((i) => i.quantity + ' x ' + i.name).join(', ')} from ${cart.restaurant.name} and add ${restaurantName}?`,
                       onConfirm: doAdd,
                     });
                     return;
@@ -670,6 +709,10 @@ export default function GeniePage() {
                 }}
                 onConfirmPreviewOrder={confirmChatPreview}
                 onAskAdmin={handleAskAdmin}
+                onCancelOrder={handleCancelOrder}
+                onReviewCart={reviewCartInChat}
+                onExplore={() => { setActiveView('explore'); setMobileTab('main'); }}
+                onReorder={handleReorder}
                 onResetChat={createNewThread}
               />
             )}
@@ -731,7 +774,7 @@ export default function GeniePage() {
             onPreviewViaGenie={() => {
               setActiveView('chat');
               setMobileTab('main');
-              sendMessage('Preview my current cart so I can confirm and place the order.');
+              void reviewCartInChat();
             }}
             onDirectCheckout={async (confirmationId, highValueConfirmed) => {
               try {

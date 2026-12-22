@@ -113,3 +113,15 @@ export interface AdminOrder extends OrderState {
   restaurant: { id: string; name: string; city?: string };
   customer?: { name: string; city: string; diet: string };
 }
+
+export interface SupportTicket {
+  id: string;
+  orderId: string;
+  message: string;
+  status: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED';
+  assignedTo: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+  restaurant: string;
+  customer: string;
+}

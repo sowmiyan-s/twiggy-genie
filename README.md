@@ -25,8 +25,9 @@ cp .env.example .env
 cp .env.example apps/server/.env
 # Add GEMINI_API_KEY, GROQ_API_KEY, or OPENROUTER_API_KEY in .env
 
-# 3. Push schema & seed 120 restaurants and 3,000 dishes
-npx --workspace=apps/server prisma db push
+# 3. Apply the additive schema and import historical support requests
+npm run db:setup
+# Seed the catalogue for a new database
 npm run seed
 
 # 4. Run tests
@@ -34,9 +35,10 @@ npm test --workspace=packages/shared
 npm test --workspace=apps/server
 
 # 5. Start backend (port 4000) and frontend (port 3000)
-npm run dev:server
-npm run dev:web
+npm run dev
 ```
+
+For an existing database, stop the app and run `npm run db:setup` before starting the updated app. Skip seeding to preserve existing catalogue data. If the default ports are occupied, set `PORT` and `WEB_PORT` before running `npm run dev`. Development and production builds use separate output directories. After `npm run build`, run `npm run smoke:web` to check the production page and its JavaScript assets.
 
 ---
 

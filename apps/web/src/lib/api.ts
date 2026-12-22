@@ -7,10 +7,13 @@ import type {
   DishItem,
   OrderState,
   RestaurantItem,
+  SupportTicket,
   UserProfile,
 } from '@/types/twiggy';
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+export const API_URL =
+  process.env.NEXT_PUBLIC_API_URL ??
+  (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:4000');
 
 export async function apiFetch<T>(
   path: string,
@@ -33,6 +36,16 @@ export async function apiFetch<T>(
 }
 
 export const twiggyApi = {
+  getFavorites: (token: string) => apiFetch<{ favorites: Record<string, string> }>('/api/favorites', token),
+  setFavorite: (token: string, dishId: string, saved: boolean) =>
+    apiFetch<{ ok: boolean }>(`/api/favorites/${encodeURIComponent(dishId)}`, token, {
+      method: 'PUT', body: JSON.stringify({ saved }),
+    }),
+  getSupportTickets: (token: string) => apiFetch<{ tickets: SupportTicket[] }>('/api/admin/support', token),
+  updateSupportTicket: (token: string, id: string, action: 'claim' | 'resolve' | 'reopen') =>
+    apiFetch<{ ok: boolean }>(`/api/admin/support/${encodeURIComponent(id)}`, token, {
+      method: 'POST', body: JSON.stringify({ action }),
+    }),
   getProfile: (token: string) => apiFetch<UserProfile>('/api/profile', token),
   updateProfile: (
     token: string,

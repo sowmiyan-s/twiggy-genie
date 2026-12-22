@@ -2,11 +2,16 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, RefreshCw, ShieldAlert, Truck, XCircle } from 'lucide-react';
-import { API_URL, twiggyApi } from '@/lib/api';
+import { twiggyApi } from '@/lib/api';
 import type { AdminOrder } from '@/types/twiggy';
 import { AdminGenieChat } from './AdminGenieChat';
+import { AdminSupportQueue } from './AdminSupportQueue';
 
 const STATUS_FILTERS = ['ALL', 'PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'];
+const NEXT_STAGE: Record<string, string> = {
+  PLACED: 'Accept order', ACCEPTED: 'Mark as preparing',
+  PREPARING: 'Mark out for delivery', OUT_FOR_DELIVERY: 'Mark delivered',
+};
 
 export function AdminDispatchPanel({ token }: { token: string }) {
   const [orders, setOrders] = useState<AdminOrder[]>([]);
@@ -17,28 +22,47 @@ export function AdminDispatchPanel({ token }: { token: string }) {
   const [search, setSearch] = useState('');
   const [updating, setUpdating] = useState<string | null>(null);
   const [cancelId, setCancelId] = useState<string | null>(null);
+  const [supportRefresh, setSupportRefresh] = useState(0);
   const requestVersion = useRef(0);
 
-  const loadOrders = useCallback(() => {
+  const loadOrders = useCallback((silent = false) => {
     const version = ++requestVersion.current;
-    setLoading(true);
-    setError('');
+    if (!silent) {
+      setLoading(true);
+      setError('');
+    }
     twiggyApi
       .getAdminOrders(token)
-      .then((d) => { if (version === requestVersion.current) setOrders(d.orders); })
-      .catch((e) => { if (version === requestVersion.current) setError(e instanceof Error ? e.message : 'Failed to load dispatch queue'); })
-      .finally(() => { if (version === requestVersion.current) setLoading(false); });
+      .then((d) => {
+        if (version === requestVersion.current) {
+          setOrders(d.orders);
+          setConnection('live');
+        }
+      })
+      .catch((e) => {
+        if (version === requestVersion.current) {
+          setConnection('reconnecting');
+          if (!silent) {
+            setError(e instanceof Error ? e.message : 'Failed to load dispatch queue');
+          }
+        }
+      })
+      .finally(() => {
+        if (!silent && version === requestVersion.current) setLoading(false);
+      });
   }, [token]);
 
   useEffect(() => {
     loadOrders();
-    const es = new EventSource(
-      `${API_URL}/api/admin/orders/stream?token=${encodeURIComponent(token)}`,
-    );
-    es.onopen = () => setConnection('live');
-    es.onerror = () => setConnection('reconnecting');
-    es.onmessage = loadOrders;
-    return () => { es.close(); requestVersion.current++; };
+    const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      loadOrders(true);
+      setSupportRefresh((n) => n + 1);
+    }, 3000);
+    return () => {
+      clearInterval(interval);
+      requestVersion.current++;
+    };
   }, [token, loadOrders]);
 
   async function handleAdvance(orderId: string, status?: string) {
@@ -59,8 +83,17 @@ export function AdminDispatchPanel({ token }: { token: string }) {
     }
   }
 
+  const terminal = (o: AdminOrder) => ['DELIVERED', 'CANCELLED'].includes(o.status);
   const visible = orders.filter((o) => (filter === 'ALL' || o.status === filter) &&
-    [o.id, o.restaurant.name, o.customer?.name ?? '', o.customer?.city ?? ''].join(' ').toLowerCase().includes(search.toLowerCase().trim()));
+    [o.id, o.restaurant.name, o.customer?.name ?? '', o.customer?.city ?? ''].join(' ').toLowerCase().includes(search.toLowerCase().trim()))
+    .sort((a, b) => Number(terminal(a)) - Number(terminal(b)) ||
+      (terminal(a) ? -1 : 1) * (Date.parse(a.created_at ?? '') - Date.parse(b.created_at ?? '')));
+  const delivered = orders.filter((o) => o.status === 'DELIVERED');
+  const deliveryMinutes = delivered.flatMap((o) => {
+    const end = o.events?.find((e) => e.status === 'DELIVERED');
+    const minutes = end && o.created_at ? (Date.parse(end.created_at) - Date.parse(o.created_at)) / 60000 : NaN;
+    return Number.isFinite(minutes) && minutes >= 0 ? [minutes] : [];
+  });
 
   return (
     <div className="flex flex-col h-full bg-dot-grid p-4 sm:p-6 space-y-4 overflow-y-auto">
@@ -79,12 +112,25 @@ export function AdminDispatchPanel({ token }: { token: string }) {
 
         <button
           type="button"
-          onClick={loadOrders}
+          onClick={() => { loadOrders(); setSupportRefresh((n) => n + 1); }}
           className="px-3 py-1.5 rounded-xl bg-white border border-zinc-200 hover:bg-zinc-50 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
         </button>
       </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
+        {[
+          ['Active', orders.filter((o) => !terminal(o)).length],
+          ['Delivered', delivered.length],
+          ['Cancelled', orders.filter((o) => o.status === 'CANCELLED').length],
+          ['Avg delivery', deliveryMinutes.length ? `${Math.round(deliveryMinutes.reduce((a, b) => a + b, 0) / deliveryMinutes.length)} min` : '—'],
+        ].map(([label, value]) => <div key={label} className="rounded-xl border border-zinc-200 bg-white p-3">
+          <p className="text-xs text-zinc-600">{label}</p><p className="font-bold text-lg">{value}</p>
+        </div>)}
+        <p className="col-span-full text-xs text-zinc-600">Summary of loaded orders.</p>
+      </div>
+      <AdminSupportQueue token={token} refreshKey={supportRefresh} />
 
       <label className="text-sm text-zinc-700">
         Search dispatch
@@ -165,21 +211,21 @@ export function AdminDispatchPanel({ token }: { token: string }) {
                   </span>
                   {!doneOrCancelled && (
                     <div className="flex gap-1.5">
-                      <button
+                      {o.status !== 'OUT_FOR_DELIVERY' && <button
                         type="button"
                         disabled={updating !== null}
                         onClick={() => cancelId === o.id ? handleAdvance(o.id, 'CANCELLED') : setCancelId(o.id)}
                         className="px-2.5 py-1 rounded-lg border border-red-200 text-red-700 hover:bg-red-50 font-medium inline-flex items-center gap-1 cursor-pointer"
                       >
                         <XCircle className="w-3 h-3" /> {cancelId === o.id ? 'Confirm cancel' : 'Cancel'}
-                      </button>
+                      </button>}
                       <button
                         type="button"
                         disabled={updating !== null}
                         onClick={() => handleAdvance(o.id)}
                         className="px-3 py-1 rounded-lg bg-[#EA580C] hover:bg-[#DC4C07] text-white font-semibold inline-flex items-center gap-1 cursor-pointer"
                       >
-                        Advance Stage <ArrowRight className="w-3 h-3" />
+                        {NEXT_STAGE[o.status] ?? 'Advance stage'} <ArrowRight className="w-3 h-3" />
                       </button>
                     </div>
                   )}

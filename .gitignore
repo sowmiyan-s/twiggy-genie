@@ -5,5 +5,10 @@ node_modules/
 *.db-journal
 dist/
 .next/
+.next-dev/
 .superpowers/
 data/twiggy_genie_v1.zip
+.next-dev-*/
+apps/server/generated/
+
+.vercel

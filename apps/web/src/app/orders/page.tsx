@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertCircle } from 'lucide-react';
-import { API_URL, twiggyApi } from '@/lib/api';
+import { twiggyApi } from '@/lib/api';
 import type {
   AppNotification,
   CartItem,
@@ -69,38 +69,49 @@ export default function OrdersPage() {
       .then((d) => setOrders(d.orders))
       .catch((err) => setBannerError(err instanceof Error ? err.message : 'Unable to load orders'));
 
-    const es = new EventSource(`${API_URL}/api/orders/stream?token=${encodeURIComponent(token)}`);
-    es.onmessage = (ev) => {
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const prevStatuses = new Map<string, string>();
+    let hasSeededStatuses = false;
+
+    const pollOrders = async () => {
+      if (cancelled) return;
+      if (typeof document !== 'undefined' && document.hidden) {
+        timer = setTimeout(pollOrders, 5000);
+        return;
+      }
+      let hasActiveOrder = false;
       try {
-        const update = JSON.parse(ev.data) as {
-          orderId: string;
-          status: string;
-          message?: string;
-          timestamp?: string;
-        };
-        const ts = update.timestamp ?? new Date().toISOString();
-        const msgText =
-          update.message ?? `Order is now ${update.status.replace(/_/g, ' ').toLowerCase()}`;
-        setOrders((prev) =>
-          prev.map((o) =>
-            o.id === update.orderId
-              ? {
-                  ...o,
-                  status: update.status,
-                  events: [
-                    ...(o.events ?? []),
-                    { status: update.status, message: msgText, created_at: ts },
-                  ],
-                }
-              : o,
-          ),
-        );
-        pushNotification(`Order ${update.status}`, msgText, 'order');
+        const d = await twiggyApi.getOrders(token);
+        if (cancelled) return;
+        for (const o of d.orders) {
+          const prevStatus = prevStatuses.get(o.id);
+          if (hasSeededStatuses && prevStatus && prevStatus !== o.status) {
+            const latestEvent = o.events?.[o.events.length - 1];
+            const msgText =
+              latestEvent?.message ?? `Order is now ${o.status.replace(/_/g, ' ').toLowerCase()}`;
+            pushNotification(`Order ${o.status}`, msgText, 'order');
+          }
+          prevStatuses.set(o.id, o.status);
+          if (!['DELIVERED', 'CANCELLED'].includes(o.status)) {
+            hasActiveOrder = true;
+          }
+        }
+        hasSeededStatuses = true;
+        setOrders(d.orders);
       } catch {
-        // ignore heartbeat
+        // keep polling quietly
+      }
+      if (!cancelled) {
+        timer = setTimeout(pollOrders, hasActiveOrder ? 3000 : 15000);
       }
     };
-    return () => es.close();
+
+    timer = setTimeout(pollOrders, 3000);
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
   }, [token]);
 
   async function handleCancelOrder(id: string) {

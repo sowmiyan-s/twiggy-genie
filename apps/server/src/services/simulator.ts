@@ -7,7 +7,78 @@ const LIFECYCLE = ['ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED'] as 
 
 const activeTimers = new Map<string, NodeJS.Timeout[]>();
 
+const ALL_STAGES = ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED'] as const;
+const DEFAULT_STEP_DELAY_MS = 4000;
+
+async function advanceOrderIfDue(
+  order: { id: string; userId: string; status: string; manualOverride: boolean; createdAt: Date },
+  stepDelayMs = DEFAULT_STEP_DELAY_MS,
+) {
+  if (order.manualOverride || order.status === 'CANCELLED' || order.status === 'DELIVERED') {
+    return;
+  }
+  const currentIdx = ALL_STAGES.indexOf(order.status as (typeof ALL_STAGES)[number]);
+  if (currentIdx < 0 || currentIdx >= ALL_STAGES.length - 1) return;
+
+  const elapsedMs = Date.now() - order.createdAt.getTime();
+  const targetIdx = Math.min(ALL_STAGES.length - 1, Math.floor(elapsedMs / stepDelayMs));
+  if (targetIdx <= currentIdx) return;
+
+  const stagesToApply = ALL_STAGES.slice(currentIdx + 1, targetIdx + 1);
+  const finalStatus = stagesToApply[stagesToApply.length - 1];
+
+  await prisma.$transaction([
+    prisma.order.update({
+      where: { id: order.id },
+      data: { status: finalStatus },
+    }),
+    ...stagesToApply.map((status) => {
+      const stageIndex = ALL_STAGES.indexOf(status);
+      const eventTime = new Date(order.createdAt.getTime() + stageIndex * stepDelayMs);
+      return prisma.orderEvent.create({
+        data: {
+          orderId: order.id,
+          status,
+          message: `Order is now ${status.replace(/_/g, ' ').toLowerCase()}`,
+          createdAt: eventTime,
+        },
+      });
+    }),
+  ]);
+
+  const payload = {
+    orderId: order.id,
+    status: finalStatus,
+    message: `Order is now ${finalStatus.replace(/_/g, ' ').toLowerCase()}`,
+    timestamp: new Date().toISOString(),
+  };
+  orderEvents.emit(`user:${order.userId}`, payload);
+  orderEvents.emit('admin:orders', payload);
+}
+
+export async function syncOrderProgress(orderId: string, stepDelayMs = DEFAULT_STEP_DELAY_MS) {
+  const order = await prisma.order.findUnique({
+    where: { id: orderId },
+    select: { id: true, userId: true, status: true, manualOverride: true, createdAt: true },
+  });
+  if (!order) return;
+  await advanceOrderIfDue(order, stepDelayMs);
+}
+
+export async function syncInFlightOrders(userId?: string, stepDelayMs = DEFAULT_STEP_DELAY_MS) {
+  const inFlight = await prisma.order.findMany({
+    where: {
+      ...(userId ? { userId } : {}),
+      manualOverride: false,
+      status: { in: ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY'] },
+    },
+    select: { id: true, userId: true, status: true, manualOverride: true, createdAt: true },
+  });
+  await Promise.all(inFlight.map((order) => advanceOrderIfDue(order, stepDelayMs)));
+}
+
 export function scheduleOrderSimulation(orderId: string, stepDelayMs = 4000, currentStatus = 'PLACED') {
+  if (process.env.VERCEL) return;
   clearOrderSimulation(orderId);
   const timers: NodeJS.Timeout[] = [];
 
@@ -16,7 +87,7 @@ export function scheduleOrderSimulation(orderId: string, stepDelayMs = 4000, cur
     const timer = setTimeout(async () => {
       try {
         const current = await prisma.order.findUnique({ where: { id: orderId } });
-        if (!current || current.status === 'CANCELLED' || current.status === 'DELIVERED') {
+        if (!current || current.manualOverride || current.status === 'CANCELLED' || current.status === 'DELIVERED') {
           clearOrderSimulation(orderId);
           return;
         }
@@ -67,7 +138,6 @@ export async function resumeInFlightOrders(stepDelayMs = 4000) {
   }
 }
 
-const ALL_STAGES = ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED'] as const;
 export class OrderTransitionError extends Error {}
 
 export async function adminUpdateOrderStatus(orderId: string, requestedStatus?: string) {
@@ -98,7 +168,7 @@ export async function adminUpdateOrderStatus(orderId: string, requestedStatus?: 
 
   const message = `Order is now ${nextStatus.replace(/_/g, ' ').toLowerCase()}`;
   await prisma.$transaction([
-    prisma.order.update({ where: { id: orderId }, data: { status: nextStatus } }),
+    prisma.order.update({ where: { id: orderId }, data: { status: nextStatus, manualOverride: true } }),
     prisma.orderEvent.create({ data: { orderId, status: nextStatus, message } }),
   ]);
 

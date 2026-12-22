@@ -8,18 +8,24 @@ import { MarkdownText } from './MarkdownText';
 import { InChatDishCards } from './InChatDishCards';
 import { extractDishesFromTraces } from '@/lib/dishRecommendations';
 import { InChatOrderCard } from './InChatOrderCard';
+import { twiggyApi } from '@/lib/api';
 
 interface ChatPanelProps {
+  token: string;
   messages: ChatMessage[];
   isStreaming: boolean;
   cart: CartState | null;
   orders: OrderState[];
   address?: string;
   onSend: (text: string) => void;
-  onAddDish: (dishId: string, restaurantId: string, restaurantName: string) => Promise<void>;
+  onAddDish: (dishId: string, restaurantId: string, restaurantName: string, quantity: number) => Promise<void>;
   onUpdateQty: (dishId: string, qty: number) => Promise<void>;
   onConfirmPreviewOrder: (confirmationId: string, highValueConfirmed: boolean) => Promise<void>;
   onAskAdmin: (orderId: string, message: string) => Promise<void>;
+  onCancelOrder: (orderId: string) => Promise<void>;
+  onReviewCart: () => Promise<void>;
+  onExplore: () => void;
+  onReorder: (restaurantId: string, restaurantName: string, items: CartState['items']) => Promise<void>;
   onResetChat: () => void;
   threads?: ChatThread[];
   activeThreadId?: string | null;
@@ -28,6 +34,7 @@ interface ChatPanelProps {
 }
 
 export function ChatPanel({
+  token,
   messages,
   isStreaming,
   cart,
@@ -36,7 +43,12 @@ export function ChatPanel({
   onSend,
   onAddDish,
   onUpdateQty,
+  onConfirmPreviewOrder,
   onAskAdmin,
+  onCancelOrder,
+  onReviewCart,
+  onExplore,
+  onReorder,
   onResetChat,
   threads = [],
   activeThreadId,
@@ -47,7 +59,43 @@ export function ChatPanel({
   const [listening, setListening] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState('');
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+  const [favorites, setFavorites] = useState<Record<string, string>>({});
+  const [favoriteError, setFavoriteError] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
+  const recognitionRef = useRef<{ stop: () => void } | null>(null);
+  const deliveredOrders = orders.filter((order) => order.status === 'DELIVERED' && order.items?.length);
+  const frequent = new Map<string, { name: string; count: number; restaurantId: string; restaurantName: string }>();
+  for (const order of deliveredOrders) {
+    for (const item of order.items ?? []) {
+      const existing = frequent.get(item.dish_id);
+      frequent.set(item.dish_id, {
+        name: item.name, count: (existing?.count ?? 0) + item.quantity,
+        restaurantId: order.restaurant.id, restaurantName: order.restaurant.name,
+      });
+    }
+  }
+
+  useEffect(() => () => recognitionRef.current?.stop(), []);
+  useEffect(() => {
+    let active = true;
+    setFavorites({});
+    void twiggyApi.getFavorites(token).then((data) => { if (active) setFavorites(data.favorites); })
+      .catch(() => { if (active) setFavoriteError('Could not load saved favorites.'); });
+    return () => { active = false; };
+  }, [token]);
+
+  async function toggleFavorite(id: string, restaurantId: string) {
+    const saved = !favorites[id];
+    setFavoriteError('');
+    try {
+      await twiggyApi.setFavorite(token, id, saved);
+      setFavorites((prev) => {
+        const next = { ...prev };
+        if (saved) next[id] = restaurantId; else delete next[id];
+        return next;
+      });
+    } catch (err) { setFavoriteError(err instanceof Error ? err.message : 'Could not save favorite'); }
+  }
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -67,6 +115,12 @@ export function ChatPanel({
   }
 
   function startVoiceInput() {
+    if (recognitionRef.current) {
+      recognitionRef.current.stop();
+      recognitionRef.current = null;
+      setListening(false);
+      return;
+    }
     const SpeechRec =
       (window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown })
         .SpeechRecognition ||
@@ -81,14 +135,30 @@ export function ChatPanel({
     const rec = new (SpeechRec as any)();
     rec.lang = 'en-IN';
     rec.interimResults = false;
+    recognitionRef.current = rec;
     setListening(true);
+    setVoiceNotice('Listening. Tap the microphone again to stop.');
     rec.onresult = (ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => {
       const transcript = ev.results[0]?.[0]?.transcript;
       if (transcript) setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
     };
-    rec.onend = () => setListening(false);
-    rec.onerror = () => setListening(false);
-    rec.start();
+    rec.onend = () => {
+      recognitionRef.current = null;
+      setListening(false);
+      setVoiceNotice((notice) => notice.startsWith('Listening.') ? '' : notice);
+    };
+    rec.onerror = (event: { error: string }) => {
+      recognitionRef.current = null;
+      setListening(false);
+      setVoiceNotice(event.error === 'not-allowed'
+        ? 'Microphone access was denied. Check your browser permissions or type your message.'
+        : 'Voice input could not hear you. Try again or type your message.');
+    };
+    try { rec.start(); } catch {
+      recognitionRef.current = null;
+      setListening(false);
+      setVoiceNotice('Could not start the microphone. Please type your message or try again.');
+    }
   }
 
   return (
@@ -97,6 +167,7 @@ export function ChatPanel({
         <div className="shrink-0 px-4 sm:px-6 py-2 border-b border-zinc-200/70 bg-white/80 backdrop-blur-xs flex items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2 min-w-0">
             <span className="hidden md:inline text-zinc-500 font-medium">Genie Order Assistant</span>
+            <button type="button" onClick={onExplore} className="rounded-lg px-2 py-2 text-orange-800 font-semibold hover:bg-orange-50">Browse menus</button>
             {threads.length > 0 && onSelectThread && (
               <div className="flex xl:hidden items-center gap-1.5 min-w-0">
                 <label htmlFor="mobile-thread-select" className="sr-only">
@@ -141,6 +212,7 @@ export function ChatPanel({
       )}
 
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
+        {favoriteError && <p role="alert" className="text-sm text-red-700">{favoriteError}</p>}
         {messages.length === 0 && (
           <div className="max-w-xl mx-auto mt-8 sm:mt-14 text-center space-y-4">
             <div className="inline-flex h-12 w-12 rounded-2xl bg-orange-50 border border-orange-200 items-center justify-center text-[#EA580C] shadow-xs">
@@ -153,6 +225,31 @@ export function ChatPanel({
               Tell Genie what you&apos;re craving, your budget, or spice level — we&apos;ll find
               the best dishes near you and confirm before placing your order.
             </p>
+            <button type="button" onClick={onExplore} className="rounded-xl bg-orange-700 px-4 py-3 text-sm font-semibold text-white">Browse menus</button>
+            <div className="flex flex-wrap justify-center gap-2">
+              {['Find a quick vegetarian lunch', 'Show my spending last week'].map((prompt) => (
+                <button key={prompt} type="button" onClick={() => onSend(prompt)} className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-700">{prompt}</button>
+              ))}
+            </div>
+            {deliveredOrders[0] && (
+              <div className="rounded-2xl border border-zinc-200 bg-white p-4 text-left space-y-3">
+                <h3 className="font-semibold text-sm">Order again</h3>
+                <p className="text-sm text-zinc-600">{deliveredOrders[0].restaurant.name} · {deliveredOrders[0].items?.map((i) => i.name).join(', ')}</p>
+                <button type="button" onClick={() => void onReorder(deliveredOrders[0].restaurant.id, deliveredOrders[0].restaurant.name, deliveredOrders[0].items ?? [])}
+                  className="rounded-xl bg-zinc-900 px-3 py-2 text-sm font-semibold text-white">Add previous order to cart</button>
+              </div>
+            )}
+            {frequent.size > 0 && (
+              <div className="rounded-2xl border border-zinc-200 bg-white p-4 text-left space-y-2">
+                <h3 className="font-semibold text-sm">Frequently ordered</h3>
+                {[...frequent.entries()].sort((a, b) => b[1].count - a[1].count).slice(0, 3).map(([id, dish]) => (
+                  <div key={id} className="flex items-center justify-between gap-2 text-sm">
+                    <span>{dish.name} <span className="text-xs text-zinc-600">· {dish.restaurantName}</span></span>
+                    <button type="button" onClick={() => void onAddDish(id, dish.restaurantId, dish.restaurantName, 1)} className="rounded-lg bg-orange-50 px-3 py-2 font-semibold text-orange-800">Add</button>
+                  </div>
+                ))}
+              </div>
+            )}
 
           </div>
         )}
@@ -167,7 +264,7 @@ export function ChatPanel({
             (t) => t.name === 'preview_order' && !t.isError,
           );
           const previewResult = previewTrace?.result as
-            | (Partial<CartState> & { confirmation_id?: string })
+            | (Partial<CartState> & { confirmation_id?: string; expires_at?: string })
             | undefined;
           const previewConfirmationId = previewResult?.confirmation_id;
           const isHighValue = Boolean(previewResult?.requires_high_value_confirmation);
@@ -240,7 +337,7 @@ export function ChatPanel({
                       <p>Estimated delivery · {previewResult.eta_minutes} minutes</p>
                     </div>
                   ) : hasRecommendations ? (
-                    <>Here are your matching options. Tell me which number you want.</>
+                    m.content ? <MarkdownText content={m.content} /> : <>Choose a quantity and add a dish, or tell me which one you want.</>
                   ) : m.content ? (
                     <MarkdownText content={m.content} />
                   ) : isStreaming && idx === messages.length - 1 ? (
@@ -252,15 +349,20 @@ export function ChatPanel({
 
                 {/* Clickable Dish Cards extracted from tool results */}
                 {!isUser && m.toolCalls && m.toolCalls.length > 0 && (
+                  <>
+                  {hasRecommendations && idx < messages.length - 1 && (
+                    <p className="mt-3 text-xs font-medium text-zinc-600">Earlier suggestions</p>
+                  )}
                   <InChatDishCards
                     traces={m.toolCalls}
                     cart={cart}
                     onAddDish={onAddDish}
                     onUpdateQty={onUpdateQty}
-                    onPreviewCart={() =>
-                      onSend('Preview my current cart so I can confirm and place the order.')
-                    }
+                    favorites={favorites}
+                    onToggleFavorite={toggleFavorite}
+                    onPreviewCart={() => void onReviewCart()}
                   />
+                  </>
                 )}
 
                 {/* Real-time E-Commerce Order Tracking Card */}
@@ -271,6 +373,7 @@ export function ChatPanel({
                       onSend(`What is the live status and ETA of order ${id} from ${restaurantName}?`)
                     }
                     onAskAdmin={onAskAdmin}
+                    onCancelOrder={onCancelOrder}
                   />
                 )}
 
@@ -291,10 +394,10 @@ export function ChatPanel({
                   </div>
                 )}
 
-                {hasPreview && (
-                  <p className="text-sm text-zinc-600 mt-2">
-                    {isHighValue ? 'To place this high-value order, confirm the total in chat.' : 'Confirm in chat when you are ready to place the order.'}
-                  </p>
+                {hasPreview && previewConfirmationId && (
+                  <PreviewActions key={previewConfirmationId} confirmationId={previewConfirmationId}
+                    highValue={isHighValue} expiresAt={previewResult?.expires_at}
+                    onConfirm={onConfirmPreviewOrder} onRefresh={onReviewCart} />
                 )}
               </div>
             </div>
@@ -317,7 +420,7 @@ export function ChatPanel({
           <button
             type="button"
             onClick={startVoiceInput}
-            aria-label="Voice input"
+            aria-label={listening ? 'Stop voice input' : 'Start voice input'}
             className={`h-9 w-9 rounded-full flex items-center justify-center transition cursor-pointer shrink-0 ${
               listening
                 ? 'bg-red-50 text-red-700 animate-pulse'
@@ -347,5 +450,54 @@ export function ChatPanel({
         </form>
       </div>
     </section>
+  );
+}
+
+function PreviewActions({ confirmationId, highValue, expiresAt, onConfirm, onRefresh }: {
+  confirmationId: string;
+  highValue: boolean;
+  expiresAt?: string;
+  onConfirm: (id: string, highValueConfirmed: boolean) => Promise<void>;
+  onRefresh: () => Promise<void>;
+}) {
+  const [ack, setAck] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [closed, setClosed] = useState(false);
+  const [error, setError] = useState('');
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const seconds = expiresAt ? Math.max(0, Math.ceil((Date.parse(expiresAt) - now) / 1000)) : null;
+  const expired = seconds === 0;
+  async function place() {
+    if (busy || expired || (highValue && !ack)) return;
+    setBusy(true);
+    setError('');
+    try {
+      await onConfirm(confirmationId, ack);
+      setClosed(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not place order.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (closed) return <p className="mt-2 text-sm text-zinc-600">Review closed.</p>;
+  return (
+    <div className="mt-2 w-full space-y-2">
+      {seconds !== null && <p role="status" className="text-xs text-zinc-600">
+        {expired ? 'This review has expired.' : `Review valid for ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`}
+      </p>}
+      {highValue && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} /> I confirm the high-value total.</label>}
+      <div className="flex gap-2">
+        <button type="button" disabled={busy} onClick={() => setClosed(true)} className="rounded-xl bg-zinc-100 px-4 py-2 text-sm font-medium">Close review</button>
+        {(expired || error) && <button type="button" disabled={busy} onClick={() => void onRefresh()} className="rounded-xl bg-zinc-100 px-4 py-2 text-sm font-medium">Refresh review</button>}
+        <button type="button" disabled={busy || expired || (highValue && !ack)} onClick={() => void place()} className="rounded-xl bg-orange-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy ? 'Placing...' : 'Place order'}</button>
+      </div>
+      <p className="text-xs text-zinc-600">You can also confirm your order in chat.</p>
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+    </div>
   );
 }

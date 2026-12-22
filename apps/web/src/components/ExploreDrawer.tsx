@@ -5,6 +5,7 @@ import { ArrowLeft, Check, Clock, Flame, Heart, Minus, Plus, Search, Star } from
 import { twiggyApi } from '@/lib/api';
 import type { CartState, DishItem, RestaurantItem } from '@/types/twiggy';
 import { DietBadge } from './DietBadge';
+import { getDishImageUrl } from '@/lib/dishImages';
 
 const CUISINES = ['All', 'South Indian', 'North Indian', 'Biryani', 'Chinese', 'Street Food', 'Desserts'];
 
@@ -43,28 +44,50 @@ export function ExploreDrawer({
   const [menuLoading, setMenuLoading] = useState(false);
   const [favorites, setFavorites] = useState<Record<string, string>>({});
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [favoriteBusy, setFavoriteBusy] = useState(false);
 
   useEffect(() => {
-    if (!userId) { setFavorites({}); return; }
-    try {
-      const saved = JSON.parse(localStorage.getItem(`twiggy_favorites_${userId}`) || '{}');
-      setFavorites(saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {});
-    } catch {
-      setFavorites({});
-    }
-  }, [userId]);
-
-  function toggleFavorite(dishId: string, restaurantId: string) {
+    let active = true;
+    setFavorites({});
     if (!userId) return;
-    const next = { ...favorites };
-    if (next[dishId]) delete next[dishId];
-    else next[dishId] = restaurantId;
-    setFavorites(next);
+    void (async () => {
+      try {
+        let data = await twiggyApi.getFavorites(token);
+        // Preserve favorites saved by earlier versions on this device.
+        const key = `twiggy_favorites_${userId}`;
+        const legacy = JSON.parse(localStorage.getItem(key) || '{}') as Record<string, string>;
+        if (legacy && !Array.isArray(legacy) && typeof legacy === 'object') {
+          for (const id of Object.keys(legacy)) {
+            if (!(id in data.favorites)) await twiggyApi.setFavorite(token, id, true);
+          }
+          if (Object.keys(legacy).length) {
+            data = await twiggyApi.getFavorites(token);
+            localStorage.removeItem(key);
+          }
+        }
+        if (active) setFavorites(data.favorites);
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : 'Could not load favorites');
+      }
+    })();
+    return () => { active = false; };
+  }, [token, userId]);
+
+  async function toggleFavorite(dishId: string, restaurantId: string) {
+    if (!userId || favoriteBusy) return;
+    setFavoriteBusy(true);
+    setError('');
+    const saved = !favorites[dishId];
     try {
-      localStorage.setItem(`twiggy_favorites_${userId}`, JSON.stringify(next));
-    } catch {
-      setError('Favorites could not be saved on this device.');
-    }
+      await twiggyApi.setFavorite(token, dishId, saved);
+      setFavorites((prev) => {
+        const next = { ...prev };
+        if (saved) next[dishId] = restaurantId;
+        else delete next[dishId];
+        return next;
+      });
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not save favorite'); }
+    finally { setFavoriteBusy(false); }
   }
 
   useEffect(() => {
@@ -185,7 +208,7 @@ export function ExploreDrawer({
               className="text-xs p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex items-center justify-between gap-2"
             >
               <span>
-                Your cart has items from <strong>{cart.restaurant.name}</strong>. Replace cart with{' '}
+                Remove {cart.items.map((i) => i.quantity + ' x ' + i.name).join(', ')} from <strong>{cart.restaurant.name}</strong> and add a dish from{' '}
                 <strong>{selected.name}</strong>?
               </span>
               <div className="flex gap-1.5 shrink-0">
@@ -216,9 +239,18 @@ export function ExploreDrawer({
               return (
                 <div
                   key={d.id}
-                  className="rounded-2xl border border-zinc-200 bg-white p-3.5 flex flex-col justify-between gap-3 shadow-2xs hover:border-zinc-300 transition"
+                  className="overflow-hidden rounded-2xl border border-zinc-200 bg-white flex flex-col justify-between shadow-2xs hover:border-zinc-300 transition"
                 >
                   <div>
+                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-zinc-100">
+                      <img
+                        src={getDishImageUrl(d.name, d.id, selected.cuisine)}
+                        alt={d.name}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
+                      />
+                    </div>
+                    <div className="p-3.5 pb-0">
                     <div className="flex items-center justify-between gap-2">
                       <DietBadge vegType={d.veg_type} jainFriendly={d.jain_friendly} />
                       <span className="inline-flex items-center gap-0.5 text-[11px] text-zinc-500">
@@ -227,7 +259,7 @@ export function ExploreDrawer({
                     </div>
                     <div className="flex items-center justify-between gap-2 mt-2">
                       <p className="text-sm font-semibold text-zinc-900">{d.name}</p>
-                      <button type="button" onClick={() => toggleFavorite(d.id, selected.id)} aria-label={favorites[d.id] ? `Remove ${d.name} from favorites` : `Save ${d.name} to favorites`} aria-pressed={!!favorites[d.id]} className="p-2 text-orange-700">
+                      <button type="button" disabled={favoriteBusy} onClick={() => void toggleFavorite(d.id, selected.id)} aria-label={favorites[d.id] ? `Remove ${d.name} from favorites` : `Save ${d.name} to favorites`} aria-pressed={!!favorites[d.id]} className="p-2 text-orange-700">
                         <Heart size={18} fill={favorites[d.id] ? 'currentColor' : 'none'} />
                       </button>
                     </div>
@@ -241,9 +273,10 @@ export function ExploreDrawer({
                         Not compatible with your diet/allergen profile
                       </p>
                     )}
+                    </div>
                   </div>
 
-                  <div className="flex items-center justify-between pt-2 border-t border-zinc-100">
+                  <div className="flex items-center justify-between mx-3.5 mb-3.5 pt-2.5 mt-3 border-t border-zinc-100">
                     <span className="text-sm font-bold text-zinc-900">₹{d.price}</span>
                     {inCart && selected.is_open && !blockedByProfile ? (
                       <div className="inline-flex items-center gap-1.5 bg-[#F3F2EE] rounded-full px-2 py-1">
@@ -251,7 +284,7 @@ export function ExploreDrawer({
                           type="button"
                           onClick={() => onUpdateQty(d.id, inCart.quantity - 1)}
                           aria-label={`Decrease ${d.name}`}
-                          className="h-5 w-5 rounded-full bg-white hover:bg-zinc-200 flex items-center justify-center text-zinc-800 cursor-pointer"
+                          className="h-9 w-9 rounded-full bg-white hover:bg-zinc-200 flex items-center justify-center text-zinc-800 cursor-pointer"
                         >
                           <Minus className="w-3 h-3" />
                         </button>
@@ -262,7 +295,7 @@ export function ExploreDrawer({
                           type="button"
                           onClick={() => onUpdateQty(d.id, inCart.quantity + 1)}
                           aria-label={`Increase ${d.name}`}
-                          className="h-5 w-5 rounded-full bg-white hover:bg-zinc-200 flex items-center justify-center text-zinc-800 cursor-pointer"
+                          className="h-9 w-9 rounded-full bg-white hover:bg-zinc-200 flex items-center justify-center text-zinc-800 cursor-pointer"
                         >
                           <Plus className="w-3 h-3" />
                         </button>

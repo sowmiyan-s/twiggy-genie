@@ -28,7 +28,12 @@ import {
   updateCartItem,
   viewCart,
 } from './services/commerce';
-import { adminUpdateOrderStatus, orderEvents, OrderTransitionError } from './services/simulator';
+import {
+  adminUpdateOrderStatus,
+  orderEvents,
+  OrderTransitionError,
+  syncInFlightOrders,
+} from './services/simulator';
 import { handleMcpPost } from './mcp/server';
 import { runGenieTurn, streamGenieTurn } from './agent/genie';
 
@@ -67,6 +72,8 @@ export function createApp() {
   app.use(
     cors({
       origin: allowedOrigins && allowedOrigins.length > 0 ? allowedOrigins : '*',
+      allowedHeaders: ['Content-Type', 'Authorization', 'Mcp-Session-Id', 'Accept', 'x-admin-key'],
+      exposedHeaders: ['Mcp-Session-Id'],
     }),
   );
   app.use(express.json());
@@ -168,6 +175,35 @@ export function createApp() {
   });
 
   // M1: Profile
+  app.get('/api/favorites', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const favorites = await prisma.favoriteDish.findMany({
+        where: { userId: req.user!.id }, include: { dish: { select: { restaurantId: true } } },
+      });
+      res.json({ favorites: Object.fromEntries(favorites.map((f) => [f.dishId, f.dish.restaurantId])) });
+    } catch (err) { next(err); }
+  });
+
+  app.put('/api/favorites/:dishId', requireAuth, async (req: AuthedRequest, res, next) => {
+    try {
+      const { saved } = z.object({ saved: z.boolean() }).parse(req.body);
+      const dishId = String(req.params.dishId);
+      const userId = req.user!.id;
+      if (saved) {
+        if (!await prisma.dish.findUnique({ where: { id: dishId } })) {
+          res.status(404).json({ error: 'Dish not found' });
+          return;
+        }
+        await prisma.favoriteDish.upsert({
+          where: { userId_dishId: { userId, dishId } }, create: { userId, dishId }, update: {},
+        });
+      } else {
+        await prisma.favoriteDish.deleteMany({ where: { userId, dishId } });
+      }
+      res.json({ ok: true });
+    } catch (err) { next(err); }
+  });
+
   app.get('/api/profile', requireAuth, (req: AuthedRequest, res) => {
     res.json(req.user);
   });
@@ -440,11 +476,13 @@ export function createApp() {
   // Admin / Live Dispatch Order Management (ADMIN role only)
   app.get('/api/admin/orders', requireAuth, requireAdmin, async (_req: AuthedRequest, res, next) => {
     try {
-      const orders = await prisma.order.findMany({
-        include: { restaurant: true, user: true, events: { orderBy: { createdAt: 'asc' } } },
-        orderBy: { createdAt: 'desc' },
-        take: 50,
-      });
+      await syncInFlightOrders();
+      const include = { restaurant: true, user: true, events: { orderBy: { createdAt: 'asc' as const } } };
+      const [active, recent] = await Promise.all([
+        prisma.order.findMany({ where: { status: { notIn: ['DELIVERED', 'CANCELLED'] } }, include, orderBy: { createdAt: 'asc' }, take: 200 }),
+        prisma.order.findMany({ where: { status: { in: ['DELIVERED', 'CANCELLED'] } }, include, orderBy: { createdAt: 'desc' }, take: 50 }),
+      ]);
+      const orders = [...active, ...recent];
       res.json({
         orders: orders.map((o) => ({
           id: o.id,
@@ -461,6 +499,47 @@ export function createApp() {
     } catch (err) {
       next(err);
     }
+  });
+
+  app.get('/api/admin/support', requireAuth, requireAdmin, async (_req, res, next) => {
+    try {
+      const tickets = await prisma.supportTicket.findMany({
+        include: { order: { include: { restaurant: true, user: true } } },
+        orderBy: { createdAt: 'desc' },
+        take: 200,
+      });
+      res.json({ tickets: tickets.map((t) => ({
+        id: t.id, orderId: t.orderId, message: t.message, status: t.status,
+        assignedTo: t.assignedTo, createdAt: t.createdAt.toISOString(),
+        resolvedAt: t.resolvedAt?.toISOString() ?? null,
+        restaurant: t.order.restaurant.name, customer: t.order.user.name,
+      })) });
+    } catch (err) { next(err); }
+  });
+
+  app.post('/api/admin/support/:id', requireAuth, requireAdmin, async (req: AuthedRequest, res, next) => {
+    try {
+      const { action } = z.object({ action: z.enum(['claim', 'resolve', 'reopen']) }).parse(req.body);
+      const id = String(req.params.id);
+      const ticket = await prisma.supportTicket.findUnique({ where: { id } });
+      if (!ticket) { res.status(404).json({ error: 'Support ticket not found' }); return; }
+      const adminId = req.user!.id;
+      if (action === 'claim' && ticket.status !== 'OPEN' ||
+          action === 'resolve' && (ticket.status === 'RESOLVED' || (ticket.assignedTo && ticket.assignedTo !== adminId)) ||
+          action === 'reopen' && ticket.status !== 'RESOLVED') {
+        res.status(409).json({ error: 'Ticket changed or is assigned to another admin. Refresh the queue.' });
+        return;
+      }
+      const result = await prisma.supportTicket.updateMany({
+        where: { id, status: ticket.status, assignedTo: ticket.assignedTo },
+        data: action === 'claim' ? { status: 'IN_PROGRESS', assignedTo: adminId }
+          : action === 'resolve' ? { status: 'RESOLVED', assignedTo: adminId, resolvedAt: new Date() }
+          : { status: 'OPEN', assignedTo: null, resolvedAt: null },
+      });
+      if (!result.count) { res.status(409).json({ error: 'Ticket changed. Refresh the queue.' }); return; }
+      orderEvents.emit('admin:orders', { type: 'support_update', ticketId: id });
+      res.json({ ok: true });
+    } catch (err) { next(err); }
   });
 
   app.post('/api/admin/orders/:id/status', requireAuth, requireAdmin, async (req: AuthedRequest, res, next) => {

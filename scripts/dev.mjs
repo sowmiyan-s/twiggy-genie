@@ -50,4 +50,5 @@ console.log(`Starting Twiggy Genie at http://localhost:${webPort} (API ${apiPort
 launch([require.resolve('tsx/cli'), 'watch', 'src/index.ts'], path.join(root, 'apps/server'), { PORT: String(apiPort) });
 launch([require.resolve('next/dist/bin/next'), 'dev', '-p', String(webPort)], path.join(root, 'apps/web'), {
   NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL || `http://localhost:${apiPort}`,
+  TWIGGY_NEXT_DIST_DIR: `.next-dev-${webPort}`,
 });

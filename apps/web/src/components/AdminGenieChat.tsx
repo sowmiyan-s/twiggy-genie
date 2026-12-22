@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { ArrowUp, Sparkles } from 'lucide-react';
 import { API_URL } from '@/lib/api';
 import { MarkdownText } from './MarkdownText';
@@ -10,6 +10,7 @@ export function AdminGenieChat({ token }: { token: string }) {
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const toolContext = useRef<Record<number, unknown[]>>({});
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
@@ -22,7 +23,11 @@ export function AdminGenieChat({ token }: { token: string }) {
     try {
       const response = await fetch(`${API_URL}/api/chat/stream`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ messages: next }),
+        body: JSON.stringify({ messages: next.map((message, index) => ({
+          ...message,
+          content: message.content + (toolContext.current[index]?.length
+            ? `\nPrevious tool results: ${JSON.stringify(toolContext.current[index])}` : ''),
+        })) }),
       });
       if (!response.ok || !response.body) throw new Error('Could not reach Genie.');
       const reader = response.body.getReader();
@@ -40,6 +45,12 @@ export function AdminGenieChat({ token }: { token: string }) {
           if (!data) continue;
           const payload = JSON.parse(data);
           if (event === 'error') throw new Error(payload.error || 'Genie could not complete the request.');
+          if (event === 'tool') {
+            const index = next.length;
+            toolContext.current[index] = [...(toolContext.current[index] ?? []), {
+              name: payload.name, result: payload.result, isError: payload.isError,
+            }];
+          }
           if (event === 'text') setMessages((prev) => {
             const copy = [...prev];
             const last = copy[copy.length - 1];
