@@ -24,6 +24,8 @@ import { adminUpdateOrderStatus } from '../services/simulator';
 import { prisma } from '../db';
 import { getCityCoordinates } from '@twiggy/shared';
 import { toAuthUser } from '../services/auth';
+import { hasOrderConfirmation } from './orderConfirmation';
+import { checkAddBudget, checkUpdateBudget, finishOrderPreview } from './orderFlow';
 
 export interface ToolCallTrace {
   name: string;
@@ -75,6 +77,8 @@ function buildSystemPrompt(user: AuthUser, memorySummary: string): string {
     '1. Always use the provided MCP tools to search restaurants, inspect menus, manage the cart, preview orders, and place/track/cancel orders. Never invent dish IDs, prices, or ETAs.',
     '2. Price & ETA limits: When the user specifies a price cap (e.g. "under ₹150", "under ₹300") or ETA cap, pass max_price / max_eta_mins to search_restaurants and NEVER add items whose cart total exceeds that cap.',
     '3. Ambiguity: If the user’s request is genuinely vague (e.g. "something nice", "dinner"), ask ONE concise clarifying question before adding items.',
+    'For an explicit order request with enough constraints to choose a meal, search for matching dishes, add the best compatible option within the stated budget and ETA, then call preview_order in the same turn. Present the preview and ask for confirmation. If no option meets the constraints, explain and ask which constraint can change.',
+    'For a browsing request, show options without adding anything. For a quantity or substitution request, update the cart and show a fresh preview if the user was already reviewing an order.',
     '4. Multi-turn edits & Hinglish: Use update_cart_item (quantity=0 to remove) or add_to_cart for follow-ups like "make it two", "remove the dosa", or "swap for something less spicy", and understand Hinglish naturally.',
     '5. Concise replies: When presenting search or menu results, write a brief 1-2 sentence intro and ask which dish they would like — do NOT output large Markdown tables (the UI renders interactive dish cards automatically).',
     '6. Mandatory confirmation: ALWAYS call preview_order and present the itemized summary, restaurant, ETA, and total BEFORE calling place_order. Wait for explicit user confirmation ("yes", "confirm", "place it") before calling place_order.',
@@ -85,7 +89,7 @@ function buildSystemPrompt(user: AuthUser, memorySummary: string): string {
   ].join('\n');
 }
 
-function createAgentTools(user: AuthUser, traces: ToolCallTrace[], onTrace?: (t: ToolCallTrace) => void) {
+function createAgentTools(user: AuthUser, traces: ToolCallTrace[], messages: CoreMessage[], onTrace?: (t: ToolCallTrace) => void) {
   const wrap = async <T extends Record<string, unknown>>(
     name: string,
     args: T,
@@ -230,7 +234,10 @@ function createAgentTools(user: AuthUser, traces: ToolCallTrace[], onTrace?: (t:
         dish_id: z.string(),
         quantity: z.number().int().min(1),
       }),
-      execute: (args) => wrap('add_to_cart', args, () => addToCart(user, args.dish_id, args.quantity)),
+      execute: (args) => wrap('add_to_cart', args, async () => {
+        await checkAddBudget(user, messages, args.dish_id, args.quantity);
+        return addToCart(user, args.dish_id, args.quantity);
+      }),
     }),
     update_cart_item: tool({
       description: 'Set exact quantity for a dish in the cart (pass quantity=0 to remove it).',
@@ -239,7 +246,10 @@ function createAgentTools(user: AuthUser, traces: ToolCallTrace[], onTrace?: (t:
         quantity: z.number().int().min(0),
       }),
       execute: (args) =>
-        wrap('update_cart_item', args, () => updateCartItem(user, args.dish_id, args.quantity)),
+        wrap('update_cart_item', args, async () => {
+          await checkUpdateBudget(user, messages, args.dish_id, args.quantity);
+          return updateCartItem(user, args.dish_id, args.quantity);
+        }),
     }),
     view_cart: tool({
       description: 'View current cart items, total, and ETA.',
@@ -268,9 +278,12 @@ function createAgentTools(user: AuthUser, traces: ToolCallTrace[], onTrace?: (t:
         high_value_confirmed: z.boolean(),
       }),
       execute: (args) =>
-        wrap('place_order', args, () =>
-          placeOrder(user, args.confirmation_id, args.high_value_confirmed),
-        ),
+        wrap('place_order', args, async () => {
+          if (!hasOrderConfirmation(messages, args.confirmation_id)) {
+            throw new CommerceError('CONFIRMATION_REQUIRED', 'Show the order preview and ask the user to confirm it first.');
+          }
+          return placeOrder(user, args.confirmation_id, args.high_value_confirmed);
+        }),
     }),
     list_orders: tool({
       description: 'List the user’s recent orders with real IDs, restaurants, items, statuses, and ETAs.',
@@ -305,7 +318,7 @@ export async function runGenieTurn(user: AuthUser, messages: CoreMessage[]) {
   const start = Date.now();
   const traces: ToolCallTrace[] = [];
   const memorySummary = await buildUserPreferenceSummary(user.id);
-  const tools = createAgentTools(user, traces);
+  const tools = createAgentTools(user, traces, messages);
 
   for (const model of models) {
     try {
@@ -317,12 +330,16 @@ export async function runGenieTurn(user: AuthUser, messages: CoreMessage[]) {
         maxSteps: 8,
         maxRetries: 1,
       });
+      const previewMessage = await finishOrderPreview(user, messages, traces);
       const cart = await viewCart(user);
       return {
-        text: result.text,
+        text: result.text + previewMessage,
         toolCalls: traces,
         cart,
-        usage: result.usage,
+        usage: {
+          promptTokens: result.steps.reduce((sum, step) => sum + step.usage.promptTokens, 0),
+          completionTokens: result.steps.reduce((sum, step) => sum + step.usage.completionTokens, 0),
+        },
         latencyMs: Date.now() - start,
       };
     } catch {
@@ -351,7 +368,7 @@ export async function streamGenieTurn(
   const start = Date.now();
   const traces: ToolCallTrace[] = [];
   const memorySummary = await buildUserPreferenceSummary(user.id);
-  const tools = createAgentTools(user, traces, (trace) => {
+  const tools = createAgentTools(user, traces, messages, (trace) => {
     emit('tool', trace);
   });
 
@@ -372,6 +389,8 @@ export async function streamGenieTurn(
         emit('text', { delta });
       }
       if (streamedAny || traces.length > 0) {
+        const previewMessage = await finishOrderPreview(user, messages, traces, (trace) => emit('tool', trace));
+        if (previewMessage) emit('text', { delta: previewMessage });
         const cart = await viewCart(user);
         emit('done', { toolCalls: traces, cart, latencyMs: Date.now() - start });
         return;

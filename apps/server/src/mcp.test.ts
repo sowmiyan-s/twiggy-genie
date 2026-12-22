@@ -68,10 +68,15 @@ describe('Twiggy Remote Streamable HTTP MCP Server (/mcp)', () => {
         'cancel_order',
       ]),
     );
+    for (const tool of tools) {
+      expect(tool.inputSchema).toBeDefined();
+      expect(tool.outputSchema).toBeDefined();
+    }
 
     // 1. get_menu on R001
     const menuRes = await client.callTool({ name: 'get_menu', arguments: { restaurant_id: 'R001' } });
     expect(menuRes.isError).toBeFalsy();
+    expect(menuRes.structuredContent).toBeDefined();
 
     // 2. add_to_cart with nonveg dish D0002 -> blocked by diet guardrail
     const badAdd = await client.callTool({
@@ -106,6 +111,7 @@ describe('Twiggy Remote Streamable HTTP MCP Server (/mcp)', () => {
     // 5. preview_order -> returns confirmation_id
     const preview = await client.callTool({ name: 'preview_order', arguments: {} });
     expect(preview.isError).toBeFalsy();
+    expect(preview.structuredContent).toBeDefined();
     const previewText = (preview.content as Array<{ type: string; text: string }>)[0].text;
     const previewData = JSON.parse(previewText);
     expect(previewData.confirmation_id).toBeTruthy();

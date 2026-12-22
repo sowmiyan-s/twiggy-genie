@@ -5,7 +5,7 @@ import { Clock, Flame, Star, Minus, Plus, Heart } from 'lucide-react';
 import type { CartState, ToolCallTrace } from '@/types/twiggy';
 import { DietBadge } from './DietBadge';
 import { extractDishesFromTraces, type ExtractedDish } from '@/lib/dishRecommendations';
-import { getDishImageUrl } from '@/lib/dishImages';
+import { FALLBACK_FOOD_IMAGE_URL, getDishImageUrl } from '@/lib/dishImages';
 
 export function InChatDishCards({ traces, cart, onAddDish, onUpdateQty, onPreviewCart, favorites, onToggleFavorite }: {
   traces: ToolCallTrace[];
@@ -50,35 +50,41 @@ function DishCard({ dish, index, quantity, onAddDish, onUpdateQty, saved, onTogg
     try { await action(); } finally { setBusy(false); }
   }
   return (
-    <article className="overflow-hidden rounded-2xl border border-zinc-200 bg-white flex flex-col">
+    <article className="group overflow-hidden rounded-2xl border border-zinc-200/90 bg-white flex flex-col shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:border-orange-200 transition-all duration-200">
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-zinc-100">
         <img
           src={getDishImageUrl(dish.name, dish.id)}
           alt={dish.name}
           loading="lazy"
-          className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
+          onError={(e) => {
+            e.currentTarget.src = FALLBACK_FOOD_IMAGE_URL;
+          }}
+          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
         />
-        <span className="absolute right-2.5 top-2.5 rounded-full bg-white/90 px-2.5 py-0.5 text-xs font-bold text-zinc-900 shadow-xs backdrop-blur-xs">
+        <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/45 to-transparent" />
+        <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-0.5 rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-semibold text-zinc-800 shadow-xs backdrop-blur-xs">
+          <Flame size={12} className="text-[#EA580C]" /> {dish.spiceLevel}/5
+        </span>
+        <span className="absolute left-2.5 bottom-2.5 rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-bold text-zinc-900 shadow-xs backdrop-blur-xs">
           &#8377;{dish.price}
         </span>
       </div>
-      <div className="p-3.5 space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <DietBadge vegType={dish.vegType} jainFriendly={dish.jainFriendly} />
-        </div>
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="font-semibold text-sm">{index + 1}. {dish.name}</h3>
-          <button type="button" disabled={busy} aria-pressed={saved} aria-label={`${saved ? 'Remove' : 'Save'} ${dish.name} favorite`}
-            onClick={() => void run(() => onToggleFavorite(dish.id, dish.restaurantId))} className="p-2 text-orange-700">
-            <Heart size={17} fill={saved ? 'currentColor' : 'none'} />
-          </button>
-        </div>
-        <p className="text-xs text-zinc-600">{dish.restaurantName}</p>
-        {dish.allergens.length > 0 && <p className="text-xs text-red-700">Contains: {dish.allergens.join(', ')}</p>}
-        <div className="flex flex-wrap gap-3 text-xs text-zinc-600">
-          {dish.etaMinutes !== undefined && <span className="flex items-center gap-1"><Clock size={13} /> {dish.etaMinutes} min</span>}
-          <span className="flex items-center gap-1"><Flame size={13} /> {dish.spiceLevel}/5</span>
-          {dish.restaurantRating !== undefined && <span className="flex items-center gap-1"><Star size={13} /> {dish.restaurantRating}</span>}
+      <div className="p-3.5 space-y-2 flex-1 flex flex-col justify-between">
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <DietBadge vegType={dish.vegType} jainFriendly={dish.jainFriendly} />
+            <button type="button" disabled={busy} aria-pressed={saved} aria-label={`${saved ? 'Remove' : 'Save'} ${dish.name} favorite`}
+              onClick={() => void run(() => onToggleFavorite(dish.id, dish.restaurantId))} className="p-1.5 rounded-full text-orange-700 hover:bg-orange-50 transition cursor-pointer">
+              <Heart size={16} fill={saved ? 'currentColor' : 'none'} />
+            </button>
+          </div>
+          <h3 className="font-semibold text-sm leading-snug text-zinc-900">{index + 1}. {dish.name}</h3>
+          <p className="text-xs text-zinc-500">{dish.restaurantName}</p>
+          {dish.allergens.length > 0 && <p className="text-xs text-red-700">Contains: {dish.allergens.join(', ')}</p>}
+          <div className="flex flex-wrap gap-3 text-xs text-zinc-600 pt-0.5">
+            {dish.etaMinutes !== undefined && <span className="flex items-center gap-1"><Clock size={13} /> {dish.etaMinutes} min</span>}
+            {dish.restaurantRating !== undefined && <span className="flex items-center gap-1"><Star size={13} className="fill-amber-400 text-amber-400" /> {dish.restaurantRating}</span>}
+          </div>
         </div>
         {quantity > 0 ? (
           <div className="flex items-center justify-between gap-2 rounded-xl bg-orange-50 p-1 text-sm">

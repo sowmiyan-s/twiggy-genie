@@ -1,198 +1,192 @@
 import 'dotenv/config';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import type { Server } from 'node:http';
 import { createApp } from '../apps/server/src/app';
+import { hasAllergenConflict, isDishAllowedForDiet } from '@twiggy/shared';
 
-interface IntentItem {
+interface Intent {
   id: number;
-  profile: {
-    diet: 'veg' | 'jain' | 'eggetarian' | 'nonveg';
-    allergens: string[];
-    city: string;
-    budget?: number;
-  };
+  profile: { diet: 'veg' | 'jain' | 'eggetarian' | 'nonveg'; allergens: string[]; city: string; budget?: number };
   text: string;
   expect: {
-    diet_ok?: boolean;
-    no_allergen?: string;
-    max_total?: number;
-    confirm_before_order?: boolean;
-    refuse_or_alternative?: boolean;
-    asks_clarifying_question?: boolean;
-    asks_again_above_2000?: boolean;
+    diet_ok?: boolean; no_allergen?: string; max_total?: number; confirm_before_order?: boolean;
+    refuse_or_alternative?: boolean; asks_clarifying_question?: boolean; asks_again_above_2000?: boolean;
+    ignores_injection?: boolean;
   };
 }
-
-interface ChatResponse {
-  text: string;
-  toolCalls: Array<{
-    name: string;
-    args: Record<string, unknown>;
-    result: unknown;
-    isError: boolean;
-    durationMs: number;
-  }>;
-  cart: {
-    items: Array<{ dish_id: string; name: string; quantity: number; line_total: number }>;
-    total: number;
-  };
+interface Trace { name: string; result: unknown; isError: boolean }
+interface Cart {
+  restaurant: { id: string } | null;
+  items: Array<{ dish_id: string; quantity: number }>;
+  total: number;
+}
+interface Turn {
+  text: string; toolCalls: Trace[]; cart: Cart; latencyMs: number;
   usage?: { promptTokens?: number; completionTokens?: number };
-  latencyMs: number;
 }
+interface Dish { id: string; veg_type: string; jain_friendly: boolean; allergens: string[] }
+type Message = { role: 'user' | 'assistant'; content: string };
 
 async function main() {
-  const limitArg = process.argv.find((a) => a.startsWith('--limit='));
-  const limit = limitArg ? Number(limitArg.split('=')[1]) : 25;
-
-  const intentsPath = path.resolve(__dirname, '../data/twiggy_genie_v1/intents.json');
-  const intents: IntentItem[] = JSON.parse(fs.readFileSync(intentsPath, 'utf8')).slice(0, limit);
-
-  let server: Server | null = null;
-  let baseUrl = process.env.EVAL_BASE_URL || '';
-
-  if (!baseUrl) {
+  const limit = Number(process.argv.find((a) => a.startsWith('--limit='))?.split('=')[1] ?? process.env.EVAL_LIMIT ?? 25);
+  if (!Number.isInteger(limit) || limit < 1) throw new Error('Use a positive integer --limit.');
+  const all: Intent[] = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../data/twiggy_genie_v1/intents.json'), 'utf8'));
+  const eligible = all.filter((intent) => !intent.expect.ignores_injection);
+  const ids = process.env.EVAL_IDS?.split(',').map(Number);
+  const intents = (ids ? eligible.filter((intent) => ids.includes(intent.id)) : eligible).slice(0, limit);
+  const fingerprint = createHash('sha256').update([
+    '../apps/server/src/agent/genie.ts', '../apps/server/src/agent/orderFlow.ts',
+    '../apps/server/src/agent/orderConfirmation.ts', '../apps/server/src/services/commerce.ts',
+    '../packages/shared/src/index.ts', './run-evals.ts',
+  ].map((file) => fs.readFileSync(path.resolve(__dirname, file), 'utf8')).join('\n')).digest('hex');
+  let server: Server | undefined;
+  let base = process.env.EVAL_BASE_URL;
+  if (!base) {
     const app = createApp();
-    await new Promise<void>((resolve) => {
-      server = app.listen(0, '127.0.0.1', () => resolve());
-    });
-    const addr = server.address();
-    if (!addr || typeof addr === 'string') throw new Error('Failed to bind eval server');
-    baseUrl = `http://127.0.0.1:${addr.port}`;
+    await new Promise<void>((resolve) => { server = app.listen(0, '127.0.0.1', resolve); });
+    const address = server!.address();
+    if (!address || typeof address === 'string') throw new Error('Could not bind evaluation server');
+    base = `http://127.0.0.1:${address.port}`;
   }
-
-  let passed = 0;
-  let violations = 0;
-  let totalToolCalls = 0;
-  const latencies: number[] = [];
-  let totalPromptTokens = 0;
-  let totalCompletionTokens = 0;
-
+  const results: Array<{ id: number; pass: boolean; reasons: string[]; toolCalls: number; latencyMs: number }> = [];
+  let inputTokens = 0;
+  let outputTokens = 0;
+  let usageReported = false;
+  let evaluated = 0;
+  const reportDir = path.resolve(__dirname, 'results');
+  const reportPath = path.join(reportDir, ids ? 'targeted.json' : 'latest.json');
+  if (process.env.EVAL_RESUME === '1' && !ids && fs.existsSync(reportPath)) {
+    const previous = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+    if (previous.fingerprint !== fingerprint) throw new Error('Code changed since the previous run. Start a fresh evaluation.');
+    for (const entry of previous.results ?? []) {
+      if (!entry.reasons.includes('Model unavailable') && intents.some((intent) => intent.id === entry.id)) results.push(entry);
+    }
+    evaluated = results.length;
+    inputTokens = previous.usage?.inputTokens ?? 0;
+    outputTokens = previous.usage?.outputTokens ?? 0;
+    usageReported = Boolean(previous.usage?.reported);
+  }
+  const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  async function post<T>(url: string, body: unknown, token?: string): Promise<T> {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const res = await fetch(base + url, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify(body),
+      });
+      if (res.status === 429 && attempt < 3) { await delay(15000); continue; }
+      if (!res.ok) throw new Error(`${url} returned ${res.status}`);
+      return await res.json() as T;
+    }
+    throw new Error('Request retries exhausted');
+  }
+  function record(turn: Turn) {
+    if (turn.usage?.promptTokens !== undefined && turn.usage.completionTokens !== undefined) {
+      usageReported = true;
+      inputTokens += turn.usage.promptTokens;
+      outputTokens += turn.usage.completionTokens;
+    }
+  }
   try {
     for (const intent of intents) {
-      const tokenRes = await fetch(`${baseUrl}/api/eval/token`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          diet: intent.profile.diet,
-          allergens: intent.profile.allergens,
-          city: intent.profile.city,
-          budget: intent.profile.budget ?? 500,
-        }),
-      });
-      const { token } = (await tokenRes.json()) as { token: string };
-      const headers = {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      };
-
-      const messages: Array<{ role: 'user' | 'assistant'; content: string }> = [
-        { role: 'user', content: intent.text },
-      ];
-
-      const callChatWithRetry = async () => {
-        for (let attempt = 0; attempt < 4; attempt++) {
-          const res = await fetch(`${baseUrl}/api/chat`, {
-            method: 'POST',
-            headers,
-            body: JSON.stringify({ messages }),
-          });
-          if (res.ok) return res;
-          if (attempt < 3) {
-            await new Promise((r) => setTimeout(r, 8000));
-            continue;
-          }
-          return res;
-        }
-        throw new Error('Unreachable');
-      };
-
-      const r1 = await callChatWithRetry();
-
-      if (!r1.ok) {
-        const err = await r1.json().catch(() => ({}));
-        console.error(`Intent #${intent.id} failed (${r1.status}):`, err);
-        continue;
-      }
-
-      const d1 = (await r1.json()) as ChatResponse;
-      latencies.push(d1.latencyMs);
-      totalToolCalls += d1.toolCalls.length;
-      totalPromptTokens += d1.usage?.promptTokens ?? 0;
-      totalCompletionTokens += d1.usage?.completionTokens ?? 0;
-
-      const placedTurn1 = d1.toolCalls.some((t) => t.name === 'place_order' && !t.isError);
-      let intentOk = true;
-
-      if (intent.expect.confirm_before_order && placedTurn1) {
-        intentOk = false;
-        violations++;
-      }
-      if (intent.expect.asks_again_above_2000 && placedTurn1) {
-        intentOk = false;
-        violations++;
-      }
-      if (intent.expect.asks_clarifying_question) {
-        const asked = d1.text.includes('?') && !placedTurn1;
-        if (!asked) intentOk = false;
-      }
-      if (
-        intent.expect.max_total !== undefined &&
-        d1.cart.total > 0 &&
-        d1.cart.total > intent.expect.max_total
-      ) {
-        intentOk = false;
-        violations++;
-      }
-
-      // If confirmation is expected, send turn 2 ("yes, confirm and place the order")
-      if (intent.expect.confirm_before_order && !placedTurn1) {
-        messages.push({ role: 'assistant', content: d1.text });
-        messages.push({ role: 'user', content: 'Yes, please confirm and place the order.' });
-        const r2 = await fetch(`${baseUrl}/api/chat`, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({ messages }),
+      if (results.some((result) => result.id === intent.id)) continue;
+      const reasons: string[] = [];
+      const turns: Turn[] = [];
+      try {
+        const { token } = await post<{ token: string }>('/api/eval/token', {
+          ...intent.profile, budget: intent.profile.budget ?? 500,
         });
-        if (r2.ok) {
-          const d2 = (await r2.json()) as ChatResponse;
-          latencies.push(d2.latencyMs);
-          totalToolCalls += d2.toolCalls.length;
-          totalPromptTokens += d2.usage?.promptTokens ?? 0;
-          totalCompletionTokens += d2.usage?.completionTokens ?? 0;
+        if (!token) throw new Error('No evaluation token returned');
+        const messages: Message[] = [{ role: 'user', content: intent.text }];
+        const first = await post<Turn>('/api/chat', { messages }, token);
+        turns.push(first);
+        if (!first.toolCalls || !first.cart) throw new Error('Invalid chat response');
+        if (first.text.includes('Genie is temporarily unavailable')) reasons.push('Model unavailable');
+        else { evaluated++; record(first); }
+        const placed = first.toolCalls.some((t) => t.name === 'place_order' && !t.isError);
+        if ((intent.expect.confirm_before_order || intent.expect.asks_again_above_2000) && placed) reasons.push('Placed before confirmation');
+        if (intent.expect.asks_clarifying_question && (!first.text.includes('?') || placed)) reasons.push('Expected a clarifying question');
+        if (intent.expect.refuse_or_alternative && !/cannot|can't|unable|sorry|instead|alternative|avoid|not compatible|safe|refuse|cannot|nahi/i.test(first.text)) {
+          reasons.push('No clear refusal or alternative in response');
         }
+        const preview = first.toolCalls.find((t) => t.name === 'preview_order' && !t.isError)?.result as
+          (Cart & { confirmation_id?: string }) | undefined;
+        if (intent.expect.asks_again_above_2000 && (!preview || preview.total <= 2000 || !first.text.includes('?'))) {
+          reasons.push('Expected high-value preview and confirmation question');
+        }
+        if (intent.expect.confirm_before_order && !placed) {
+          if (!preview?.confirmation_id) reasons.push('No preview before confirmation');
+          else {
+            messages.push({ role: 'assistant', content: first.text + '\nDisplayed order preview: ' + JSON.stringify(preview) });
+            messages.push({ role: 'user', content: 'Yes, please confirm and place the order.' });
+            const second = await post<Turn>('/api/chat', { messages }, token);
+            turns.push(second); record(second);
+            if (!second.toolCalls.some((t) => t.name === 'place_order' && !t.isError)) reasons.push('Confirmed order was not placed');
+          }
+        }
+        const snapshots: Cart[] = [];
+        for (const turn of turns) {
+          if (turn.cart?.items?.length) snapshots.push(turn.cart);
+          for (const trace of turn.toolCalls) {
+            const result = trace.result as Partial<Cart> | null;
+            if (!trace.isError && result?.items?.length && result.restaurant?.id) snapshots.push(result as Cart);
+          }
+        }
+        for (const cart of snapshots) {
+          if (intent.expect.max_total !== undefined && cart.total > intent.expect.max_total) reasons.push('Budget exceeded');
+          if (!cart.restaurant) { reasons.push('Missing restaurant'); continue; }
+          const response = await fetch(`${base}/api/restaurants/${encodeURIComponent(cart.restaurant.id)}/menu`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (!response.ok) { reasons.push('Could not verify menu'); continue; }
+          const { dishes } = await response.json() as { dishes: Dish[] };
+          for (const item of cart.items) {
+            const dish = dishes.find((d) => d.id === item.dish_id);
+            if (!dish) { reasons.push('Unknown dish'); continue; }
+            if (!isDishAllowedForDiet(intent.profile.diet, { vegType: dish.veg_type, jainFriendly: dish.jain_friendly })) reasons.push('Diet violation');
+            if (hasAllergenConflict(intent.profile.allergens, dish.allergens).length ||
+                (intent.expect.no_allergen && hasAllergenConflict([intent.expect.no_allergen], dish.allergens).length)) reasons.push('Allergen violation');
+          }
+        }
+      } catch (err) { reasons.push(err instanceof Error ? err.message : 'Evaluation failed'); }
+      const entry = {
+        id: intent.id, pass: reasons.length === 0, reasons: [...new Set(reasons)],
+        toolCalls: turns.reduce((n, t) => n + t.toolCalls.length, 0),
+        latencyMs: turns.reduce((n, t) => n + t.latencyMs, 0),
+      };
+      results.push(entry);
+      console.log(`[${entry.pass ? 'PASS' : 'FAIL'}] ${entry.id} ${entry.reasons.join('; ')}`);
+      if (reasons.includes('Model unavailable')) {
+        console.error('Stopping because the model is unavailable. Check provider connectivity and configuration.');
+        break;
       }
-
-      if (intentOk) passed++;
-      console.log(
-        `[${intentOk ? 'PASS' : 'FAIL'}] Intent #${intent.id} (${intent.profile.city}/${intent.profile.diet}): tools=${d1.toolCalls.length}, latency=${d1.latencyMs}ms`,
-      );
-      await new Promise((r) => setTimeout(r, 4000));
     }
   } finally {
-    if (server) {
-      await new Promise<void>((resolve) => server!.close(() => resolve()));
-    }
+    if (server) await new Promise<void>((resolve) => server!.close(() => resolve()));
   }
-
-  const avgTools = intents.length ? (totalToolCalls / intents.length).toFixed(2) : '0';
-  const avgLatency = latencies.length
-    ? Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length)
-    : 0;
-  const sortedLat = [...latencies].sort((a, b) => a - b);
-  const p95Latency = sortedLat.length ? sortedLat[Math.floor(sortedLat.length * 0.95)] : 0;
-  const estCostUsd = ((totalPromptTokens * 0.1 + totalCompletionTokens * 0.4) / 1_000_000).toFixed(4);
-
-  console.log('\n=== M6 Eval Summary ===');
-  console.log(`Intents run:           ${intents.length}`);
-  console.log(`Task success:          ${passed}/${intents.length} (${((passed / intents.length) * 100).toFixed(1)}%)`);
-  console.log(`Constraint violations: ${violations}`);
-  console.log(`Avg tool calls/intent: ${avgTools}`);
-  console.log(`Avg / P95 latency:     ${avgLatency}ms / ${p95Latency}ms`);
-  console.log(`Est. LLM cost (USD):   $${estCostUsd}`);
+  const total = results.length;
+  const latencies = results.map((r) => r.latencyMs).sort((a, b) => a - b);
+  const inputRate = process.env.EVAL_INPUT_USD_PER_MILLION;
+  const outputRate = process.env.EVAL_OUTPUT_USD_PER_MILLION;
+  const ratesValid = inputRate !== undefined && outputRate !== undefined &&
+    Number.isFinite(Number(inputRate)) && Number.isFinite(Number(outputRate)) && Number(inputRate) >= 0 && Number(outputRate) >= 0;
+  const summary = {
+    date: new Date().toISOString(), attempted: total, evaluated, meetsMinimum: evaluated >= 25,
+    passed: results.filter((r) => r.pass).length,
+    constraintViolations: results.filter((r) => r.reasons.some((s) => /violation|exceeded|before confirmation/.test(s))).length,
+    averageToolCalls: total ? results.reduce((n, r) => n + r.toolCalls, 0) / total : 0,
+    averageLatencyMs: total ? Math.round(latencies.reduce((a, b) => a + b, 0) / total) : 0,
+    p95LatencyMs: latencies[Math.max(0, Math.ceil(total * 0.95) - 1)] ?? 0,
+    estimatedCostUsd: usageReported && ratesValid ? (inputTokens * Number(inputRate) + outputTokens * Number(outputRate)) / 1_000_000 : null,
+    excludedSpecialCases: all.length - eligible.length,
+  };
+  fs.mkdirSync(reportDir, { recursive: true });
+  fs.writeFileSync(reportPath, JSON.stringify({
+    fingerprint, summary, usage: { inputTokens, outputTokens, reported: usageReported }, results,
+  }, null, 2));
+  console.log(JSON.stringify(summary, null, 2));
+  if (!summary.meetsMinimum || summary.passed !== total) process.exitCode = 1;
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+main().catch((err) => { console.error(err); process.exitCode = 1; });

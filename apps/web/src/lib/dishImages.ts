@@ -78,3 +78,9 @@ export function getDishImageUrl(name: string, id = '', cuisine = ''): string {
   }
   return ALL_FOOD_IMAGE_URLS[seed % ALL_FOOD_IMAGE_URLS.length];
 }
+
+export function getRestaurantImageUrl(name: string, cuisine = '', id = ''): string {
+  return getDishImageUrl(cuisine, id, name);
+}
+
+export const FALLBACK_FOOD_IMAGE_URL = FOOD_IMAGES.thali;

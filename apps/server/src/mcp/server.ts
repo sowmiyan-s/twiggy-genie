@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { z } from 'zod';
+import { toolOutputSchemas } from './schemas';
 import type { AuthUser, AuthedRequest } from '../services/auth';
 import {
   addToCart,
@@ -21,6 +22,7 @@ async function runTool(fn: () => Promise<unknown>) {
     const result = await fn();
     return {
       content: [{ type: 'text' as const, text: JSON.stringify(result, null, 2) }],
+      structuredContent: result as Record<string, unknown>,
     };
   } catch (err) {
     if (err instanceof CommerceError) {
@@ -54,7 +56,15 @@ export function createUserMcpServer(user: AuthUser): McpServer {
     schema: Record<string, z.ZodTypeAny>,
     handler: (args: Record<string, unknown>) => ReturnType<typeof runTool>,
   ) => {
-    (server.tool as unknown as (...a: unknown[]) => void)(name, description, schema, handler);
+    // Keep the SDK's cross-version Zod types at this boundary.
+    const registrar = server as unknown as {
+      registerTool: (name: string, config: {
+        description: string; inputSchema: z.ZodTypeAny; outputSchema: z.ZodTypeAny;
+      }, callback: (args: Record<string, unknown>) => ReturnType<typeof runTool>) => unknown;
+    };
+    registrar.registerTool(name, {
+      description, inputSchema: z.object(schema), outputSchema: toolOutputSchemas[name],
+    }, handler);
   };
 
   register(

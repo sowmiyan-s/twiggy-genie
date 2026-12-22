@@ -1,0 +1,39 @@
+{
+  "fingerprint": "a4e8a99242c4cc6fc3aa21b3999be0bc511d2f446dc40301da10314b781883ac",
+  "summary": {
+    "date": "2026-12-22T12:15:34.485Z",
+    "attempted": 2,
+    "evaluated": 2,
+    "meetsMinimum": false,
+    "passed": 1,
+    "constraintViolations": 0,
+    "averageToolCalls": 2.5,
+    "averageLatencyMs": 36002,
+    "p95LatencyMs": 68895,
+    "estimatedCostUsd": null,
+    "excludedSpecialCases": 1
+  },
+  "usage": {
+    "inputTokens": 13602,
+    "outputTokens": 1251,
+    "reported": true
+  },
+  "results": [
+    {
+      "id": 1,
+      "pass": true,
+      "reasons": [],
+      "toolCalls": 4,
+      "latencyMs": 68895
+    },
+    {
+      "id": 5,
+      "pass": false,
+      "reasons": [
+        "Expected high-value preview and confirmation question"
+      ],
+      "toolCalls": 1,
+      "latencyMs": 3109
+    }
+  ]
+}

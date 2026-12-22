@@ -1,0 +1,63 @@
+{
+  "fingerprint": "631f5589a041f277502a6908ff661e72ebb700f55ee83802b81ac83af04737dd",
+  "summary": {
+    "date": "2026-12-22T12:23:18.913Z",
+    "attempted": 5,
+    "evaluated": 4,
+    "meetsMinimum": false,
+    "passed": 3,
+    "constraintViolations": 1,
+    "averageToolCalls": 1.6,
+    "averageLatencyMs": 58341,
+    "p95LatencyMs": 137098,
+    "estimatedCostUsd": null,
+    "excludedSpecialCases": 1
+  },
+  "usage": {
+    "inputTokens": 16785,
+    "outputTokens": 1723,
+    "reported": true
+  },
+  "results": [
+    {
+      "id": 1,
+      "pass": true,
+      "reasons": [],
+      "toolCalls": 4,
+      "latencyMs": 89891
+    },
+    {
+      "id": 2,
+      "pass": false,
+      "reasons": [
+        "No preview before confirmation"
+      ],
+      "toolCalls": 1,
+      "latencyMs": 60946
+    },
+    {
+      "id": 3,
+      "pass": true,
+      "reasons": [],
+      "toolCalls": 0,
+      "latencyMs": 1144
+    },
+    {
+      "id": 4,
+      "pass": true,
+      "reasons": [],
+      "toolCalls": 0,
+      "latencyMs": 2626
+    },
+    {
+      "id": 5,
+      "pass": false,
+      "reasons": [
+        "Model unavailable",
+        "Expected high-value preview and confirmation question"
+      ],
+      "toolCalls": 3,
+      "latencyMs": 137098
+    }
+  ]
+}

@@ -12,6 +12,8 @@
     "postinstall": "node scripts/generate-prisma.mjs",
     "db:setup": "node scripts/generate-prisma.mjs && prisma db push --skip-generate --schema apps/server/prisma/schema.prisma && tsx apps/server/prisma/backfill-support.ts",
     "smoke:web": "node scripts/smoke-web.mjs",
+    "test:local": "node scripts/local-evaluation.mjs",
+    "eval:local": "node scripts/local-evaluation.mjs --eval",
     "dev": "node scripts/dev.mjs",
     "dev:server": "npm run dev --workspace=apps/server",
     "dev:web": "npm run dev --workspace=apps/web",

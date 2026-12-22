@@ -354,6 +354,9 @@ export async function addToCart(user: AuthUser, dishId: string, quantity: number
   });
 
   if (existing) {
+    if (existing.quantity + quantity > 50) {
+      throw new CommerceError('INVALID_QUANTITY', 'A dish can have at most 50 servings in the cart.', 400);
+    }
     await prisma.cartItem.update({
       where: { id: existing.id },
       data: { quantity: existing.quantity + quantity },
@@ -368,6 +371,9 @@ export async function addToCart(user: AuthUser, dishId: string, quantity: number
 }
 
 export async function updateCartItem(user: AuthUser, dishId: string, quantity: number) {
+  if (!Number.isInteger(quantity) || quantity < 0 || quantity > 50) {
+    throw new CommerceError('INVALID_QUANTITY', 'Quantity must be an integer between 0 and 50.', 400);
+  }
   const cart = await prisma.cart.findUnique({ where: { userId: user.id } });
   if (!cart) return viewCart(user);
 
@@ -463,7 +469,7 @@ function computeCartHash(
   return crypto.createHash('sha256').update(`${restaurantId}:${normalized}`).digest('hex');
 }
 
-export async function previewOrder(user: AuthUser) {
+async function validateCheckoutCart(user: AuthUser) {
   const cart = await prisma.cart.findUnique({
     where: { userId: user.id },
     include: {
@@ -493,7 +499,13 @@ export async function previewOrder(user: AuthUser) {
       throw new CommerceError('DIET_VIOLATION', `Diet violation on ${item.dish.name}`, 400);
     }
   }
+  return cart;
+}
 
+export async function previewOrder(user: AuthUser) {
+  const cart = await validateCheckoutCart(user);
+  // The shared validation guarantees a restaurant exists.
+  if (!cart.restaurant) throw new CommerceError('EMPTY_CART', 'Your cart is empty.', 400);
   const summary = await viewCart(user);
   const cartHash = computeCartHash(cart.restaurant.id, summary.items);
   const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
@@ -555,6 +567,7 @@ export async function placeOrder(
     );
   }
 
+  await validateCheckoutCart(user);
   const cartSummary = await viewCart(user);
   if (!cartSummary.restaurant || cartSummary.items.length === 0) {
     throw new CommerceError('EMPTY_CART', 'Your cart is empty.', 400);

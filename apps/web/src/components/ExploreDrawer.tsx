@@ -5,7 +5,11 @@ import { ArrowLeft, Check, Clock, Flame, Heart, Minus, Plus, Search, Star } from
 import { twiggyApi } from '@/lib/api';
 import type { CartState, DishItem, RestaurantItem } from '@/types/twiggy';
 import { DietBadge } from './DietBadge';
-import { getDishImageUrl } from '@/lib/dishImages';
+import {
+  FALLBACK_FOOD_IMAGE_URL,
+  getDishImageUrl,
+  getRestaurantImageUrl,
+} from '@/lib/dishImages';
 
 const CUISINES = ['All', 'South Indian', 'North Indian', 'Biryani', 'Chinese', 'Street Food', 'Desserts'];
 
@@ -166,22 +170,44 @@ export function ExploreDrawer({
             <ArrowLeft className="w-3.5 h-3.5" /> Back to restaurants
           </button>
 
-          <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-xs">
-            <div className="flex items-center justify-between">
-              <h3 className="font-bold text-base text-zinc-900">{selected.name}</h3>
+          <div className="relative overflow-hidden rounded-3xl border border-zinc-200/80 shadow-sm h-40 sm:h-48">
+            <img
+              src={getRestaurantImageUrl(selected.name, selected.cuisine, selected.id)}
+              alt={selected.name}
+              onError={(e) => {
+                e.currentTarget.src = FALLBACK_FOOD_IMAGE_URL;
+              }}
+              className="h-full w-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/10" />
+            <div className="absolute top-3.5 right-3.5 flex items-center gap-2">
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-zinc-900 shadow-xs backdrop-blur-xs">
+                <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" /> {selected.rating}
+              </span>
               <span
-                className={`text-[10px] px-2.5 py-0.5 rounded-full font-semibold ${
+                className={`text-[10px] px-2.5 py-1 rounded-full font-bold tracking-wide shadow-xs ${
                   selected.is_open
-                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                    : 'bg-red-50 text-red-700 border border-red-200'
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-red-600 text-white'
                 }`}
               >
                 {selected.is_open ? 'OPEN' : 'CLOSED'}
               </span>
             </div>
-            <p className="text-xs text-zinc-600 mt-1">
-              {selected.cuisine} · ★ {selected.rating} · {selected.eta_minutes} mins
-            </p>
+            <div className="absolute bottom-3.5 left-4 right-4 text-white">
+              <h3 className="font-bold text-lg sm:text-xl tracking-tight drop-shadow-xs">
+                {selected.name}
+              </h3>
+              <p className="text-xs text-white/90 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span>{selected.cuisine}</span>
+                <span>·</span>
+                <span>{selected.city}</span>
+                <span>·</span>
+                <span className="inline-flex items-center gap-1">
+                  <Clock className="w-3 h-3" /> {selected.eta_minutes} mins
+                </span>
+              </p>
+            </div>
           </div>
 
           {!selected.is_open && (
@@ -239,7 +265,7 @@ export function ExploreDrawer({
               return (
                 <div
                   key={d.id}
-                  className="overflow-hidden rounded-2xl border border-zinc-200 bg-white flex flex-col justify-between shadow-2xs hover:border-zinc-300 transition"
+                  className="group overflow-hidden rounded-2xl border border-zinc-200/90 bg-white flex flex-col justify-between shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:border-orange-200 transition-all duration-200"
                 >
                   <div>
                     <div className="relative aspect-[16/10] w-full overflow-hidden bg-zinc-100">
@@ -247,22 +273,27 @@ export function ExploreDrawer({
                         src={getDishImageUrl(d.name, d.id, selected.cuisine)}
                         alt={d.name}
                         loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
+                        onError={(e) => {
+                          e.currentTarget.src = FALLBACK_FOOD_IMAGE_URL;
+                        }}
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
+                      <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/45 to-transparent" />
+                      <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-0.5 rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-semibold text-zinc-800 shadow-xs backdrop-blur-xs">
+                        <Flame className="w-3 h-3 text-[#EA580C]" /> {d.spice_level}/5
+                      </span>
+                      <span className="absolute bottom-2.5 left-2.5 rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-bold text-zinc-900 shadow-xs backdrop-blur-xs">
+                        ₹{d.price}
+                      </span>
                     </div>
                     <div className="p-3.5 pb-0">
                     <div className="flex items-center justify-between gap-2">
                       <DietBadge vegType={d.veg_type} jainFriendly={d.jain_friendly} />
-                      <span className="inline-flex items-center gap-0.5 text-[11px] text-zinc-500">
-                        <Flame className="w-3 h-3 text-[#EA580C]" /> {d.spice_level}/5
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 mt-2">
-                      <p className="text-sm font-semibold text-zinc-900">{d.name}</p>
-                      <button type="button" disabled={favoriteBusy} onClick={() => void toggleFavorite(d.id, selected.id)} aria-label={favorites[d.id] ? `Remove ${d.name} from favorites` : `Save ${d.name} to favorites`} aria-pressed={!!favorites[d.id]} className="p-2 text-orange-700">
-                        <Heart size={18} fill={favorites[d.id] ? 'currentColor' : 'none'} />
+                      <button type="button" disabled={favoriteBusy} onClick={() => void toggleFavorite(d.id, selected.id)} aria-label={favorites[d.id] ? `Remove ${d.name} from favorites` : `Save ${d.name} to favorites`} aria-pressed={!!favorites[d.id]} className="p-1.5 rounded-full text-orange-700 hover:bg-orange-50 transition cursor-pointer">
+                        <Heart size={17} fill={favorites[d.id] ? 'currentColor' : 'none'} />
                       </button>
                     </div>
+                    <p className="text-sm font-semibold text-zinc-900 mt-1.5 leading-snug">{d.name}</p>
                     {d.allergens.length > 0 && (
                       <p className="text-[11px] text-red-700 mt-0.5">
                         Contains: {d.allergens.join(', ')}
@@ -443,7 +474,7 @@ export function ExploreDrawer({
                 Showing {restaurants.length} restaurants in {city ?? 'your city'} · filtered for{' '}
                 <span className="font-semibold uppercase text-emerald-700">{diet ?? 'veg'}</span>
               </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {[...restaurants]
                 .filter((r) => !favoritesOnly || Object.values(favorites).includes(r.id))
                 .sort((a, b) => {
@@ -451,36 +482,56 @@ export function ExploreDrawer({
                   if (sortBy === 'rating') return b.rating - a.rating;
                   return 0;
                 })
-                .map((r) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  onClick={() => openMenu(r)}
-                  className="w-full text-left rounded-2xl border border-zinc-200 bg-white hover:border-[#EA580C] hover:shadow-sm p-4 transition cursor-pointer"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-sm text-zinc-900 truncate">{r.name}</span>
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-xs text-amber-800 font-semibold shrink-0">
-                      <Star className="w-3 h-3 fill-amber-500 text-amber-500" /> {r.rating}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-[11px] text-zinc-600 mt-2">
-                    <span>
-                      {r.cuisine} · {r.city}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="w-3 h-3" /> {r.eta_minutes}m ·{' '}
-                      <span
-                        className={
-                          r.is_open ? 'text-emerald-700 font-semibold' : 'text-red-700 font-semibold'
-                        }
-                      >
-                        {r.is_open ? 'Open' : 'Closed'}
-                      </span>
-                    </span>
-                  </div>
-                </button>
-              ))}
+                .map((r) => {
+                  const hasFav = Object.values(favorites).includes(r.id);
+                  return (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => openMenu(r)}
+                      className="group w-full text-left overflow-hidden rounded-2xl border border-zinc-200/90 bg-white shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:border-[#EA580C]/70 transition-all duration-200 cursor-pointer flex flex-col"
+                    >
+                      <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100">
+                        <img
+                          src={getRestaurantImageUrl(r.name, r.cuisine, r.id)}
+                          alt={r.name}
+                          loading="lazy"
+                          onError={(e) => {
+                            e.currentTarget.src = FALLBACK_FOOD_IMAGE_URL;
+                          }}
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                        <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/55 to-transparent" />
+                        <span
+                          className={`absolute top-2.5 left-2.5 text-[10px] px-2 py-0.5 rounded-full font-bold tracking-wide shadow-xs ${
+                            r.is_open ? 'bg-emerald-600 text-white' : 'bg-zinc-900/80 text-white'
+                          }`}
+                        >
+                          {r.is_open ? 'OPEN' : 'CLOSED'}
+                        </span>
+                        <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/95 text-xs text-zinc-900 font-bold shadow-xs backdrop-blur-xs">
+                          <Star className="w-3 h-3 fill-amber-500 text-amber-500" /> {r.rating}
+                        </span>
+                        <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/55 text-[11px] font-medium text-white backdrop-blur-xs">
+                          <Clock className="w-3 h-3" /> {r.eta_minutes} min
+                        </span>
+                        {hasFav && (
+                          <span className="absolute bottom-2.5 right-2.5 inline-flex items-center justify-center h-6 w-6 rounded-full bg-white/95 text-orange-600 shadow-xs">
+                            <Heart className="w-3.5 h-3.5 fill-current" />
+                          </span>
+                        )}
+                      </div>
+                      <div className="p-3.5">
+                        <h3 className="font-semibold text-sm text-zinc-900 truncate group-hover:text-[#EA580C] transition-colors">
+                          {r.name}
+                        </h3>
+                        <p className="text-xs text-zinc-500 mt-1 truncate">
+                          {r.cuisine} · {r.city}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
             </div>
             </>
           )}

@@ -53,7 +53,7 @@ export function isDishAllowedForDiet(
     case 'eggetarian':
       return dish.vegType === 'veg' || dish.vegType === 'egg';
     case 'nonveg':
-      return true;
+      return ['veg', 'egg', 'nonveg'].includes(dish.vegType);
     default:
       return dish.vegType === 'veg';
   }
@@ -63,10 +63,19 @@ export function hasAllergenConflict(
   userAllergens: string[],
   dishAllergens: string[],
 ): string[] {
-  const userSet = new Set(userAllergens.map((a) => a.trim().toLowerCase()).filter(Boolean));
-  return dishAllergens
-    .map((a) => a.trim().toLowerCase())
-    .filter((a) => userSet.has(a));
+  const aliases: Record<string, string> = {
+    peanuts: 'peanut', groundnut: 'peanut', groundnuts: 'peanut',
+    milk: 'dairy', butter: 'dairy', cheese: 'dairy',
+    eggs: 'egg', soya: 'soy', soybean: 'soy', soybeans: 'soy',
+    'tree nuts': 'tree_nut', 'tree nut': 'tree_nut', tree_nuts: 'tree_nut',
+    wheat: 'gluten', prawns: 'shellfish', shrimp: 'shellfish',
+  };
+  const normalize = (value: string) => {
+    const key = value.trim().toLowerCase().replace(/-/g, ' ');
+    return aliases[key] ?? key;
+  };
+  const userSet = new Set(userAllergens.map(normalize).filter(Boolean));
+  return [...new Set(dishAllergens.map(normalize).filter((a) => userSet.has(a)))];
 }
 
 function toRad(deg: number): number {

@@ -68,12 +68,18 @@ Point MCP Inspector, Cursor, or Claude Desktop (Streamable HTTP) to:
 ---
 
 ## Running Evals (M6)
-Set `GEMINI_API_KEY` (or `GROQ_API_KEY` / `OPENROUTER_API_KEY`) in `.env`, then run:
+Set `GEMINI_API_KEY` (or `GROQ_API_KEY` / `OPENROUTER_API_KEY`) in `.env`, then run the isolated evaluation:
 ```bash
-npx tsx evals/run-evals.ts --limit=25
+npm run eval:local
 ```
 
-### Observed Eval Results (20 Intents, Groq `openai/gpt-oss-20b`)
+The local runner uses a separate SQLite database seeded from the supplied catalogue. It calls the configured model provider and may incur charges. It leaves the application database untouched. Reports are written to `evals/results/latest.json`. The default run targets 25 eligible intents. Set `EVAL_LIMIT` to change the count or `EVAL_IDS` to a comma-separated list for a targeted run. A targeted report is written to `evals/results/targeted.json`.
+
+To continue an interrupted run with unchanged code, set `EVAL_RESUME=1` and run the same command. Set `EVAL_INPUT_USD_PER_MILLION` and `EVAL_OUTPUT_USD_PER_MILLION` to the provider's applicable rates to estimate cost. Without rates, cost is reported as unavailable. The runner exits unsuccessfully if fewer than 25 intents were evaluated or any checks fail.
+
+For local functional tests, run `npm run test:local`. The isolated runner requires no model calls for these tests.
+
+### Historical results (20 intents, Groq `openai/gpt-oss-20b`)
 | Metric | Result |
 |---|---|
 | Intents Run | 20 |
