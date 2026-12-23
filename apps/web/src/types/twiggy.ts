@@ -55,6 +55,10 @@ export interface OrderEventItem {
 export interface OrderState {
   id: string;
   status: string;
+  source?: 'MANUAL' | 'GENIE_AI' | 'MCP' | string;
+  payment_method?: string;
+  payment_status?: string;
+  transaction_id?: string | null;
   restaurant: { id: string; name: string };
   items?: CartItem[];
   total_amount: number;

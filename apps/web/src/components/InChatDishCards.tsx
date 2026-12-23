@@ -7,8 +7,9 @@ import { DietBadge } from './DietBadge';
 import { extractDishesFromTraces, type ExtractedDish } from '@/lib/dishRecommendations';
 import { FALLBACK_FOOD_IMAGE_URL, getDishImageUrl } from '@/lib/dishImages';
 
-export function InChatDishCards({ traces, cart, onAddDish, onUpdateQty, onPreviewCart, favorites, onToggleFavorite }: {
+export function InChatDishCards({ traces, assistantText, cart, onAddDish, onUpdateQty, onPreviewCart, favorites, onToggleFavorite }: {
   traces: ToolCallTrace[];
+  assistantText?: string;
   cart: CartState | null;
   onAddDish: (dishId: string, restaurantId: string, restaurantName: string, quantity: number) => Promise<void>;
   onUpdateQty: (dishId: string, qty: number) => Promise<void>;
@@ -16,7 +17,7 @@ export function InChatDishCards({ traces, cart, onAddDish, onUpdateQty, onPrevie
   favorites: Record<string, string>;
   onToggleFavorite: (id: string, restaurantId: string) => Promise<void>;
 }) {
-  const dishes = extractDishesFromTraces(traces);
+  const dishes = extractDishesFromTraces(traces, assistantText);
   if (!dishes.length) return null;
   return (
     <div className="mt-3 grid w-full max-w-2xl grid-cols-1 gap-2 sm:grid-cols-2">

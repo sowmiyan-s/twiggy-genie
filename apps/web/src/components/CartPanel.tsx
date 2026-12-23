@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Clock, Minus, Plus, ShoppingBag, Sparkles, Trash2 } from 'lucide-react';
+import { Clock, Loader2, Minus, Plus, ShoppingBag, Sparkles, Trash2 } from 'lucide-react';
 import type { CartState } from '@/types/twiggy';
+import { PaymentGatewayModal, type PaymentMethod } from './PaymentGatewayModal';
 
 type Preview = CartState & { confirmation_id: string; expires_at?: string };
 
@@ -13,7 +14,11 @@ interface CartPanelProps {
   onClear: () => void;
   onPreviewViaGenie: () => void;
   onReview: () => Promise<Preview>;
-  onDirectCheckout: (confirmationId: string, highValueConfirmed: boolean) => Promise<void>;
+  onDirectCheckout: (
+    confirmationId: string,
+    highValueConfirmed: boolean,
+    payment?: { paymentMethod: PaymentMethod; transactionId: string },
+  ) => Promise<void>;
 }
 
 export function CartPanel({
@@ -21,6 +26,7 @@ export function CartPanel({
 }: CartPanelProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [paymentOpen, setPaymentOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [ack, setAck] = useState(false);
   const [error, setError] = useState('');
@@ -60,18 +66,25 @@ export function CartPanel({
     }
   }
 
-  async function place() {
+  function openPayment() {
     if (!preview || busy || remaining === 0 || (preview.requires_high_value_confirmation && !ack)) return;
+    dialog.current?.close();
+    setPaymentOpen(true);
+  }
+
+  async function completePayment(paymentMethod: PaymentMethod, transactionId: string) {
+    if (!preview) return;
     setBusy(true);
     setError('');
     try {
-      await onDirectCheckout(preview.confirmation_id, ack);
-      dialog.current?.close();
+      await onDirectCheckout(preview.confirmation_id, ack, { paymentMethod, transactionId });
       setPreview(null);
+      setPaymentOpen(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not place order. Review again to retry.');
       setPreview(null);
-      dialog.current?.close();
+      setPaymentOpen(false);
+      throw err;
     } finally {
       setBusy(false);
     }
@@ -117,7 +130,9 @@ export function CartPanel({
           </div>
           <div className="flex gap-2">
             <button type="button" onClick={onPreviewViaGenie} className="flex-1 py-3 rounded-xl bg-zinc-100 text-sm font-semibold flex items-center justify-center gap-1"><Sparkles size={15} /> Ask Genie</button>
-            <button type="button" disabled={busy} onClick={review} className="flex-1 py-3 rounded-xl bg-orange-700 text-white text-sm font-semibold disabled:opacity-50">{busy ? 'Loading…' : 'Review Order'}</button>
+            <button type="button" disabled={busy} onClick={review} className="flex-1 py-3 rounded-xl bg-orange-700 text-white text-sm font-semibold disabled:opacity-50 inline-flex items-center justify-center gap-1.5">
+              {busy ? <><Loader2 className="w-4 h-4 animate-spin" /> Loading…</> : 'Review Order'}
+            </button>
           </div>
         </>
       )}
@@ -141,11 +156,21 @@ export function CartPanel({
             {preview.requires_high_value_confirmation && <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} /> I confirm this order above ₹2,000.</label>}
             <div className="flex gap-2">
               <button type="button" disabled={busy} onClick={() => dialog.current?.close()} className="flex-1 py-3 rounded-xl bg-zinc-100">Back</button>
-              <button type="button" disabled={busy || remaining === 0 || (preview.requires_high_value_confirmation && !ack)} onClick={place} className="flex-1 py-3 rounded-xl bg-orange-700 text-white font-semibold disabled:opacity-50">{busy ? 'Placing…' : 'Place Order'}</button>
+              <button type="button" disabled={busy || remaining === 0 || (preview.requires_high_value_confirmation && !ack)} onClick={openPayment} className="flex-1 py-3 rounded-xl bg-orange-700 text-white font-semibold disabled:opacity-50 cursor-pointer">
+                Proceed to Pay
+              </button>
             </div>
           </div>
         )}
       </dialog>
+      <PaymentGatewayModal
+        open={paymentOpen}
+        restaurantName={preview?.restaurant?.name ?? cart?.restaurant?.name ?? 'Twiggy Kitchen'}
+        totalAmount={preview?.total ?? cart?.total ?? 0}
+        itemCount={preview?.items.length ?? cart?.items.length ?? 0}
+        onClose={() => setPaymentOpen(false)}
+        onConfirmPayment={completePayment}
+      />
     </div>
   );
 }

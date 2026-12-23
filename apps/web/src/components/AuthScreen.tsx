@@ -1,21 +1,27 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Clock, Eye, EyeOff, Flame, ShieldCheck, Utensils } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Flame, Loader2, LogIn, Plus, Sparkles, UserPlus, X } from 'lucide-react';
 import { API_URL } from '@/lib/api';
 import type { DietType } from '@/types/twiggy';
 
 const CITIES = ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune'];
 const DIETS: DietType[] = ['veg', 'jain', 'eggetarian', 'nonveg'];
+const COMMON_ALLERGENS = ['peanut', 'tree_nut', 'shellfish', 'gluten', 'dairy', 'soy'];
 
 const HERO_DISH_IMAGE =
   'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=1200&q=85';
 
-export function AuthScreen({ onAuthenticated }: { onAuthenticated: (token: string) => void }) {
+export function AuthScreen({
+  onAuthenticated,
+}: {
+  onAuthenticated: (token: string, options?: { isNewAccount?: boolean }) => void;
+}) {
   const [authMode, setAuthMode] = useState<'quick' | 'login' | 'signup'>('quick');
   const [city, setCity] = useState('Bengaluru');
   const [diet, setDiet] = useState<DietType>('veg');
-  const [allergensText, setAllergensText] = useState('peanut');
+  const [allergens, setAllergens] = useState<string[]>(['peanut']);
+  const [customAllergen, setCustomAllergen] = useState('');
   const [budget, setBudget] = useState(500);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -24,14 +30,27 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: (token: strin
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  function toggleAllergen(item: string) {
+    setAllergens((prev) =>
+      prev.includes(item) ? prev.filter((a) => a !== item) : [...prev, item],
+    );
+  }
+
+  function addCustomAllergen() {
+    const val = customAllergen.trim().toLowerCase();
+    if (!val) return;
+    if (!allergens.includes(val)) {
+      setAllergens((prev) => [...prev, val]);
+    }
+    setCustomAllergen('');
+  }
+
+  const allDisplayAllergens = Array.from(new Set([...COMMON_ALLERGENS, ...allergens]));
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
     setLoading(true);
-    const allergens = allergensText
-      .split(',')
-      .map((s) => s.trim().toLowerCase())
-      .filter(Boolean);
 
     try {
       const endpoint =
@@ -49,10 +68,10 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: (token: strin
                 email,
                 password,
                 name: name.trim(),
-                city,
-                diet,
-                allergens,
-                defaultBudget: Number(budget),
+                city: 'Bengaluru',
+                diet: 'veg',
+                allergens: [],
+                defaultBudget: 500,
               }
             : { email, password };
 
@@ -63,7 +82,7 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: (token: strin
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Authentication failed');
-      onAuthenticated(data.token);
+      onAuthenticated(data.token, { isNewAccount: authMode === 'signup' });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Authentication failed');
     } finally {
@@ -72,103 +91,77 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: (token: strin
   }
 
   return (
-    <main className="min-h-dvh flex items-center justify-center bg-[#F4F3EF] p-4 sm:p-6 lg:p-10 text-zinc-900">
-      <div className="w-full max-w-5xl rounded-3xl overflow-hidden border border-zinc-200/90 bg-white shadow-xl shadow-zinc-900/5 grid grid-cols-1 lg:grid-cols-12">
-        {/* Left Full-Bleed Photography Panel (21st.dev Split Sign-In style) */}
-        <section className="relative hidden lg:flex lg:col-span-6 flex-col justify-between p-10 text-white min-h-[600px] bg-zinc-900">
-          <img
-            src={HERO_DISH_IMAGE}
-            alt="Freshly prepared Hyderabadi Biryani and Indian dishes"
-            fetchPriority="high"
-            width={1200}
-            height={1400}
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-t from-zinc-950/90 via-zinc-950/45 to-zinc-950/35"
-          />
+    <main className="min-h-dvh w-full grid grid-cols-1 lg:grid-cols-12 bg-white text-zinc-900">
+      {/* Left Full-Bleed Photography Panel */}
+      <section className="relative hidden lg:flex lg:col-span-6 xl:col-span-7 flex-col justify-between p-10 xl:p-14 text-white bg-zinc-900 overflow-hidden">
+        <img
+          src={HERO_DISH_IMAGE}
+          alt="Freshly prepared Hyderabadi Biryani and Indian dishes"
+          fetchPriority="high"
+          width={1200}
+          height={1400}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-zinc-950/90 via-zinc-950/35 to-zinc-950/25"
+        />
 
-          {/* Top Brand */}
-          <div className="relative z-10 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-[#EA580C] flex items-center justify-center text-white shadow-md">
-                <Flame className="w-5 h-5" />
-              </div>
-              <div>
-                <h1 className="font-bold text-lg tracking-tight text-white">Twiggy Genie</h1>
-                <p className="text-xs text-zinc-200">6 Indian Cities · 120+ Kitchens</p>
-              </div>
+        {/* Top Brand */}
+        <div className="relative z-10 flex items-center gap-3">
+          <div className="h-10 w-10 rounded-xl bg-[#EA580C] flex items-center justify-center text-white shadow-md">
+            <Flame className="w-5 h-5" />
+          </div>
+          <div>
+            <h1 className="font-bold text-lg tracking-tight text-white">Twiggy Genie</h1>
+            <p className="text-xs text-zinc-200">6 Indian Cities · 120+ Kitchens</p>
+          </div>
+        </div>
+
+        {/* Bottom Editorial Copy */}
+        <div className="relative z-10 max-w-lg space-y-2.5">
+          <h2 className="text-3xl xl:text-4xl font-bold leading-[1.15] tracking-tight text-white text-balance">
+            Great food, ordered safely in seconds.
+          </h2>
+          <p className="text-sm text-zinc-200 leading-relaxed">
+            3,000+ dishes across Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, and Pune with
+            built-in dietary guardrails and live delivery tracking.
+          </p>
+        </div>
+      </section>
+
+      {/* Right Full-Height Auth Form Panel */}
+      <section className="lg:col-span-6 xl:col-span-5 flex items-center justify-center p-6 sm:p-10 xl:p-14 bg-white">
+        <div className="w-full max-w-md">
+          <div className="flex items-center gap-2.5 mb-4 lg:hidden">
+            <div className="h-8 w-8 rounded-lg bg-[#EA580C] flex items-center justify-center text-white">
+              <Flame className="w-4 h-4" />
             </div>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-zinc-950/60 text-emerald-300 border border-white/15">
-              <ShieldCheck className="w-3.5 h-3.5" /> Diet &amp; Allergy Safe
-            </span>
+            <span className="font-bold text-lg text-zinc-900">Twiggy Genie</span>
           </div>
 
-          {/* Bottom Editorial Copy */}
-          <div className="relative z-10 space-y-5">
-            <div className="space-y-2.5">
-              <h2 className="text-3xl font-bold leading-[1.15] tracking-tight text-white">
-                Great food, ordered safely in seconds.
-              </h2>
-              <p className="text-sm text-zinc-200 leading-relaxed max-w-md">
-                Discover 3,000+ dishes across Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, and
-                Pune with built-in dietary guardrails and live delivery tracking.
+          <div className="lg:hidden relative overflow-hidden rounded-2xl mb-6 aspect-[16/9] bg-zinc-900">
+            <img
+              src={HERO_DISH_IMAGE}
+              alt="Freshly prepared Hyderabadi Biryani"
+              fetchPriority="high"
+              width={1200}
+              height={675}
+              className="h-full w-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/80 via-zinc-950/20 to-transparent flex items-end p-3.5">
+              <p className="text-xs font-semibold text-white">
+                120+ kitchens · 3,000+ dishes across 6 cities
               </p>
             </div>
-
-            <div className="grid grid-cols-3 gap-2.5 pt-1">
-              <div className="rounded-xl bg-zinc-950/65 border border-white/15 p-3">
-                <Utensils className="w-4 h-4 text-orange-400 mb-1" />
-                <p className="text-xs font-semibold text-white">Veg &amp; Jain</p>
-                <p className="text-[11px] text-zinc-300">Strict filtering</p>
-              </div>
-              <div className="rounded-xl bg-zinc-950/65 border border-white/15 p-3">
-                <ShieldCheck className="w-4 h-4 text-emerald-400 mb-1" />
-                <p className="text-xs font-semibold text-white">Allergy Safe</p>
-                <p className="text-[11px] text-zinc-300">Auto-blocked</p>
-              </div>
-              <div className="rounded-xl bg-zinc-950/65 border border-white/15 p-3">
-                <Clock className="w-4 h-4 text-orange-400 mb-1" />
-                <p className="text-xs font-semibold text-white">Live ETA</p>
-                <p className="text-[11px] text-zinc-300">Real-time track</p>
-              </div>
-            </div>
           </div>
-        </section>
 
-        {/* Right Auth Form Panel */}
-        <section className="lg:col-span-6 flex items-center justify-center p-6 sm:p-10">
-          <div className="w-full max-w-md">
-            <div className="flex items-center gap-2.5 mb-4 lg:hidden">
-              <div className="h-8 w-8 rounded-lg bg-[#EA580C] flex items-center justify-center text-white">
-                <Flame className="w-4 h-4" />
-              </div>
-              <span className="font-bold text-lg text-zinc-900">Twiggy Genie</span>
-            </div>
-
-            <div className="lg:hidden relative overflow-hidden rounded-2xl border border-zinc-200 mb-5 aspect-[16/9] bg-zinc-900">
-              <img
-                src={HERO_DISH_IMAGE}
-                alt="Freshly prepared Hyderabadi Biryani"
-                fetchPriority="high"
-                width={1200}
-                height={675}
-                className="h-full w-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/80 via-zinc-950/25 to-transparent flex items-end p-3.5">
-                <p className="text-xs font-semibold text-white">
-                  120+ kitchens · 3,000+ dishes across 6 cities
-                </p>
-              </div>
-            </div>
-
-            <h2 id="auth-heading" className="text-2xl font-bold text-zinc-900 tracking-tight">
-              Welcome to Twiggy Genie
-            </h2>
-            <p className="text-xs text-zinc-600 mt-1 mb-6">
-              Start with an instant guest profile or sign in to your account.
-            </p>
+          <h2 id="auth-heading" className="text-2xl font-bold text-zinc-900 tracking-tight">
+            Welcome to Twiggy Genie
+          </h2>
+          <p className="text-xs text-zinc-600 mt-1 mb-6">
+            Start with an instant guest profile or sign in to your account.
+          </p>
 
           <div
             role="tablist"
@@ -259,7 +252,7 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: (token: strin
               </>
             )}
 
-            {authMode !== 'login' && (
+            {authMode === 'quick' && (
               <>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
@@ -297,32 +290,66 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: (token: strin
                     </select>
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label htmlFor="auth-allergens" className="text-xs font-medium text-zinc-700">
-                      Allergens
-                    </label>
-                    <input
-                      id="auth-allergens"
-                      className="w-full mt-1 rounded-xl bg-zinc-50 border border-zinc-200 px-3.5 py-2.5 text-sm text-zinc-900 focus:bg-white"
-                      value={allergensText}
-                      onChange={(e) => setAllergensText(e.target.value)}
-                      placeholder="peanut, shellfish"
-                    />
+                <div>
+                  <span className="text-xs font-medium text-zinc-700 block mb-1.5">
+                    Allergens to Avoid
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {allDisplayAllergens.map((item) => {
+                      const active = allergens.includes(item);
+                      return (
+                        <button
+                          key={item}
+                          type="button"
+                          onClick={() => toggleAllergen(item)}
+                          aria-pressed={active}
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs border transition cursor-pointer ${
+                            active
+                              ? 'bg-red-50 border-red-300 text-red-800 font-semibold'
+                              : 'bg-zinc-50 border-zinc-200 text-zinc-600 hover:text-zinc-900'
+                          }`}
+                        >
+                          {item}
+                          {active ? <X className="w-3 h-3" /> : <Plus className="w-3 h-3 opacity-60" />}
+                        </button>
+                      );
+                    })}
                   </div>
-                  <div>
-                    <label htmlFor="auth-budget" className="text-xs font-medium text-zinc-700">
-                      Default Budget (₹)
-                    </label>
+                  <div className="flex gap-1.5 mt-2">
                     <input
-                      id="auth-budget"
-                      type="number"
-                      min={50}
-                      className="w-full mt-1 rounded-xl bg-zinc-50 border border-zinc-200 px-3.5 py-2.5 text-sm text-zinc-900 focus:bg-white"
-                      value={budget}
-                      onChange={(e) => setBudget(Number(e.target.value))}
+                      type="text"
+                      value={customAllergen}
+                      onChange={(e) => setCustomAllergen(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                          e.preventDefault();
+                          addCustomAllergen();
+                        }
+                      }}
+                      placeholder="Add custom allergen (e.g. sesame)"
+                      className="flex-1 rounded-xl bg-zinc-50 border border-zinc-200 px-3 py-1.5 text-xs text-zinc-900 focus:bg-white"
                     />
+                    <button
+                      type="button"
+                      onClick={addCustomAllergen}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-zinc-900 text-white text-xs font-medium cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Add
+                    </button>
                   </div>
+                </div>
+                <div>
+                  <label htmlFor="auth-budget" className="text-xs font-medium text-zinc-700">
+                    Default Budget (₹)
+                  </label>
+                  <input
+                    id="auth-budget"
+                    type="number"
+                    min={50}
+                    className="w-full mt-1 rounded-xl bg-zinc-50 border border-zinc-200 px-3.5 py-2.5 text-sm text-zinc-900 focus:bg-white"
+                    value={budget}
+                    onChange={(e) => setBudget(Number(e.target.value))}
+                  />
                 </div>
               </>
             )}
@@ -340,20 +367,41 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: (token: strin
             <button
               type="submit"
               disabled={loading}
-              className="btn-sheen w-full py-3 rounded-xl bg-[#EA580C] hover:bg-[#DC4C07] disabled:opacity-60 text-white font-semibold cursor-pointer"
+              className="btn-sheen w-full py-3 rounded-xl bg-[#EA580C] hover:bg-[#DC4C07] disabled:opacity-60 text-white font-semibold cursor-pointer inline-flex items-center justify-center gap-2"
             >
-              {loading
-                ? 'Starting session…'
-                : authMode === 'quick'
-                  ? 'Continue to Twiggy Genie'
-                  : authMode === 'login'
-                    ? 'Sign In'
-                    : 'Create Account'}
+              {loading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>
+                    {authMode === 'signup'
+                      ? 'Creating account…'
+                      : authMode === 'login'
+                        ? 'Signing in…'
+                        : 'Starting session…'}
+                  </span>
+                </>
+              ) : authMode === 'quick' ? (
+                <>
+                  <Sparkles className="w-4 h-4" />
+                  <span>Continue to Twiggy Genie</span>
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              ) : authMode === 'login' ? (
+                <>
+                  <LogIn className="w-4 h-4" />
+                  <span>Sign In</span>
+                </>
+              ) : (
+                <>
+                  <UserPlus className="w-4 h-4" />
+                  <span>Create Account</span>
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              )}
             </button>
           </form>
-          </div>
-        </section>
-      </div>
+        </div>
+      </section>
     </main>
   );
 }

@@ -44,8 +44,9 @@ export default function GeniePage() {
   const orderThreadMapRef = useRef<Record<string, string>>({});
   const threadsRef = useRef<ChatThread[]>([]);
   const placingOrderRef = useRef(false);
-  const [activeView, setActiveView] = useState<'chat' | 'explore' | 'orders' | 'dispatch'>('chat');
+  const [activeView, setActiveView] = useState<'chat' | 'explore' | 'orders' | 'transactions' | 'dispatch'>('chat');
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const [isOnboardingProfile, setIsOnboardingProfile] = useState(false);
   const [showMcpModal, setShowMcpModal] = useState(false);
   const [mobileTab, setMobileTab] = useState<'main' | 'cart'>('main');
 
@@ -127,13 +128,14 @@ export default function GeniePage() {
     twiggyApi
       .listChats(token)
       .then(async (d) => {
-        if (d.threads.length > 0) {
+        const emptyHead = d.threads.find((t) => (t.messages?.length ?? 0) === 0);
+        if (emptyHead) {
           setThreads(d.threads);
-          setActiveThreadId(d.threads[0].id);
-          setMessages(d.threads[0].messages ?? []);
+          setActiveThreadId(emptyHead.id);
+          setMessages([]);
         } else {
-          const created = await twiggyApi.createChat(token, 'Order Chat 1', []);
-          setThreads([created]);
+          const created = await twiggyApi.createChat(token, 'New Order Chat', []);
+          setThreads([created, ...d.threads]);
           setActiveThreadId(created.id);
           setMessages([]);
         }
@@ -215,7 +217,7 @@ export default function GeniePage() {
   }
 
   async function deleteThread(id: string) {
-    if (!token || threads.length <= 1) return;
+    if (!token) return;
     try {
       await twiggyApi.deleteChat(token, id);
     } catch (err) {
@@ -223,6 +225,19 @@ export default function GeniePage() {
       return;
     }
     const remaining = threads.filter((t) => t.id !== id);
+    if (remaining.length === 0) {
+      try {
+        const created = await twiggyApi.createChat(token, 'New Order Chat', []);
+        setThreads([created]);
+        setActiveThreadId(created.id);
+        setMessages([]);
+      } catch {
+        setThreads([]);
+        setActiveThreadId(null);
+        setMessages([]);
+      }
+      return;
+    }
     setThreads(remaining);
     if (activeThreadId === id && remaining[0]) {
       setActiveThreadId(remaining[0].id);
@@ -482,7 +497,17 @@ export default function GeniePage() {
   }
 
   if (!token) {
-    return <AuthScreen onAuthenticated={setToken} />;
+    return (
+      <AuthScreen
+        onAuthenticated={(newToken, options) => {
+          setToken(newToken);
+          if (options?.isNewAccount) {
+            setIsOnboardingProfile(true);
+            setShowProfileModal(true);
+          }
+        }}
+      />
+    );
   }
 
   return (
@@ -776,12 +801,13 @@ export default function GeniePage() {
               setMobileTab('main');
               void reviewCartInChat();
             }}
-            onDirectCheckout={async (confirmationId, highValueConfirmed) => {
+            onDirectCheckout={async (confirmationId, highValueConfirmed, payment) => {
               try {
                 const order = await twiggyApi.placeOrder(
                   token,
                   confirmationId,
                   highValueConfirmed,
+                  payment,
                 );
                 setOrders((prev) => [order, ...prev]);
                 setCart(null);
@@ -820,11 +846,16 @@ export default function GeniePage() {
 
       <ProfileModal
         open={showProfileModal}
+        isOnboarding={isOnboardingProfile}
         token={token}
         profile={profile}
-        onClose={() => setShowProfileModal(false)}
+        onClose={() => {
+          setShowProfileModal(false);
+          setIsOnboardingProfile(false);
+        }}
         onUpdated={(updated) => {
           setProfile(updated);
+          setIsOnboardingProfile(false);
           if (cart && cart.items.length > 0) {
             pushNotification(
               'Profile Updated',

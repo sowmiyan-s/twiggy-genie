@@ -259,7 +259,7 @@ export function ChatPanel({
           const hasRecommendations = !isUser && !isStreaming && !!m.toolCalls?.some(
             (t) => !t.isError && (t.name === 'search_restaurants' || t.name === 'get_menu'),
           ) && !m.toolCalls.some((t) => ['add_to_cart', 'update_cart_item', 'preview_order', 'place_order'].includes(t.name))
-            && extractDishesFromTraces(m.toolCalls).length > 0;
+            && extractDishesFromTraces(m.toolCalls, m.content).length > 0;
           const previewTrace = m.toolCalls?.find(
             (t) => t.name === 'preview_order' && !t.isError,
           );
@@ -355,6 +355,7 @@ export function ChatPanel({
                   )}
                   <InChatDishCards
                     traces={m.toolCalls}
+                    assistantText={m.content}
                     cart={cart}
                     onAddDish={onAddDish}
                     onUpdateQty={onUpdateQty}

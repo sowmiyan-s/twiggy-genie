@@ -670,10 +670,17 @@ export async function previewOrder(user: AuthUser) {
   };
 }
 
+export interface PlaceOrderOptions {
+  source?: 'MANUAL' | 'GENIE_AI' | 'MCP';
+  paymentMethod?: string;
+  transactionId?: string;
+}
+
 export async function placeOrder(
   user: AuthUser,
   confirmationId: string,
   highValueConfirmed = false,
+  options: PlaceOrderOptions = {},
 ) {
   if (!confirmationId) {
     throw new CommerceError(
@@ -727,6 +734,11 @@ export async function placeOrder(
     );
   }
 
+  const source = options.source ?? 'MANUAL';
+  const paymentMethod = options.paymentMethod?.trim() || 'UPI';
+  const transactionId =
+    options.transactionId?.trim() || `TXN-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+
   const order = await prisma.$transaction(async (tx) => {
     await tx.orderConfirmation.update({
       where: { id: confirmation.id },
@@ -741,10 +753,14 @@ export async function placeOrder(
         totalAmount: cartSummary.total,
         status: 'PLACED',
         etaMinutes: cartSummary.eta_minutes,
+        source,
+        paymentMethod,
+        paymentStatus: 'PAID',
+        transactionId,
         events: {
           create: {
             status: 'PLACED',
-            message: 'Order placed and sent to restaurant',
+            message: `Order placed via ${source === 'GENIE_AI' ? 'Genie AI' : source === 'MCP' ? 'MCP Agent' : 'Manual Checkout'} (${paymentMethod} · ${transactionId})`,
           },
         },
       },
@@ -771,6 +787,10 @@ export async function placeOrder(
   return {
     id: order.id,
     status: order.status,
+    source: order.source,
+    payment_method: order.paymentMethod,
+    payment_status: order.paymentStatus,
+    transaction_id: order.transactionId,
     restaurant: { id: order.restaurant.id, name: order.restaurant.name },
     items: cartSummary.items,
     total_amount: order.totalAmount,
@@ -794,6 +814,10 @@ export async function listOrders(user: AuthUser) {
     orders: orders.map((o) => ({
       id: o.id,
       status: o.status,
+      source: o.source,
+      payment_method: o.paymentMethod,
+      payment_status: o.paymentStatus,
+      transaction_id: o.transactionId,
       restaurant: { id: o.restaurant.id, name: o.restaurant.name },
       items: JSON.parse(o.itemsJson),
       total_amount: o.totalAmount,
@@ -840,6 +864,10 @@ export async function trackOrder(user: AuthUser, orderId?: string | null) {
   return {
     id: order.id,
     status: order.status,
+    source: order.source,
+    payment_method: order.paymentMethod,
+    payment_status: order.paymentStatus,
+    transaction_id: order.transactionId,
     restaurant: { id: order.restaurant.id, name: order.restaurant.name },
     items: JSON.parse(order.itemsJson),
     total_amount: order.totalAmount,
@@ -906,7 +934,7 @@ export async function cancelOrder(user: AuthUser, orderId: string) {
   const updated = await prisma.$transaction([
     prisma.order.update({
       where: { id: order.id },
-      data: { status: 'CANCELLED' },
+      data: { status: 'CANCELLED', paymentStatus: 'REFUNDED' },
     }),
     prisma.orderEvent.create({
       data: {

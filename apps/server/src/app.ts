@@ -367,9 +367,15 @@ export function createApp() {
         .object({
           confirmation_id: z.string().optional().default(''),
           high_value_confirmed: z.boolean().optional().default(false),
+          payment_method: z.string().optional(),
+          transaction_id: z.string().optional(),
         })
         .parse(req.body ?? {});
-      const order = await placeOrder(req.user!, body.confirmation_id, body.high_value_confirmed);
+      const order = await placeOrder(req.user!, body.confirmation_id, body.high_value_confirmed, {
+        source: 'MANUAL',
+        paymentMethod: body.payment_method,
+        transactionId: body.transaction_id,
+      });
       res.status(201).json(order);
     } catch (err) {
       next(err);

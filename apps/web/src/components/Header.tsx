@@ -10,6 +10,7 @@ import {
   MessageSquare,
   Package,
   Plug,
+  Receipt,
   SlidersHorizontal,
   Store,
   Truck,
@@ -20,8 +21,8 @@ import { NotificationCenter } from './NotificationCenter';
 
 interface HeaderProps {
   profile: UserProfile | null;
-  activeView: 'chat' | 'explore' | 'orders' | 'dispatch';
-  onChangeView: (view: 'chat' | 'explore' | 'orders' | 'dispatch') => void;
+  activeView: 'chat' | 'explore' | 'orders' | 'transactions' | 'dispatch';
+  onChangeView: (view: 'chat' | 'explore' | 'orders' | 'transactions' | 'dispatch') => void;
   activeOrdersCount?: number;
   onOpenProfile: () => void;
   onOpenMcp: () => void;
@@ -99,6 +100,17 @@ export function Header({
                 {activeOrdersCount}
               </span>
             )}
+          </Link>
+          <Link
+            href="/transactions"
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer ${
+              activeView === 'transactions'
+                ? 'bg-white text-zinc-900 shadow-2xs'
+                : 'text-zinc-600 hover:text-zinc-900'
+            }`}
+          >
+            <Receipt className="w-3.5 h-3.5 text-[#EA580C]" />
+            Transactions
           </Link>
           {profile?.role === 'ADMIN' && (
             <button

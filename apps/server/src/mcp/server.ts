@@ -155,6 +155,7 @@ export function createUserMcpServer(user: AuthUser): McpServer {
           user,
           String(args.confirmation_id),
           Boolean(args.high_value_confirmed ?? false),
+          { source: 'MCP' },
         ),
       ),
   );

@@ -230,11 +230,19 @@ export function OrdersView({
                   {/* Row 1: Restaurant + Status + Total */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <h3 className="font-semibold text-sm text-zinc-900 truncate">
-                        {order.restaurant.name}
+                      <h3 className="font-semibold text-sm text-zinc-900 truncate flex items-center gap-2">
+                        <span className="truncate">{order.restaurant.name}</span>
+                        <span className="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-medium bg-zinc-100 text-zinc-700 border border-zinc-200">
+                          {order.source === 'GENIE_AI'
+                            ? 'Genie AI'
+                            : order.source === 'MCP'
+                              ? 'MCP Agent'
+                              : 'Manual'}
+                        </span>
                       </h3>
                       <p className="text-xs text-zinc-500 mt-0.5 truncate">
                         {order.items?.map((i) => `${i.quantity}× ${i.name}`).join(', ') || 'Order items'}
+                        {order.transaction_id ? ` · ${order.transaction_id}` : ''}
                       </p>
                     </div>
                     <div className="text-right shrink-0">

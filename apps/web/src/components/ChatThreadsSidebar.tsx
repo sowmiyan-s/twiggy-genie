@@ -50,18 +50,21 @@ export function ChatThreadsSidebar({
                 className="flex-1 min-w-0 flex items-center gap-2 text-left cursor-pointer"
               >
                 <MessageSquare className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">{t.title}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate">{t.title}</span>
+                  <span className="block text-[10px] font-mono text-zinc-400 truncate">
+                    #{t.id.slice(-6)}
+                  </span>
+                </span>
               </button>
-              {threads.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => onDelete(t.id)}
-                  aria-label={`Delete ${t.title}`}
-                  className="opacity-0 group-hover:opacity-100 p-1 text-zinc-400 hover:text-red-600 cursor-pointer"
-                >
-                  <Trash2 className="w-3 h-3" />
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => onDelete(t.id)}
+                aria-label={`Delete ${t.title}`}
+                className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1 text-zinc-400 hover:text-red-600 cursor-pointer"
+              >
+                <Trash2 className="w-3 h-3" />
+              </button>
             </div>
           );
         })}

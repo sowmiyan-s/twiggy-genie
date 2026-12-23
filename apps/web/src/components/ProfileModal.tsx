@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { Check, Loader2, MapPin, Plus, ShieldAlert, Utensils, Wallet, X } from 'lucide-react';
 import { twiggyApi } from '@/lib/api';
 import type { DietType, UserProfile } from '@/types/twiggy';
 
@@ -11,13 +11,21 @@ const COMMON_ALLERGENS = ['peanut', 'tree_nut', 'shellfish', 'gluten', 'dairy', 
 
 interface ProfileModalProps {
   open: boolean;
+  isOnboarding?: boolean;
   token: string;
   profile: UserProfile | null;
   onClose: () => void;
   onUpdated: (profile: UserProfile) => void;
 }
 
-export function ProfileModal({ open, token, profile, onClose, onUpdated }: ProfileModalProps) {
+export function ProfileModal({
+  open,
+  isOnboarding = false,
+  token,
+  profile,
+  onClose,
+  onUpdated,
+}: ProfileModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [city, setCity] = useState(profile?.city ?? 'Bengaluru');
   const [address, setAddress] = useState(profile?.address ?? '');
@@ -93,14 +101,21 @@ export function ProfileModal({ open, token, profile, onClose, onUpdated }: Profi
       }}
       className="m-auto w-full max-w-md rounded-3xl border border-[#E5E2DC] bg-white text-zinc-900 p-6 shadow-xl"
     >
-      <div className="flex items-center justify-between mb-4">
-        <h2 id="profile-modal-title" className="text-lg font-bold">
-          Dietary &amp; Delivery Profile
-        </h2>
+      <div className="flex items-start justify-between mb-4 gap-3">
+        <div>
+          <h2 id="profile-modal-title" className="text-lg font-bold text-zinc-900">
+            {isOnboarding ? 'Set Up Your Preferences' : 'Dietary & Delivery Profile'}
+          </h2>
+          {isOnboarding && (
+            <p className="text-xs text-zinc-600 mt-0.5">
+              Choose your city, diet, and any allergens so Genie only recommends safe dishes.
+            </p>
+          )}
+        </div>
         <button
           type="button"
           onClick={onClose}
-          className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-[#F3F2EE] cursor-pointer"
+          className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-[#F3F2EE] cursor-pointer shrink-0"
           aria-label="Close"
         >
           <X className="w-4 h-4" />
@@ -110,8 +125,8 @@ export function ProfileModal({ open, token, profile, onClose, onUpdated }: Profi
       <form onSubmit={handleSave} className="space-y-4 text-sm">
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label htmlFor="prof-city" className="text-xs font-medium text-zinc-700">
-              City
+            <label htmlFor="prof-city" className="inline-flex items-center gap-1 text-xs font-medium text-zinc-700">
+              <MapPin className="w-3.5 h-3.5 text-[#EA580C]" /> City
             </label>
             <select
               id="prof-city"
@@ -127,8 +142,8 @@ export function ProfileModal({ open, token, profile, onClose, onUpdated }: Profi
             </select>
           </div>
           <div>
-            <label htmlFor="prof-diet" className="text-xs font-medium text-zinc-700">
-              Diet
+            <label htmlFor="prof-diet" className="inline-flex items-center gap-1 text-xs font-medium text-zinc-700">
+              <Utensils className="w-3.5 h-3.5 text-[#EA580C]" /> Diet
             </label>
             <select
               id="prof-diet"
@@ -159,8 +174,8 @@ export function ProfileModal({ open, token, profile, onClose, onUpdated }: Profi
         </div>
 
         <div>
-          <span className="text-xs font-medium text-zinc-700 block mb-1.5">
-            Allergies &amp; Ingredients to Avoid
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-zinc-700 mb-1.5">
+            <ShieldAlert className="w-3.5 h-3.5 text-red-600" /> Allergies &amp; Ingredients to Avoid
           </span>
           <div className="flex flex-wrap gap-1.5">
             {allDisplayAllergens.map((item) => {
@@ -171,13 +186,14 @@ export function ProfileModal({ open, token, profile, onClose, onUpdated }: Profi
                   type="button"
                   onClick={() => toggleAllergen(item)}
                   aria-pressed={active}
-                  className={`px-2.5 py-1 rounded-full text-xs border transition cursor-pointer ${
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs border transition cursor-pointer ${
                     active
                       ? 'bg-red-50 border-red-300 text-red-800 font-semibold'
                       : 'bg-[#F3F2EE] border-[#E5E2DC] text-zinc-600 hover:text-zinc-900'
                   }`}
                 >
                   {item}
+                  {active ? <X className="w-3 h-3" /> : <Plus className="w-3 h-3 opacity-60" />}
                 </button>
               );
             })}
@@ -188,7 +204,7 @@ export function ProfileModal({ open, token, profile, onClose, onUpdated }: Profi
               value={customAllergen}
               onChange={(e) => setCustomAllergen(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') {
+                if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
                   e.preventDefault();
                   addCustomAllergen();
                 }
@@ -199,16 +215,16 @@ export function ProfileModal({ open, token, profile, onClose, onUpdated }: Profi
             <button
               type="button"
               onClick={addCustomAllergen}
-              className="px-3 py-1.5 rounded-xl bg-zinc-900 text-white text-xs font-medium cursor-pointer"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-zinc-900 text-white text-xs font-medium cursor-pointer"
             >
-              Add
+              <Plus className="w-3.5 h-3.5" /> Add
             </button>
           </div>
         </div>
 
         <div>
-          <label htmlFor="prof-budget" className="text-xs font-medium text-zinc-700">
-            Default Budget (₹)
+          <label htmlFor="prof-budget" className="inline-flex items-center gap-1 text-xs font-medium text-zinc-700">
+            <Wallet className="w-3.5 h-3.5 text-[#EA580C]" /> Default Budget (₹)
           </label>
           <input
             id="prof-budget"
@@ -232,14 +248,24 @@ export function ProfileModal({ open, token, profile, onClose, onUpdated }: Profi
             onClick={onClose}
             className="px-4 py-2 rounded-xl bg-[#F3F2EE] text-zinc-700 text-xs font-medium cursor-pointer"
           >
-            Cancel
+            {isOnboarding ? 'Skip for now' : 'Cancel'}
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="px-4 py-2 rounded-xl bg-[#EA580C] hover:bg-[#DC4C07] text-white text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#EA580C] hover:bg-[#DC4C07] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer"
           >
-            {saving ? 'Saving…' : 'Save Profile'}
+            {saving ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <span>Saving…</span>
+              </>
+            ) : (
+              <>
+                <Check className="w-3.5 h-3.5" />
+                <span>{isOnboarding ? 'Save Preferences' : 'Save Profile'}</span>
+              </>
+            )}
           </button>
         </div>
       </form>

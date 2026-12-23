@@ -27,7 +27,10 @@ export interface ExtractedDish {
   allergens: string[];
 }
 
-export function extractDishesFromTraces(traces: ToolCallTrace[]): ExtractedDish[] {
+export function extractDishesFromTraces(
+  traces: ToolCallTrace[],
+  assistantText?: string,
+): ExtractedDish[] {
   const seen = new Set<string>();
   const dishes: ExtractedDish[] = [];
 
@@ -98,6 +101,21 @@ export function extractDishesFromTraces(traces: ToolCallTrace[]): ExtractedDish[
     }
   }
 
-  return dishes.slice(0, 6);
+  if (assistantText && assistantText.trim().length > 0) {
+    const lowerText = assistantText.toLowerCase();
+    const mentioned = dishes.filter((d) => {
+      const dishLower = d.name.toLowerCase();
+      const baseName = dishLower.replace(/\s*\([^)]*\)\s*/g, '').trim();
+      const restLower = d.restaurantName.toLowerCase();
+      const dishMatched = lowerText.includes(dishLower) || (baseName.length > 2 && lowerText.includes(baseName));
+      const restMatched = !restLower || lowerText.includes(restLower) || !dishes.some((other) => lowerText.includes(other.restaurantName.toLowerCase()));
+      return dishMatched && restMatched;
+    });
+    if (mentioned.length > 0) {
+      return mentioned.slice(0, 6);
+    }
+  }
+
+  return dishes.slice(0, 3);
 }
 

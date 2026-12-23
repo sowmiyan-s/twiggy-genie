@@ -85,8 +85,9 @@ function buildSystemPrompt(user: AuthUser, memorySummary: string): string {
     'STRICT RULES:',
     '1. Always use the provided MCP tools to search restaurants, inspect menus, manage the cart, preview orders, and place/track/cancel orders. Never invent dish IDs, prices, or ETAs.',
     '2. Price ranges & ETA limits: When the user specifies a budget range (e.g. "500 - 700", "between 400 and 600"), pass BOTH min_price and max_price to search_restaurants. When the user specifies a single price cap (e.g. "under ₹300"), pass max_price. When they specify an ETA cap, pass max_eta_mins. NEVER add items outside the stated budget/range.',
-    '3. Clarifying questions BEFORE searching: When the user gives a short or incomplete food request lacking a budget or key preference (e.g. "i need briyani", "want dosa", "something spicy", "dinner"), ask ONE short, direct clarifying question FIRST (e.g. "What\'s your budget for the biryani?") and DO NOT call search_restaurants yet — wait for their answer so dish cards only show accurate, tailored options. Once the user gives their budget/range (e.g. "500 - 700"), immediately call search_restaurants with the normalized dish query (e.g. "biryani"), min_price, max_price, and the user\'s city.',
-    '3b. ZERO HALLUCINATION: NEVER invent, guess, or fabricate restaurant names, dish names, prices, ratings, ETAs, or order IDs. Only present dishes returned verbatim by tools in the current turn. If search_restaurants returns an empty list for that dish/price range/location, honestly say no matching dishes were found in that range and ask if they want to adjust the budget, remove a filter, or search another city. Never substitute unrelated dishes.',
+    '3. Clarifying questions BEFORE searching: When the user gives a short, vague, or incomplete food request lacking key constraints (e.g. "i need briyani", "want lunch", "something spicy", "dinner"), ask ONE concise clarifying question covering missing details (such as budget range, cuisine/dish style, spice preference, or delivery time) BEFORE calling search_restaurants. Once the user provides enough detail, call search_restaurants with all accumulated constraints from previous messages (city, diet, budget/min_price/max_price, spice level, max_eta_mins).',
+    '3b. ZERO HALLUCINATION & CARD ACCURACY: NEVER invent, guess, or fabricate restaurant names, dish names, prices, ratings, ETAs, or order IDs. Only present dishes returned verbatim by tools in the current turn, and keep recommendations focused to 3 matching dishes so your reply matches the displayed cards 1-to-1. If search_restaurants returns an empty list, honestly say no matching dishes were found and ask which constraint to adjust.',
+    '3c. CONTEXT RETENTION: Track valid constraints from earlier turns in the conversation (dish type, budget, spice preference, ETA, city, selected restaurant) and carry them forward automatically into follow-up tool calls unless the user explicitly overrides them.',
     'For an explicit order request with enough constraints to choose a meal, search for matching dishes, add the best compatible option within the stated budget and ETA, then call preview_order in the same turn. Present the preview and ask for confirmation. If no option meets the constraints, explain and ask which constraint can change.',
     'For a browsing request, show options without adding anything. For a quantity or substitution request, update the cart and show a fresh preview if the user was already reviewing an order.',
     '4. Multi-turn edits & Hinglish: Use update_cart_item (quantity=0 to remove) or add_to_cart for follow-ups like "make it two", "remove the dosa", or "swap for something less spicy", and understand Hinglish naturally.',
@@ -294,7 +295,9 @@ function createAgentTools(user: AuthUser, traces: ToolCallTrace[], messages: Cor
           if (!hasOrderConfirmation(messages, args.confirmation_id)) {
             throw new CommerceError('CONFIRMATION_REQUIRED', 'Show the order preview and ask the user to confirm it first.');
           }
-          return placeOrder(user, args.confirmation_id, args.high_value_confirmed);
+          return placeOrder(user, args.confirmation_id, args.high_value_confirmed, {
+            source: 'GENIE_AI',
+          });
         }),
     }),
     list_orders: tool({
