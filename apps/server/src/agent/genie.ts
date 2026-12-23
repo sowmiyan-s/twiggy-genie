@@ -48,10 +48,18 @@ function getModelCandidates() {
       apiKey: process.env.GROQ_API_KEY,
       baseURL: 'https://api.groq.com/openai/v1',
     });
-    if (envModel && !envModel.startsWith('gemini') && !envModel.startsWith('google/')) {
+    const groqModels = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'];
+    if (
+      envModel &&
+      !envModel.startsWith('gemini') &&
+      !envModel.startsWith('google/') &&
+      !groqModels.includes(envModel)
+    ) {
       models.push(groq(envModel));
     }
-    models.push(groq('openai/gpt-oss-120b'), groq('openai/gpt-oss-20b'));
+    for (const gm of groqModels) {
+      models.push(groq(gm));
+    }
   }
   if (process.env.OPENROUTER_API_KEY) {
     const openrouter = createOpenAI({

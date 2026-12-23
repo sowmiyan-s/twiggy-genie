@@ -11,6 +11,7 @@ describe('Conversational order confirmation', () => {
     expect(hasOrderConfirmation([{ role: 'user', content: 'Order dosa' }, preview, { role: 'user', content: 'Looks good' }], 'preview-1')).toBe(true);
     expect(hasOrderConfirmation(messages, 'preview-2')).toBe(false);
     expect(hasOrderConfirmation([{ role: 'user', content: 'Place the order' }], 'preview-1')).toBe(false);
+    expect(hasOrderConfirmation([{ role: 'user', content: 'Order dosa' }, { role: 'assistant', content: 'Error referencing preview-1' }, { role: 'user', content: 'Ok' }], 'preview-1')).toBe(false);
     expect(hasOrderConfirmation([preview, { role: 'user', content: 'Yes, but make it two' }], 'preview-1')).toBe(false);
   });
 });

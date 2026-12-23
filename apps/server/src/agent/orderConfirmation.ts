@@ -19,7 +19,6 @@ export function hasOrderConfirmation(messages: CoreMessage[], confirmationId: st
   const priorText = textOf(priorAssistant);
   return (
     confirmed &&
-    (priorText.includes(`"confirmation_id":"${confirmationId}"`) ||
-      priorText.includes(confirmationId))
+    priorText.includes(`"confirmation_id":"${confirmationId}"`)
   );
 }

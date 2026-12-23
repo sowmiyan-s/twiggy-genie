@@ -190,9 +190,12 @@ export async function searchRestaurants(user: AuthUser, params: SearchRestaurant
           ? { vegType: { in: ['veg', 'egg'] } }
           : {};
 
+  const canonicalCities = new Set(['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune']);
+  const dbCityFilter = cityFilter && canonicalCities.has(cityFilter) ? cityFilter : undefined;
+
   const restaurants = await prisma.restaurant.findMany({
     where: {
-      ...(cityFilter ? { city: cityFilter } : {}),
+      ...(dbCityFilter ? { city: dbCityFilter } : {}),
       ...(params.cuisine ? { cuisine: { contains: params.cuisine } } : {}),
       ...(params.min_rating !== undefined ? { rating: { gte: params.min_rating } } : {}),
       ...(params.open_only ? { isOpen: true } : {}),

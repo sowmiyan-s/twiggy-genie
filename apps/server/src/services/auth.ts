@@ -88,11 +88,13 @@ export async function requireAuth(req: AuthedRequest, res: Response, next: NextF
   const paramToken = typeof req.params?.token === 'string' ? req.params.token.trim() : undefined;
 
   let authHeaderToken: string | undefined;
-  if (header?.startsWith('Bearer ')) {
-    authHeaderToken = header.slice(7).trim();
-  } else if (header?.startsWith('Basic ')) {
+  const bearerMatch = header?.match(/^bearer\s+(.+)$/i);
+  const basicMatch = header?.match(/^basic\s+(.+)$/i);
+  if (bearerMatch) {
+    authHeaderToken = bearerMatch[1].trim();
+  } else if (basicMatch) {
     try {
-      const decoded = Buffer.from(header.slice(6).trim(), 'base64').toString('utf8');
+      const decoded = Buffer.from(basicMatch[1].trim(), 'base64').toString('utf8');
       const sep = decoded.indexOf(':');
       if (sep >= 0) {
         const userPart = decoded.slice(0, sep).trim();

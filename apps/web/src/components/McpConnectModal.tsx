@@ -6,6 +6,27 @@ import { API_URL } from '@/lib/api';
 
 type ClientTab = 'single' | 'claude' | 'cursor' | 'query' | 'headers';
 
+function CopyButton({
+  copied,
+  onCopy,
+  label = 'Copy',
+}: {
+  copied: boolean;
+  onCopy: () => void;
+  label?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onCopy}
+      className="inline-flex items-center gap-1 text-[#EA580C] font-semibold hover:underline cursor-pointer shrink-0"
+    >
+      {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+      {copied ? 'Copied' : label}
+    </button>
+  );
+}
+
 export function McpConnectModal({
   open,
   token,
@@ -16,8 +37,15 @@ export function McpConnectModal({
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [tab, setTab] = useState<ClientTab>('single');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -65,21 +93,9 @@ export function McpConnectModal({
 
   async function copyText(text: string, key: string) {
     await navigator.clipboard?.writeText(text).catch(() => {});
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     setCopiedKey(key);
-    setTimeout(() => setCopiedKey(null), 1500);
-  }
-
-  function CopyButton({ text, id, label = 'Copy' }: { text: string; id: string; label?: string }) {
-    return (
-      <button
-        type="button"
-        onClick={() => copyText(text, id)}
-        className="inline-flex items-center gap-1 text-[#EA580C] font-semibold hover:underline cursor-pointer shrink-0"
-      >
-        {copiedKey === id ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-        {copiedKey === id ? 'Copied' : label}
-      </button>
-    );
+    copyTimerRef.current = setTimeout(() => setCopiedKey(null), 1500);
   }
 
   return (
@@ -151,7 +167,7 @@ export function McpConnectModal({
           <div>
             <div className="flex items-center justify-between mb-1">
               <span className="text-zinc-600 font-medium">Path-Token MCP URL</span>
-              <CopyButton text={singleUrl} id="single" label="Copy URL" />
+              <CopyButton copied={copiedKey === 'single'} onCopy={() => copyText(singleUrl, 'single')} label="Copy URL" />
             </div>
             <div className="rounded-xl bg-[#F3F2EE] border border-[#E5E2DC] px-3 py-2.5 font-mono text-[11px] text-zinc-900 break-all">
               {singleUrl}
@@ -160,7 +176,7 @@ export function McpConnectModal({
           <div>
             <div className="flex items-center justify-between mb-1">
               <span className="text-zinc-600 font-medium">Quick test (cURL)</span>
-              <CopyButton text={curlSnippet} id="curl" label="Copy cURL" />
+              <CopyButton copied={copiedKey === 'curl'} onCopy={() => copyText(curlSnippet, 'curl')} label="Copy cURL" />
             </div>
             <pre className="rounded-xl bg-[#F3F2EE] border border-[#E5E2DC] p-2.5 font-mono text-[10px] text-zinc-800 overflow-x-auto">
               {curlSnippet}
@@ -176,7 +192,7 @@ export function McpConnectModal({
           </p>
           <div className="flex items-center justify-between mb-1">
             <span className="text-zinc-600 font-medium">claude_desktop_config.json</span>
-            <CopyButton text={claudeBridgeConfig} id="claude" label="Copy JSON" />
+            <CopyButton copied={copiedKey === 'claude'} onCopy={() => copyText(claudeBridgeConfig, 'claude')} label="Copy JSON" />
           </div>
           <pre className="rounded-xl bg-[#F3F2EE] border border-[#E5E2DC] p-3 font-mono text-[11px] text-zinc-800 overflow-x-auto">
             {claudeBridgeConfig}
@@ -190,7 +206,7 @@ export function McpConnectModal({
             <span className="text-zinc-600 font-medium">
               Streamable HTTP Config (Cursor / Windsurf / MCP Inspector)
             </span>
-            <CopyButton text={cursorConfig} id="cursor" label="Copy JSON" />
+            <CopyButton copied={copiedKey === 'cursor'} onCopy={() => copyText(cursorConfig, 'cursor')} label="Copy JSON" />
           </div>
           <pre className="rounded-xl bg-[#F3F2EE] border border-[#E5E2DC] p-3 font-mono text-[11px] text-zinc-800 overflow-x-auto">
             {cursorConfig}
@@ -206,7 +222,7 @@ export function McpConnectModal({
           <div>
             <div className="flex items-center justify-between mb-1">
               <span className="text-zinc-600 font-medium">Query-Token MCP URL</span>
-              <CopyButton text={queryUrl} id="query" label="Copy URL" />
+              <CopyButton copied={copiedKey === 'query'} onCopy={() => copyText(queryUrl, 'query')} label="Copy URL" />
             </div>
             <div className="rounded-xl bg-[#F3F2EE] border border-[#E5E2DC] px-3 py-2.5 font-mono text-[11px] text-zinc-900 break-all">
               {queryUrl}
@@ -220,7 +236,7 @@ export function McpConnectModal({
           <div>
             <div className="flex items-center justify-between mb-1">
               <span className="text-zinc-600 font-medium">Base MCP Endpoint</span>
-              <CopyButton text={mcpUrl} id="url" label="Copy URL" />
+              <CopyButton copied={copiedKey === 'url'} onCopy={() => copyText(mcpUrl, 'url')} label="Copy URL" />
             </div>
             <div className="rounded-xl bg-[#F3F2EE] border border-[#E5E2DC] px-3 py-2 font-mono text-[11px] text-zinc-900">
               {mcpUrl}
@@ -230,7 +246,7 @@ export function McpConnectModal({
           <div>
             <div className="flex items-center justify-between mb-1">
               <span className="text-zinc-600 font-medium">Your Token</span>
-              <CopyButton text={token} id="token" label="Copy Token" />
+              <CopyButton copied={copiedKey === 'token'} onCopy={() => copyText(token, 'token')} label="Copy Token" />
             </div>
             <div className="rounded-xl bg-[#F3F2EE] border border-[#E5E2DC] px-3 py-2 font-mono text-[11px] text-zinc-800 truncate">
               {token}
