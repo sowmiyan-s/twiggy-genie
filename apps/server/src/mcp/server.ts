@@ -181,10 +181,18 @@ export function createUserMcpServer(user: AuthUser): McpServer {
 }
 
 export async function handleMcpPost(req: AuthedRequest, res: Response) {
+  // Some clients (e.g. ChatGPT connectors, simple HTTP clients) omit text/event-stream in Accept.
+  // Ensure StreamableHTTPServerTransport does not reject them with 406 Not Acceptable.
+  const accept = String(req.headers.accept ?? '');
+  if (!accept.includes('application/json') || !accept.includes('text/event-stream')) {
+    req.headers.accept = 'application/json, text/event-stream';
+  }
+
   const user = req.user!;
   const server = createUserMcpServer(user);
   const transport = new StreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
+    enableJsonResponse: true,
   });
 
   res.on('close', () => {

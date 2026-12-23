@@ -192,6 +192,7 @@ export async function searchRestaurants(user: AuthUser, params: SearchRestaurant
 
   const restaurants = await prisma.restaurant.findMany({
     where: {
+      ...(cityFilter ? { city: cityFilter } : {}),
       ...(params.cuisine ? { cuisine: { contains: params.cuisine } } : {}),
       ...(params.min_rating !== undefined ? { rating: { gte: params.min_rating } } : {}),
       ...(params.open_only ? { isOpen: true } : {}),

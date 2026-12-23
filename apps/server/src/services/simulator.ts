@@ -102,15 +102,17 @@ async function advanceOrderIfDue(
   const stagesToApply = ALL_STAGES.slice(currentIdx + 1, targetIdx + 1);
   const finalStatus = stagesToApply[stagesToApply.length - 1];
 
-  await prisma.$transaction([
-    prisma.order.update({
-      where: { id: order.id },
+  const updatedCount = await prisma.$transaction(async (tx) => {
+    const result = await tx.order.updateMany({
+      where: { id: order.id, status: order.status },
       data: { status: finalStatus },
-    }),
-    ...stagesToApply.map((status) => {
+    });
+    if (result.count === 0) return 0;
+
+    for (const status of stagesToApply) {
       const dueMs = getStageOffsetMs(status, order.etaMinutes, stepDelayMsOverride);
       const eventTime = new Date(order.createdAt.getTime() + dueMs);
-      return prisma.orderEvent.create({
+      await tx.orderEvent.create({
         data: {
           orderId: order.id,
           status,
@@ -118,8 +120,11 @@ async function advanceOrderIfDue(
           createdAt: eventTime,
         },
       });
-    }),
-  ]);
+    }
+    return result.count;
+  });
+
+  if (updatedCount === 0) return;
 
   const payload = {
     orderId: order.id,

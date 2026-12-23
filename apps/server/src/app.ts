@@ -74,7 +74,7 @@ export function createApp() {
   app.use(
     cors({
       origin: allowedOrigins && allowedOrigins.length > 0 ? allowedOrigins : '*',
-      allowedHeaders: ['Content-Type', 'Authorization', 'Mcp-Session-Id', 'Accept', 'x-admin-key'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'x-api-key', 'x-mcp-token', 'Mcp-Session-Id', 'Accept', 'x-admin-key'],
       exposedHeaders: ['Mcp-Session-Id'],
     }),
   );
@@ -105,19 +105,32 @@ export function createApp() {
   });
 
   // M3: Remote Streamable HTTP MCP Endpoint
-  app.post('/mcp', requireAuth, async (req: AuthedRequest, res, next) => {
+  // Supports Authorization: Bearer <token>, x-api-key: <token>, ?token=<token>, and /mcp/<token>
+  const mcpPostHandler = async (req: AuthedRequest, res: Response, next: NextFunction) => {
     try {
       await handleMcpPost(req, res);
     } catch (err) {
       next(err);
     }
-  });
-  app.get('/mcp', requireAuth, (_req, res) => {
-    res.status(405).json({ error: 'Method Not Allowed (stateless Streamable HTTP)' });
-  });
-  app.delete('/mcp', requireAuth, (_req, res) => {
+  };
+  const mcpGetHandler = (_req: AuthedRequest, res: Response) => {
+    res.status(405).json({
+      jsonrpc: '2.0',
+      error: { code: -32000, message: 'Method Not Allowed. Send JSON-RPC POST requests to this stateless Streamable HTTP MCP endpoint.' },
+      id: null,
+    });
+  };
+  const mcpDeleteHandler = (_req: AuthedRequest, res: Response) => {
     res.status(200).json({ ok: true });
-  });
+  };
+
+  app.post('/mcp', requireAuth, mcpPostHandler);
+  app.get('/mcp', requireAuth, mcpGetHandler);
+  app.delete('/mcp', requireAuth, mcpDeleteHandler);
+
+  app.post('/mcp/:token', requireAuth, mcpPostHandler);
+  app.get('/mcp/:token', requireAuth, mcpGetHandler);
+  app.delete('/mcp/:token', requireAuth, mcpDeleteHandler);
 
   // Automated Test Contract: POST /api/eval/token
   app.post('/api/eval/token', async (req, res, next) => {

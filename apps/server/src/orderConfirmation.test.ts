@@ -7,6 +7,8 @@ describe('Conversational order confirmation', () => {
   it('requires a previously displayed matching preview and explicit confirmation', () => {
     const messages: CoreMessage[] = [{ role: 'user', content: 'Order dosa' }, preview, { role: 'user', content: 'Yes, please confirm and place the order.' }];
     expect(hasOrderConfirmation(messages, 'preview-1')).toBe(true);
+    expect(hasOrderConfirmation([{ role: 'user', content: 'Order dosa' }, preview, { role: 'user', content: 'Sure, go ahead!' }], 'preview-1')).toBe(true);
+    expect(hasOrderConfirmation([{ role: 'user', content: 'Order dosa' }, preview, { role: 'user', content: 'Looks good' }], 'preview-1')).toBe(true);
     expect(hasOrderConfirmation(messages, 'preview-2')).toBe(false);
     expect(hasOrderConfirmation([{ role: 'user', content: 'Place the order' }], 'preview-1')).toBe(false);
     expect(hasOrderConfirmation([preview, { role: 'user', content: 'Yes, but make it two' }], 'preview-1')).toBe(false);

@@ -40,7 +40,8 @@ function getModelCandidates() {
   const models = [];
   if (process.env.GEMINI_API_KEY) {
     const google = createGoogleGenerativeAI({ apiKey: process.env.GEMINI_API_KEY });
-    models.push(google(envModel || 'gemini-2.5-flash'));
+    const geminiModel = envModel.startsWith('gemini') ? envModel : 'gemini-2.5-flash';
+    models.push(google(geminiModel));
   }
   if (process.env.GROQ_API_KEY) {
     const groq = createOpenAI({
@@ -57,7 +58,7 @@ function getModelCandidates() {
       apiKey: process.env.OPENROUTER_API_KEY,
       baseURL: 'https://openrouter.ai/api/v1',
     });
-    const orModel = envModel.includes('/') ? envModel : 'google/gemini-4-neon';
+    const orModel = envModel.includes('/') ? envModel : 'google/gemini-2.5-flash';
     models.push(openrouter(orModel));
   }
   return models;
@@ -345,7 +346,8 @@ export async function runGenieTurn(user: AuthUser, messages: CoreMessage[]) {
         },
         latencyMs: Date.now() - start,
       };
-    } catch {
+    } catch (err) {
+      console.warn('Genie model candidate failed:', err instanceof Error ? err.message : err);
       if (traces.length) break;
       // Try next configured model
     }
@@ -398,7 +400,8 @@ export async function streamGenieTurn(
         emit('done', { toolCalls: traces, cart, latencyMs: Date.now() - start });
         return;
       }
-    } catch {
+    } catch (err) {
+      console.warn('Genie stream model candidate failed:', err instanceof Error ? err.message : err);
       if (traces.length || streamedAny) {
         emit('text', { delta: ' The response was interrupted. Check the current cart or order before retrying.' });
         emit('done', { toolCalls: traces, cart: await viewCart(user), latencyMs: Date.now() - start });

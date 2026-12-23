@@ -82,23 +82,50 @@ export async function resolveUserByToken(token: string): Promise<AuthUser | null
 
 export async function requireAuth(req: AuthedRequest, res: Response, next: NextFunction) {
   const header = req.headers.authorization;
-  const queryToken = typeof req.query.token === 'string' ? req.query.token : undefined;
-  const bearer = header?.startsWith('Bearer ') ? header.slice(7).trim() : queryToken;
+  const apiKey = typeof req.headers['x-api-key'] === 'string' ? req.headers['x-api-key'].trim() : undefined;
+  const mcpTokenHeader = typeof req.headers['x-mcp-token'] === 'string' ? req.headers['x-mcp-token'].trim() : undefined;
+  const queryToken = typeof req.query.token === 'string' ? req.query.token.trim() : undefined;
+  const paramToken = typeof req.params?.token === 'string' ? req.params.token.trim() : undefined;
+
+  let authHeaderToken: string | undefined;
+  if (header?.startsWith('Bearer ')) {
+    authHeaderToken = header.slice(7).trim();
+  } else if (header?.startsWith('Basic ')) {
+    try {
+      const decoded = Buffer.from(header.slice(6).trim(), 'base64').toString('utf8');
+      const sep = decoded.indexOf(':');
+      if (sep >= 0) {
+        const userPart = decoded.slice(0, sep).trim();
+        const passPart = decoded.slice(sep + 1).trim();
+        authHeaderToken = passPart || userPart;
+      } else {
+        authHeaderToken = decoded.trim();
+      }
+    } catch {
+      authHeaderToken = undefined;
+    }
+  }
+
+  const bearer = authHeaderToken || apiKey || mcpTokenHeader || queryToken || paramToken;
 
   if (!bearer) {
-    res.status(401).json({ error: 'Missing Bearer token' });
+    res.status(401).json({ error: 'Missing authentication token (supports Bearer, Basic, x-api-key, x-mcp-token, ?token=, or /mcp/<token>)' });
     return;
   }
 
-  const user = await resolveUserByToken(bearer);
-  if (!user) {
-    res.status(401).json({ error: 'Invalid or expired token' });
-    return;
-  }
+  try {
+    const user = await resolveUserByToken(bearer);
+    if (!user) {
+      res.status(401).json({ error: 'Invalid or expired token' });
+      return;
+    }
 
-  req.user = user;
-  req.token = bearer;
-  next();
+    req.user = user;
+    req.token = bearer;
+    next();
+  } catch (err) {
+    next(err);
+  }
 }
 
 export function requireAdmin(req: AuthedRequest, res: Response, next: NextFunction) {
