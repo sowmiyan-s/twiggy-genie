@@ -11,21 +11,6 @@ const DIETS: DietType[] = ['veg', 'jain', 'eggetarian', 'nonveg'];
 const HERO_DISH_IMAGE =
   'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=1200&q=85';
 
-const FEATURED_DISHES = [
-  {
-    name: 'Crispy Masala Dosa',
-    meta: 'South Indian · 22 min',
-    image:
-      'https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=640&q=80',
-  },
-  {
-    name: 'Smoky Paneer Tikka',
-    meta: 'North Indian · 25 min',
-    image:
-      'https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=640&q=80',
-  },
-] as const;
-
 export function AuthScreen({ onAuthenticated }: { onAuthenticated: (token: string) => void }) {
   const [authMode, setAuthMode] = useState<'quick' | 'login' | 'signup'>('quick');
   const [city, setCity] = useState('Bengaluru');
@@ -87,134 +72,103 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: (token: strin
   }
 
   return (
-    <main className="min-h-dvh grid grid-cols-1 lg:grid-cols-12 bg-[#F8F7F4] text-zinc-900">
-      {/* Left Editorial Showcase */}
-      <section className="hidden lg:flex lg:col-span-7 flex-col justify-between p-10 xl:p-12 bg-white border-r border-zinc-200/80">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-[#EA580C] flex items-center justify-center text-white shadow-xs">
-              <Flame className="w-5 h-5" />
+    <main className="min-h-dvh flex items-center justify-center bg-[#F4F3EF] p-4 sm:p-6 lg:p-10 text-zinc-900">
+      <div className="w-full max-w-5xl rounded-3xl overflow-hidden border border-zinc-200/90 bg-white shadow-xl shadow-zinc-900/5 grid grid-cols-1 lg:grid-cols-12">
+        {/* Left Full-Bleed Photography Panel (21st.dev Split Sign-In style) */}
+        <section className="relative hidden lg:flex lg:col-span-6 flex-col justify-between p-10 text-white min-h-[600px] bg-zinc-900">
+          <img
+            src={HERO_DISH_IMAGE}
+            alt="Freshly prepared Hyderabadi Biryani and Indian dishes"
+            fetchPriority="high"
+            width={1200}
+            height={1400}
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-zinc-950/90 via-zinc-950/45 to-zinc-950/35"
+          />
+
+          {/* Top Brand */}
+          <div className="relative z-10 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-xl bg-[#EA580C] flex items-center justify-center text-white shadow-md">
+                <Flame className="w-5 h-5" />
+              </div>
+              <div>
+                <h1 className="font-bold text-lg tracking-tight text-white">Twiggy Genie</h1>
+                <p className="text-xs text-zinc-200">6 Indian Cities · 120+ Kitchens</p>
+              </div>
             </div>
-            <div>
-              <h1 className="font-bold text-lg tracking-tight text-zinc-900">Twiggy Genie</h1>
-              <p className="text-xs text-zinc-500">Fresh Food Delivered Fast · 6 Indian Cities</p>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-zinc-950/60 text-emerald-300 border border-white/15">
+              <ShieldCheck className="w-3.5 h-3.5" /> Diet &amp; Allergy Safe
+            </span>
+          </div>
+
+          {/* Bottom Editorial Copy */}
+          <div className="relative z-10 space-y-5">
+            <div className="space-y-2.5">
+              <h2 className="text-3xl font-bold leading-[1.15] tracking-tight text-white">
+                Great food, ordered safely in seconds.
+              </h2>
+              <p className="text-sm text-zinc-200 leading-relaxed max-w-md">
+                Discover 3,000+ dishes across Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, and
+                Pune with built-in dietary guardrails and live delivery tracking.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5 pt-1">
+              <div className="rounded-xl bg-zinc-950/65 border border-white/15 p-3">
+                <Utensils className="w-4 h-4 text-orange-400 mb-1" />
+                <p className="text-xs font-semibold text-white">Veg &amp; Jain</p>
+                <p className="text-[11px] text-zinc-300">Strict filtering</p>
+              </div>
+              <div className="rounded-xl bg-zinc-950/65 border border-white/15 p-3">
+                <ShieldCheck className="w-4 h-4 text-emerald-400 mb-1" />
+                <p className="text-xs font-semibold text-white">Allergy Safe</p>
+                <p className="text-[11px] text-zinc-300">Auto-blocked</p>
+              </div>
+              <div className="rounded-xl bg-zinc-950/65 border border-white/15 p-3">
+                <Clock className="w-4 h-4 text-orange-400 mb-1" />
+                <p className="text-xs font-semibold text-white">Live ETA</p>
+                <p className="text-[11px] text-zinc-300">Real-time track</p>
+              </div>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
-            <ShieldCheck className="w-3.5 h-3.5" /> Diet &amp; Allergy Safe
-          </span>
-        </div>
+        </section>
 
-        <div className="my-auto py-8 space-y-6 max-w-2xl">
-          <div className="space-y-3">
-            <h2 className="text-3xl xl:text-4xl font-bold leading-[1.15] tracking-tight text-zinc-900">
-              Thoughtful meals from 120+ kitchens, tailored to how you eat.
-            </h2>
-            <p className="text-sm xl:text-base text-zinc-600 leading-relaxed max-w-xl">
-              Order across Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, and Pune with built-in
-              dietary checks, transparent pricing, and live kitchen-to-door tracking.
-            </p>
-          </div>
+        {/* Right Auth Form Panel */}
+        <section className="lg:col-span-6 flex items-center justify-center p-6 sm:p-10">
+          <div className="w-full max-w-md">
+            <div className="flex items-center gap-2.5 mb-4 lg:hidden">
+              <div className="h-8 w-8 rounded-lg bg-[#EA580C] flex items-center justify-center text-white">
+                <Flame className="w-4 h-4" />
+              </div>
+              <span className="font-bold text-lg text-zinc-900">Twiggy Genie</span>
+            </div>
 
-          {/* Crisp Photography Grid */}
-          <div className="grid grid-cols-12 gap-4">
-            <div className="col-span-7 relative overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 aspect-[4/3]">
+            <div className="lg:hidden relative overflow-hidden rounded-2xl border border-zinc-200 mb-5 aspect-[16/9] bg-zinc-900">
               <img
                 src={HERO_DISH_IMAGE}
-                alt="Freshly prepared Hyderabadi Biryani served with raita"
+                alt="Freshly prepared Hyderabadi Biryani"
                 fetchPriority="high"
                 width={1200}
-                height={900}
+                height={675}
                 className="h-full w-full object-cover"
               />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-zinc-950/85 via-zinc-950/45 to-transparent p-4 pt-10">
-                <p className="text-sm font-semibold text-white">Signature Hyderabadi Biryani</p>
-                <p className="text-xs text-zinc-200">120+ verified kitchens · 3,000+ dishes</p>
+              <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/80 via-zinc-950/25 to-transparent flex items-end p-3.5">
+                <p className="text-xs font-semibold text-white">
+                  120+ kitchens · 3,000+ dishes across 6 cities
+                </p>
               </div>
             </div>
 
-            <div className="col-span-5 grid grid-rows-2 gap-4">
-              {FEATURED_DISHES.map((dish) => (
-                <div
-                  key={dish.name}
-                  className="relative overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 aspect-[16/10]"
-                >
-                  <img
-                    src={dish.image}
-                    alt={dish.name}
-                    width={640}
-                    height={400}
-                    className="h-full w-full object-cover"
-                  />
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-zinc-950/85 via-zinc-950/40 to-transparent p-3 pt-8">
-                    <p className="text-xs font-semibold text-white leading-tight">{dish.name}</p>
-                    <p className="text-[11px] text-zinc-200">{dish.meta}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 gap-4 pt-1">
-            <div className="rounded-xl border border-zinc-200 bg-[#FAF9F6] p-3.5">
-              <Utensils className="w-4 h-4 text-[#EA580C] mb-1.5" />
-              <p className="text-xs font-semibold text-zinc-900">Veg, Jain &amp; More</p>
-              <p className="text-[11px] text-zinc-600 mt-0.5">
-                Strict diet and allergen filtering on every dish.
-              </p>
-            </div>
-            <div className="rounded-xl border border-zinc-200 bg-[#FAF9F6] p-3.5">
-              <ShieldCheck className="w-4 h-4 text-emerald-700 mb-1.5" />
-              <p className="text-xs font-semibold text-zinc-900">Clear Previews</p>
-              <p className="text-[11px] text-zinc-600 mt-0.5">
-                Review itemized totals before any order is placed.
-              </p>
-            </div>
-            <div className="rounded-xl border border-zinc-200 bg-[#FAF9F6] p-3.5">
-              <Clock className="w-4 h-4 text-[#EA580C] mb-1.5" />
-              <p className="text-xs font-semibold text-zinc-900">Live Order Updates</p>
-              <p className="text-[11px] text-zinc-600 mt-0.5">
-                Track preparation and delivery in real time.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <p className="text-xs text-zinc-500">
-          Trusted local kitchens · Transparent pricing · Instant guest checkout available
-        </p>
-      </section>
-
-      {/* Right Auth Card */}
-      <section className="lg:col-span-5 flex items-center justify-center p-6 sm:p-10">
-        <div className="w-full max-w-md rounded-3xl border border-zinc-200 bg-white p-7 shadow-sm">
-          <div className="flex items-center gap-2.5 mb-4 lg:hidden">
-            <div className="h-8 w-8 rounded-lg bg-[#EA580C] flex items-center justify-center text-white">
-              <Flame className="w-4 h-4" />
-            </div>
-            <span className="font-bold text-lg text-zinc-900">Twiggy Genie</span>
-          </div>
-
-          <div className="lg:hidden relative overflow-hidden rounded-2xl border border-zinc-200 mb-5 aspect-[16/9]">
-            <img
-              src={HERO_DISH_IMAGE}
-              alt="Freshly prepared Hyderabadi Biryani"
-              fetchPriority="high"
-              width={1200}
-              height={675}
-              className="h-full w-full object-cover"
-            />
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-zinc-950/80 to-transparent p-3 pt-6">
-              <p className="text-xs font-semibold text-white">120+ kitchens across 6 Indian cities</p>
-            </div>
-          </div>
-
-          <h2 id="auth-heading" className="text-xl font-bold text-zinc-900 tracking-tight">
-            Welcome to Twiggy Genie
-          </h2>
-          <p className="text-xs text-zinc-600 mt-1 mb-5">
-            Start with an instant guest profile or sign in to your account.
-          </p>
+            <h2 id="auth-heading" className="text-2xl font-bold text-zinc-900 tracking-tight">
+              Welcome to Twiggy Genie
+            </h2>
+            <p className="text-xs text-zinc-600 mt-1 mb-6">
+              Start with an instant guest profile or sign in to your account.
+            </p>
 
           <div
             role="tablist"
@@ -397,8 +351,9 @@ export function AuthScreen({ onAuthenticated }: { onAuthenticated: (token: strin
                     : 'Create Account'}
             </button>
           </form>
-        </div>
-      </section>
+          </div>
+        </section>
+      </div>
     </main>
   );
 }
