@@ -280,6 +280,19 @@ export function ChatPanel({
             Boolean(previewTrace) &&
             !m.toolCalls?.some((t) => t.name === 'place_order' && !t.isError);
 
+          const insightsTrace = m.toolCalls?.find(
+            (t) => t.name === 'order_insights' && !t.isError,
+          );
+          const insightsData = insightsTrace?.result as
+            | {
+                orderCount?: number;
+                orderValue?: number;
+                deliveredValue?: number;
+                statuses?: Record<string, number>;
+                favoriteDishes?: Array<{ name: string; quantity: number; orders: number }>;
+              }
+            | undefined;
+
           const placedTrace = m.toolCalls?.find(
             (t) => (t.name === 'place_order' || t.name === 'track_order') && !t.isError,
           );
@@ -369,6 +382,11 @@ export function ChatPanel({
                     onPreviewCart={() => void onReviewCart()}
                   />
                   </>
+                )}
+
+                {/* Order Insights Card when order_insights ran */}
+                {!isUser && insightsData && typeof insightsData.orderCount === 'number' && (
+                  <InChatInsightsCard data={insightsData} />
                 )}
 
                 {/* Real-time E-Commerce Order Tracking Card */}
@@ -504,6 +522,61 @@ function PreviewActions({ confirmationId, highValue, expiresAt, onConfirm, onRef
       </div>
       <p className="text-xs text-zinc-600">You can also confirm your order in chat.</p>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+    </div>
+  );
+}
+
+function InChatInsightsCard({
+  data,
+}: {
+  data: {
+    orderCount?: number;
+    orderValue?: number;
+    deliveredValue?: number;
+    statuses?: Record<string, number>;
+    favoriteDishes?: Array<{ name: string; quantity: number; orders: number }>;
+  };
+}) {
+  const delivered = data.statuses?.DELIVERED ?? 0;
+  const cancelled = data.statuses?.CANCELLED ?? 0;
+  const topDishes = (data.favoriteDishes ?? []).slice(0, 3);
+  return (
+    <div className="mt-2.5 w-full rounded-2xl border border-zinc-200 bg-white p-4 space-y-3 shadow-xs">
+      <div className="grid grid-cols-3 gap-2 text-center">
+        <div className="rounded-xl bg-zinc-50 border border-zinc-100 p-2.5">
+          <p className="text-[11px] text-zinc-500">Orders</p>
+          <p className="text-base font-bold text-zinc-900 tabular-nums">{data.orderCount ?? 0}</p>
+        </div>
+        <div className="rounded-xl bg-orange-50/70 border border-orange-100 p-2.5">
+          <p className="text-[11px] text-[#C2410C]">Order Value</p>
+          <p className="text-base font-bold text-zinc-900 tabular-nums">
+            ₹{(data.orderValue ?? 0).toLocaleString('en-IN')}
+          </p>
+        </div>
+        <div className="rounded-xl bg-emerald-50/70 border border-emerald-100 p-2.5">
+          <p className="text-[11px] text-emerald-700">Delivered / Cancel</p>
+          <p className="text-base font-bold text-zinc-900 tabular-nums">
+            {delivered} / {cancelled}
+          </p>
+        </div>
+      </div>
+      {topDishes.length > 0 && (
+        <div className="space-y-1">
+          <p className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wide">
+            Top dishes
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {topDishes.map((dish) => (
+              <span
+                key={dish.name}
+                className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-1 text-xs text-zinc-800"
+              >
+                <strong className="text-[#EA580C]">{dish.quantity}×</strong> {dish.name}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

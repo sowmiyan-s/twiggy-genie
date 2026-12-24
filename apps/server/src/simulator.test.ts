@@ -1,6 +1,8 @@
-import { describe, it, expect, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import bcrypt from 'bcryptjs';
 import request from 'supertest';
 import { createApp } from './app';
+import { prisma } from './db';
 import {
   getStageOffsetMs,
   isAutoSimulationEnabled,
@@ -10,6 +12,27 @@ import {
 const app = createApp();
 
 describe('ETA-paced delivery simulator & admin settings', () => {
+  beforeAll(async () => {
+    const hash = await bcrypt.hash('admin', 10);
+    await prisma.user.upsert({
+      where: { email: 'admin@gmail.com' },
+      update: { role: 'ADMIN', passwordHash: hash, name: 'Twiggy Admin' },
+      create: {
+        email: 'admin@gmail.com',
+        passwordHash: hash,
+        name: 'Twiggy Admin',
+        city: 'Bengaluru',
+        address: 'HQ Dispatch Center, Bengaluru',
+        diet: 'veg',
+        allergens: JSON.stringify([]),
+        defaultBudget: 1000,
+        role: 'ADMIN',
+        lat: 12.9716,
+        lng: 77.5946,
+      },
+    });
+  });
+
   afterAll(async () => {
     await setAutoSimulationEnabled(true);
   });

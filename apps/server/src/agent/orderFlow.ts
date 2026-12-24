@@ -48,7 +48,18 @@ export async function finishOrderPreview(
   user: AuthUser, messages: CoreMessage[], traces: ToolCallTrace[], onTrace?: (trace: ToolCallTrace) => void,
 ): Promise<string> {
   const request = latestRequest(messages);
-  if (!/(?:^|[.!?]\s*|\b(?:please|can you|could you)\s+)(?:order|deliver|buy|get me|give me|i want|i'd like)\b/i.test(request) || traces.some((t) => t.name === 'place_order' && !t.isError)) return '';
+  const placedInTurn = traces.some((t) => t.name === 'place_order' && !t.isError);
+  const cartChangedInTurn = traces.some(
+    (t) => ['add_to_cart', 'update_cart_item'].includes(t.name) && !t.isError,
+  );
+  if (placedInTurn) return '';
+  // Always prepare a preview whenever the cart was modified in this turn, even if phrasing was indirect.
+  if (
+    !cartChangedInTurn &&
+    !/(?:^|[.!?]\s*|\b(?:please|can you|could you)\s+)(?:order|deliver|buy|get me|give me|i want|i'd like)\b/i.test(request)
+  ) {
+    return '';
+  }
   let prefix = '';
   if (!traces.some((t) => ['add_to_cart', 'update_cart_item'].includes(t.name))) {
     const search = [...traces].reverse().find((t) => t.name === 'search_restaurants' && !t.isError);

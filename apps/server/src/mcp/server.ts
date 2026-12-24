@@ -80,6 +80,11 @@ export function createUserMcpServer(user: AuthUser): McpServer {
     description: string,
     schema: Record<string, z.ZodTypeAny>,
     handler: (args: Record<string, unknown>) => ReturnType<typeof runTool>,
+    annotations?: {
+      readOnlyHint?: boolean;
+      destructiveHint?: boolean;
+      idempotentHint?: boolean;
+    },
   ) => {
     const registrar = server as unknown as {
       registerTool: (
@@ -88,6 +93,11 @@ export function createUserMcpServer(user: AuthUser): McpServer {
           description: string;
           inputSchema: z.ZodTypeAny;
           outputSchema: z.ZodTypeAny;
+          annotations?: {
+            readOnlyHint?: boolean;
+            destructiveHint?: boolean;
+            idempotentHint?: boolean;
+          };
         },
         callback: (args: Record<string, unknown>) => ReturnType<typeof runTool>,
       ) => unknown;
@@ -98,10 +108,34 @@ export function createUserMcpServer(user: AuthUser): McpServer {
         description,
         inputSchema: z.object(schema),
         outputSchema: toolOutputSchemas[name],
+        ...(annotations ? { annotations } : {}),
       },
       handler,
     );
   };
+
+  // Expose the authenticated user's preferences as a readable MCP resource.
+  server.resource(
+    'user-profile',
+    'twiggy://profile',
+    {
+      description: 'Authenticated user city, delivery address, diet, allergens, and default budget.',
+      mimeType: 'application/json',
+    },
+    async () => {
+      const record = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+      const profile = toAuthUser(record);
+      return {
+        contents: [
+          {
+            uri: 'twiggy://profile',
+            mimeType: 'application/json',
+            text: JSON.stringify(profile, null, 2),
+          },
+        ],
+      };
+    },
+  );
 
   register(
     'search_restaurants',
@@ -131,6 +165,7 @@ export function createUserMcpServer(user: AuthUser): McpServer {
           open_only: typeof args.open_only === 'boolean' ? args.open_only : true,
         }),
       ),
+    { readOnlyHint: true, idempotentHint: true },
   );
 
   register(
@@ -140,6 +175,7 @@ export function createUserMcpServer(user: AuthUser): McpServer {
       restaurant_id: z.string().min(1).describe('Restaurant ID, e.g. R001'),
     },
     (args) => runTool(() => getRestaurantMenu(user, String(args.restaurant_id))),
+    { readOnlyHint: true, idempotentHint: true },
   );
 
   register(
@@ -173,6 +209,7 @@ export function createUserMcpServer(user: AuthUser): McpServer {
     'View current cart items (with image_url), subtotal, total, ETA, and whether high-value confirmation (> ₹2,000) is required.',
     {},
     () => runTool(() => viewCart(user)),
+    { readOnlyHint: true, idempotentHint: true },
   );
 
   register(
@@ -180,6 +217,7 @@ export function createUserMcpServer(user: AuthUser): McpServer {
     'Remove all items from the current cart.',
     {},
     () => runTool(() => clearCart(user)),
+    { destructiveHint: true, idempotentHint: true },
   );
 
   register(
@@ -187,6 +225,7 @@ export function createUserMcpServer(user: AuthUser): McpServer {
     'Preview the current cart and generate a short-lived confirmation_id required by place_order.',
     {},
     () => runTool(() => previewOrder(user)),
+    { readOnlyHint: false, idempotentHint: false },
   );
 
   register(
@@ -215,6 +254,7 @@ export function createUserMcpServer(user: AuthUser): McpServer {
     'List the user recent orders with dish image_url cards, statuses, and ETAs.',
     {},
     () => runTool(() => listOrders(user)),
+    { readOnlyHint: true, idempotentHint: true },
   );
 
   register(
@@ -230,6 +270,7 @@ export function createUserMcpServer(user: AuthUser): McpServer {
           typeof args.order_id === 'string' && args.order_id.trim() ? args.order_id : null,
         ),
       ),
+    { readOnlyHint: true, idempotentHint: true },
   );
 
   register(
@@ -239,6 +280,7 @@ export function createUserMcpServer(user: AuthUser): McpServer {
       order_id: z.string().min(1).describe('Order ID'),
     },
     (args) => runTool(() => cancelOrder(user, String(args.order_id))),
+    { destructiveHint: true, idempotentHint: true },
   );
 
   register(
@@ -250,6 +292,7 @@ export function createUserMcpServer(user: AuthUser): McpServer {
         const record = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
         return toAuthUser(record);
       }),
+    { readOnlyHint: true, idempotentHint: true },
   );
 
   register(
