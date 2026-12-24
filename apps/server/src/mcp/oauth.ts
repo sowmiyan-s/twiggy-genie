@@ -220,8 +220,13 @@ async function resolveOAuthClient(
 
   // CIMD: client_id is an HTTPS URL pointing to a Client ID Metadata Document
   if (clientId.startsWith('https://')) {
+    let url: URL;
     try {
-      const url = new URL(clientId);
+      url = new URL(clientId);
+    } catch {
+      return { ok: false, error: 'Invalid https:// client_id URL' };
+    }
+    try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 4000);
       try {
@@ -254,7 +259,7 @@ async function resolveOAuthClient(
     if (redirectUri.includes('claude.ai')) {
       return { ok: true, clientName: 'Claude' };
     }
-    return { ok: true, clientName: new URL(clientId).hostname };
+    return { ok: true, clientName: url.hostname };
   }
 
   if (redirectUri.includes('chatgpt.com') || redirectUri.includes('openai.com')) {
@@ -264,6 +269,20 @@ async function resolveOAuthClient(
     return { ok: true, clientName: 'Claude' };
   }
   return { ok: true, clientName: 'AI Assistant' };
+}
+
+const usedAuthCodes = new Map<string, number>();
+
+function consumeAuthCode(code: string, exp: number): boolean {
+  const now = Date.now();
+  if (usedAuthCodes.size > 500) {
+    for (const [k, expiresAt] of usedAuthCodes.entries()) {
+      if (expiresAt < now) usedAuthCodes.delete(k);
+    }
+  }
+  if (usedAuthCodes.has(code)) return false;
+  usedAuthCodes.set(code, exp);
+  return true;
 }
 
 export function mountMcpOAuthRoutes(app: Express) {
@@ -346,105 +365,113 @@ export function mountMcpOAuthRoutes(app: Express) {
   });
 
   // OAuth 2.1 Authorization Endpoint (GET renders consent UI)
-  app.get('/oauth/authorize', async (req: Request, res: Response) => {
-    const clientId = String(req.query.client_id ?? '');
-    const redirectUri = String(req.query.redirect_uri ?? '');
-    const state = String(req.query.state ?? '');
-    const codeChallenge = String(req.query.code_challenge ?? '');
-    const codeChallengeMethod = String(req.query.code_challenge_method ?? 'S256');
-    const scope = String(req.query.scope ?? 'mcp:tools mcp:resources');
+  app.get('/oauth/authorize', async (req: Request, res: Response, next) => {
+    try {
+      const clientId = String(req.query.client_id ?? '');
+      const redirectUri = String(req.query.redirect_uri ?? '');
+      const state = String(req.query.state ?? '');
+      const codeChallenge = String(req.query.code_challenge ?? '');
+      const codeChallengeMethod = String(req.query.code_challenge_method ?? 'S256');
+      const scope = String(req.query.scope ?? 'mcp:tools mcp:resources');
 
-    if (!redirectUri || !isValidRedirectUri(redirectUri)) {
-      res.status(400).send('Invalid or missing redirect_uri');
-      return;
-    }
-
-    const clientInfo = await resolveOAuthClient(clientId, redirectUri);
-    if (!clientInfo.ok) {
-      res.status(400).send(clientInfo.error);
-      return;
-    }
-
-    res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.send(
-      renderAuthorizePage({
-        clientName: clientInfo.clientName,
-        clientId: clientId || 'custom-mcp-client',
-        redirectUri,
-        state,
-        codeChallenge,
-        codeChallengeMethod,
-        scope,
-      }),
-    );
-  });
-
-  // OAuth 2.1 Authorization Endpoint (POST verifies credentials & redirects with ?code=)
-  app.post('/oauth/authorize', async (req: Request, res: Response) => {
-    const body = (req.body ?? {}) as Record<string, string>;
-    const clientId = String(body.client_id ?? '');
-    const redirectUri = String(body.redirect_uri ?? '');
-    const state = String(body.state ?? '');
-    const codeChallenge = String(body.code_challenge ?? '');
-    const codeChallengeMethod = String(body.code_challenge_method ?? 'S256');
-    const scope = String(body.scope ?? 'mcp:tools mcp:resources');
-    const email = String(body.email ?? '').trim().toLowerCase();
-    const password = String(body.password ?? '');
-    const sessionToken = String(body.session_token ?? '').trim();
-
-    if (!redirectUri || !isValidRedirectUri(redirectUri)) {
-      res.status(400).send('Invalid redirect_uri');
-      return;
-    }
-
-    const clientInfo = await resolveOAuthClient(clientId, redirectUri);
-    if (!clientInfo.ok) {
-      res.status(400).send(clientInfo.error);
-      return;
-    }
-    const clientName = clientInfo.clientName;
-
-    let userId: string | null = null;
-    if (sessionToken) {
-      const u = await resolveUserByToken(sessionToken);
-      if (u) userId = u.id;
-    } else if (email && password) {
-      const user = await prisma.user.findUnique({ where: { email } });
-      if (user && (await bcrypt.compare(password, user.passwordHash))) {
-        userId = user.id;
+      if (!redirectUri || !isValidRedirectUri(redirectUri)) {
+        res.status(400).send('Invalid or missing redirect_uri');
+        return;
       }
-    }
 
-    if (!userId) {
-      res.status(401).setHeader('Content-Type', 'text/html; charset=utf-8');
+      const clientInfo = await resolveOAuthClient(clientId, redirectUri);
+      if (!clientInfo.ok) {
+        res.status(400).send(clientInfo.error);
+        return;
+      }
+
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.send(
         renderAuthorizePage({
-          clientName,
-          clientId,
+          clientName: clientInfo.clientName,
+          clientId: clientId || 'custom-mcp-client',
           redirectUri,
           state,
           codeChallenge,
           codeChallengeMethod,
           scope,
-          email,
-          error: 'Invalid email or password. Please check your Twiggy Genie credentials.',
         }),
       );
-      return;
+    } catch (err) {
+      next(err);
     }
+  });
 
-    const code = signPayload({
-      userId,
-      clientId,
-      redirectUri,
-      ...(codeChallenge ? { codeChallenge, codeChallengeMethod } : {}),
-      exp: Date.now() + 5 * 60 * 1000,
-    } satisfies AuthCodePayload);
+  // OAuth 2.1 Authorization Endpoint (POST verifies credentials & redirects with ?code=)
+  app.post('/oauth/authorize', async (req: Request, res: Response, next) => {
+    try {
+      const body = (req.body ?? {}) as Record<string, string>;
+      const clientId = String(body.client_id ?? '');
+      const redirectUri = String(body.redirect_uri ?? '');
+      const state = String(body.state ?? '');
+      const codeChallenge = String(body.code_challenge ?? '');
+      const codeChallengeMethod = String(body.code_challenge_method ?? 'S256');
+      const scope = String(body.scope ?? 'mcp:tools mcp:resources');
+      const email = String(body.email ?? '').trim().toLowerCase();
+      const password = String(body.password ?? '');
+      const sessionToken = String(body.session_token ?? '').trim();
 
-    const target = new URL(redirectUri);
-    target.searchParams.set('code', code);
-    if (state) target.searchParams.set('state', state);
-    res.redirect(302, target.toString());
+      if (!redirectUri || !isValidRedirectUri(redirectUri)) {
+        res.status(400).send('Invalid redirect_uri');
+        return;
+      }
+
+      const clientInfo = await resolveOAuthClient(clientId, redirectUri);
+      if (!clientInfo.ok) {
+        res.status(400).send(clientInfo.error);
+        return;
+      }
+      const clientName = clientInfo.clientName;
+
+      let userId: string | null = null;
+      if (sessionToken) {
+        const u = await resolveUserByToken(sessionToken);
+        if (u) userId = u.id;
+      } else if (email && password) {
+        const user = await prisma.user.findUnique({ where: { email } });
+        if (user && (await bcrypt.compare(password, user.passwordHash))) {
+          userId = user.id;
+        }
+      }
+
+      if (!userId) {
+        res.status(401).setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.send(
+          renderAuthorizePage({
+            clientName,
+            clientId,
+            redirectUri,
+            state,
+            codeChallenge,
+            codeChallengeMethod,
+            scope,
+            email,
+            error: 'Invalid email or password. Please check your Twiggy Genie credentials.',
+          }),
+        );
+        return;
+      }
+
+      const code = signPayload({
+        userId,
+        clientId,
+        redirectUri,
+        ...(codeChallenge ? { codeChallenge, codeChallengeMethod } : {}),
+        exp: Date.now() + 5 * 60 * 1000,
+      } satisfies AuthCodePayload);
+
+      const target = new URL(redirectUri);
+      target.searchParams.set('code', code);
+      if (state) target.searchParams.set('state', state);
+      res.redirect(302, target.toString());
+    } catch (err) {
+      next(err);
+    }
   });
 
   // OAuth 2.1 Token Endpoint
@@ -455,12 +482,17 @@ export function mountMcpOAuthRoutes(app: Express) {
 
       if (grantType === 'authorization_code') {
         const code = String(body.code ?? '');
+        const clientId = body.client_id ? String(body.client_id) : undefined;
         const redirectUri = body.redirect_uri ? String(body.redirect_uri) : undefined;
         const codeVerifier = body.code_verifier ? String(body.code_verifier) : undefined;
 
         const payload = verifyPayload<AuthCodePayload>(code);
         if (!payload || payload.exp < Date.now()) {
           res.status(400).json({ error: 'invalid_grant', error_description: 'Authorization code is invalid or expired.' });
+          return;
+        }
+        if (clientId && payload.clientId && payload.clientId !== clientId) {
+          res.status(400).json({ error: 'invalid_grant', error_description: 'client_id mismatch.' });
           return;
         }
         if (redirectUri && payload.redirectUri !== redirectUri) {
@@ -472,15 +504,23 @@ export function mountMcpOAuthRoutes(app: Express) {
             res.status(400).json({ error: 'invalid_grant', error_description: 'Missing PKCE code_verifier.' });
             return;
           }
-          const method = (payload.codeChallengeMethod || 'S256').toUpperCase();
+          const rawMethod = (payload.codeChallengeMethod || 'S256').toUpperCase();
+          if (rawMethod !== 'S256' && rawMethod !== 'PLAIN') {
+            res.status(400).json({ error: 'invalid_grant', error_description: 'Unsupported PKCE code_challenge_method.' });
+            return;
+          }
           const computed =
-            method === 'S256'
+            rawMethod === 'S256'
               ? crypto.createHash('sha256').update(codeVerifier).digest('base64url')
               : codeVerifier;
           if (computed !== payload.codeChallenge) {
             res.status(400).json({ error: 'invalid_grant', error_description: 'Invalid PKCE code_verifier.' });
             return;
           }
+        }
+        if (!consumeAuthCode(code, payload.exp)) {
+          res.status(400).json({ error: 'invalid_grant', error_description: 'Authorization code has already been used.' });
+          return;
         }
 
         const accessToken = await issueTokenForUser(payload.userId);

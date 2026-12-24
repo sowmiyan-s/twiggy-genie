@@ -337,11 +337,11 @@ export default function GeniePage() {
               : '';
             const preview = m.toolCalls?.find((t) => t.name === 'preview_order' && !t.isError);
             const previewContext = preview ? `\nDisplayed order preview: ${JSON.stringify(preview.result)}` : '';
-            const recentTools = index >= nextMessages.length - 6 ? (m.toolCalls ?? []).filter((t) =>
+            const recentTools = index >= nextMessages.length - 3 ? (m.toolCalls ?? []).filter((t) =>
               ['order_insights', 'list_orders', 'track_order', 'view_cart', 'add_to_cart', 'update_cart_item',
                 'place_order', 'admin_orders', 'admin_update_status', 'request_order_help'].includes(t.name),
             ).map((t) => ({ name: t.name, result: t.result, isError: t.isError })) : [];
-            const toolContext = recentTools.length ? `\nRecent tool results: ${JSON.stringify(recentTools).slice(0, 16000)}` : '';
+            const toolContext = recentTools.length ? `\nRecent tool results: ${JSON.stringify(recentTools).slice(0, 4000)}` : '';
             return { role: m.role, content: m.content + context + previewContext + toolContext };
           }),
         }),

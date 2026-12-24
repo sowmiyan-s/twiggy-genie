@@ -210,15 +210,18 @@ export function scheduleOrderSimulation(
         if (targetIdx <= currentIdx) return;
 
         const message = `Order is now ${status.replace(/_/g, ' ').toLowerCase()}`;
-        await prisma.$transaction([
-          prisma.order.update({
-            where: { id: orderId },
+        const updatedCount = await prisma.$transaction(async (tx) => {
+          const result = await tx.order.updateMany({
+            where: { id: orderId, status: current.status, manualOverride: false },
             data: { status },
-          }),
-          prisma.orderEvent.create({
+          });
+          if (result.count === 0) return 0;
+          await tx.orderEvent.create({
             data: { orderId, status, message },
-          }),
-        ]);
+          });
+          return result.count;
+        });
+        if (updatedCount === 0) return;
         const payload = {
           orderId,
           status,

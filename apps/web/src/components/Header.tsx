@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import {
+  Check,
   ChevronDown,
   LogOut,
   MapPin,
@@ -14,7 +15,9 @@ import {
   Truck,
   User,
 } from 'lucide-react';
+import { API_URL } from '@/lib/api';
 import type { AppNotification, UserProfile } from '@/types/twiggy';
+import { ChatGPTIcon } from './ChatGPTIcon';
 import { NotificationCenter } from './NotificationCenter';
 
 interface HeaderProps {
@@ -43,6 +46,17 @@ export function Header({
   onClearNotifications,
 }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [chatgptCopied, setChatgptCopied] = useState(false);
+
+  async function handleOneClickChatGPT() {
+    const origin = API_URL || (typeof window !== 'undefined' ? window.location.origin : '');
+    const mcpUrl = `${origin}/mcp`;
+    await navigator.clipboard?.writeText(mcpUrl).catch(() => {});
+    setChatgptCopied(true);
+    setTimeout(() => setChatgptCopied(false), 2200);
+    window.open('https://chatgpt.com/#settings/Connectors', '_blank', 'noopener,noreferrer');
+    onOpenMcp();
+  }
 
   return (
     <header className="h-14 shrink-0 border-b border-zinc-200 px-4 sm:px-6 flex items-center justify-between bg-white z-20">
@@ -131,8 +145,22 @@ export function Header({
         </nav>
       </div>
 
-      {/* Right: Notification Center + Account Menu */}
+      {/* Right: 1-Click ChatGPT + Notification Center + Account Menu */}
       <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={handleOneClickChatGPT}
+          title="Copy MCP URL and open ChatGPT Connectors"
+          className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold transition cursor-pointer shadow-2xs"
+        >
+          {chatgptCopied ? (
+            <Check className="w-3.5 h-3.5 text-emerald-400" />
+          ) : (
+            <ChatGPTIcon className="w-3.5 h-3.5 text-emerald-400" />
+          )}
+          <span>{chatgptCopied ? 'URL Copied!' : 'Connect ChatGPT'}</span>
+        </button>
+
         <NotificationCenter
           notifications={notifications}
           onMarkAllRead={onMarkAllRead}

@@ -11,11 +11,11 @@ import {
   KeyRound,
   Plug,
   ShieldCheck,
-  Sparkles,
   Terminal,
   X,
 } from 'lucide-react';
 import { API_URL } from '@/lib/api';
+import { ChatGPTIcon } from './ChatGPTIcon';
 
 type AgentPlatform = 'chatgpt' | 'claude' | 'ide' | 'custom';
 
@@ -133,6 +133,11 @@ export function McpConnectModal({
     window.open('https://chatgpt.com/#settings/Connectors', '_blank', 'noopener,noreferrer');
   }
 
+  async function handleInstantConnectChatGPT() {
+    await copyText(singleUrl, 'chatgpt-instant');
+    window.open('https://chatgpt.com/#settings/Connectors', '_blank', 'noopener,noreferrer');
+  }
+
   return (
     <dialog
       ref={dialogRef}
@@ -183,7 +188,7 @@ export function McpConnectModal({
         {/* Agent Selector Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           {[
-            { id: 'chatgpt', name: 'ChatGPT', sub: 'OAuth 2.1', icon: Sparkles },
+            { id: 'chatgpt', name: 'ChatGPT', sub: '1-Click OAuth 2.1', icon: ChatGPTIcon },
             { id: 'claude', name: 'Claude', sub: 'Web & Desktop', icon: Bot },
             { id: 'ide', name: 'Cursor / VS Code', sub: '1-Click IDE', icon: Code2 },
             { id: 'custom', name: 'Custom / API', sub: 'n8n · Zapier · cURL', icon: Terminal },
@@ -223,15 +228,26 @@ export function McpConnectModal({
                   Automatic OAuth discovery &amp; Dynamic Client Registration are enabled — no manual secrets needed.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={handleConnectChatGPT}
-                className="btn-sheen inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold cursor-pointer shadow-sm"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-orange-400" />
-                {copiedKey === 'chatgpt-url' ? 'URL Copied! Opening ChatGPT…' : 'Connect with ChatGPT'}
-                <ExternalLink className="w-3.5 h-3.5 opacity-75" />
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleConnectChatGPT}
+                  className="btn-sheen inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold cursor-pointer shadow-sm"
+                >
+                  <ChatGPTIcon className="w-4 h-4 text-emerald-400" />
+                  {copiedKey === 'chatgpt-url' ? 'URL Copied! Opening ChatGPT…' : '1-Click Connect ChatGPT'}
+                  <ExternalLink className="w-3.5 h-3.5 opacity-75" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleInstantConnectChatGPT}
+                  title="Copies a pre-authorized URL so you can select Authentication: None in ChatGPT"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-zinc-300 bg-white hover:bg-zinc-50 text-zinc-800 text-xs font-semibold cursor-pointer"
+                >
+                  <KeyRound className="w-3.5 h-3.5 text-[#EA580C]" />
+                  {copiedKey === 'chatgpt-instant' ? 'Pre-Auth URL Copied!' : 'Instant No-Login URL'}
+                </button>
+              </div>
             </div>
 
             {/* MCP Server URL Box */}

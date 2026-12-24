@@ -41,7 +41,7 @@ import { mountMcpOAuthRoutes } from './mcp/oauth';
 import { runGenieTurn, streamGenieTurn } from './agent/genie';
 
 const SignupSchema = z.object({
-  email: z.string().email(),
+  email: z.string().trim().toLowerCase().email(),
   password: z.string().min(6),
   name: z.string().min(1),
   city: z.string().min(1),
@@ -52,9 +52,15 @@ const SignupSchema = z.object({
 });
 
 const LoginSchema = z.object({
-  email: z.string().email(),
+  email: z.string().trim().toLowerCase().email(),
   password: z.string().min(1),
 });
+
+function parseOptionalNumber(raw: unknown): number | undefined {
+  if (typeof raw !== 'string' || raw.trim() === '') return undefined;
+  const num = Number(raw);
+  return Number.isFinite(num) ? num : undefined;
+}
 
 const ProfileUpdateSchema = z.object({
   name: z.string().min(1).optional(),
@@ -140,6 +146,11 @@ export function createApp() {
   // Automated Test Contract: POST /api/eval/token
   app.post('/api/eval/token', async (req, res, next) => {
     try {
+      const evalSecret = process.env.EVAL_SECRET?.trim();
+      if (evalSecret && req.headers['x-eval-secret'] !== evalSecret) {
+        res.status(403).json({ error: 'Forbidden: invalid eval secret' });
+        return;
+      }
       const { token } = await createEvalUserAndToken(req.body);
       res.json({ token });
     } catch (err) {
@@ -261,18 +272,20 @@ export function createApp() {
         sortRaw === 'recommended'
           ? sortRaw
           : undefined;
+      const rawLimit = parseOptionalNumber(req.query.limit);
+      const limit = rawLimit !== undefined ? Math.max(1, Math.min(200, Math.floor(rawLimit))) : 12;
       const result = await searchRestaurants(req.user!, {
         query: typeof req.query.q === 'string' ? req.query.q : undefined,
         city: typeof req.query.city === 'string' ? req.query.city : undefined,
         cuisine: typeof req.query.cuisine === 'string' ? req.query.cuisine : undefined,
-        min_price: req.query.min_price ? Number(req.query.min_price) : undefined,
-        max_price: req.query.max_price ? Number(req.query.max_price) : undefined,
-        min_rating: req.query.min_rating ? Number(req.query.min_rating) : undefined,
-        max_eta_mins: req.query.max_eta ? Number(req.query.max_eta) : undefined,
+        min_price: parseOptionalNumber(req.query.min_price),
+        max_price: parseOptionalNumber(req.query.max_price),
+        min_rating: parseOptionalNumber(req.query.min_rating),
+        max_eta_mins: parseOptionalNumber(req.query.max_eta),
         spicy: req.query.spicy === 'true',
         open_only: req.query.open_only === 'true',
         sort,
-        limit: req.query.limit ? Number(req.query.limit) : 12,
+        limit,
       });
       res.json(result);
     } catch (err) {
@@ -301,7 +314,7 @@ export function createApp() {
   app.post('/api/cart/items', requireAuth, async (req: AuthedRequest, res, next) => {
     try {
       const { dish_id, quantity } = z
-        .object({ dish_id: z.string().min(1), quantity: z.number().int().default(1) })
+        .object({ dish_id: z.string().min(1), quantity: z.number().int().min(1).max(50).default(1) })
         .parse(req.body);
       res.json(await addToCart(req.user!, dish_id, quantity));
     } catch (err) {
@@ -311,7 +324,7 @@ export function createApp() {
 
   app.patch('/api/cart/items/:dishId', requireAuth, async (req: AuthedRequest, res, next) => {
     try {
-      const { quantity } = z.object({ quantity: z.number().int() }).parse(req.body);
+      const { quantity } = z.object({ quantity: z.number().int().min(0).max(50) }).parse(req.body);
       res.json(await updateCartItem(req.user!, String(req.params.dishId), quantity));
     } catch (err) {
       next(err);
@@ -636,9 +649,9 @@ export function createApp() {
     messages: z.array(
       z.object({
         role: z.enum(['user', 'assistant']),
-        content: z.string(),
+        content: z.string().max(24000),
       }),
-    ),
+    ).min(1).max(60),
   });
 
   app.post('/api/chat', requireAuth, async (req: AuthedRequest, res, next) => {

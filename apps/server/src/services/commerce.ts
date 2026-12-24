@@ -198,7 +198,6 @@ export async function searchRestaurants(user: AuthUser, params: SearchRestaurant
   const restaurants = await prisma.restaurant.findMany({
     where: {
       ...(dbCityFilter ? { city: dbCityFilter } : {}),
-      ...(params.cuisine ? { cuisine: { contains: params.cuisine } } : {}),
       ...(params.min_rating !== undefined ? { rating: { gte: params.min_rating } } : {}),
       ...(params.open_only ? { isOpen: true } : {}),
     },
@@ -220,9 +219,12 @@ export async function searchRestaurants(user: AuthUser, params: SearchRestaurant
     },
   });
 
-  const filteredByCity = cityFilter
-    ? restaurants.filter((r) => r.city.toLowerCase() === cityFilter.trim().toLowerCase())
-    : restaurants;
+  const cuisineQuery = params.cuisine?.trim().toLowerCase();
+  const filteredByCity = restaurants.filter((r) => {
+    if (cityFilter && r.city.toLowerCase() !== cityFilter.trim().toLowerCase()) return false;
+    if (cuisineQuery && !r.cuisine.toLowerCase().includes(cuisineQuery)) return false;
+    return true;
+  });
 
   const tokens = rawTokens;
   const wantsSpicy = tokens.some((t) => SPICY_TOKENS.has(t));
@@ -747,10 +749,17 @@ export async function placeOrder(
     options.transactionId?.trim() || `TXN-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
 
   const order = await prisma.$transaction(async (tx) => {
-    await tx.orderConfirmation.update({
-      where: { id: confirmation.id },
+    const claimed = await tx.orderConfirmation.updateMany({
+      where: { id: confirmation.id, userId: user.id, usedAt: null },
       data: { usedAt: new Date() },
     });
+    if (claimed.count === 0) {
+      throw new CommerceError(
+        'INVALID_CONFIRMATION',
+        'confirmation_id is invalid, expired, or already used.',
+        400,
+      );
+    }
 
     const created = await tx.order.create({
       data: {
@@ -783,12 +792,14 @@ export async function placeOrder(
     return created;
   });
 
-  orderEvents.emit(`user:${user.id}`, {
+  const placedPayload = {
     orderId: order.id,
     status: 'PLACED',
     message: 'Order placed and sent to restaurant',
     timestamp: new Date().toISOString(),
-  });
+  };
+  orderEvents.emit(`user:${user.id}`, placedPayload);
+  orderEvents.emit('admin:orders', placedPayload);
   scheduleOrderSimulation(order.id, order.etaMinutes, 'PLACED', order.createdAt);
 
   return {
@@ -851,7 +862,16 @@ export async function listOrders(user: AuthUser) {
 }
 
 export async function trackOrder(user: AuthUser, orderId?: string | null) {
+  const initialOrder = orderId
+    ? await prisma.order.findUnique({
+        where: { id: orderId },
+        select: { id: true, userId: true },
+      })
+    : null;
   if (orderId) {
+    if (!initialOrder || initialOrder.userId !== user.id) {
+      throw new CommerceError('NOT_FOUND', `Order ${orderId} not found`, 404);
+    }
     await syncOrderProgress(orderId);
   } else {
     await syncInFlightOrders(user.id);
@@ -956,26 +976,40 @@ export async function cancelOrder(user: AuthUser, orderId: string) {
 
   clearOrderSimulation(order.id);
 
-  const updated = await prisma.$transaction([
-    prisma.order.update({
-      where: { id: order.id },
+  const cancelled = await prisma.$transaction(async (tx) => {
+    const result = await tx.order.updateMany({
+      where: {
+        id: order.id,
+        userId: user.id,
+        status: { notIn: ['OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'] },
+      },
       data: { status: 'CANCELLED', paymentStatus: 'REFUNDED' },
-    }),
-    prisma.orderEvent.create({
+    });
+    if (result.count === 0) {
+      throw new CommerceError(
+        'CANNOT_CANCEL',
+        'Order cannot be cancelled in its current status.',
+        400,
+      );
+    }
+    await tx.orderEvent.create({
       data: {
         orderId: order.id,
         status: 'CANCELLED',
         message: 'Order cancelled by user',
       },
-    }),
-  ]);
+    });
+    return { id: order.id, status: 'CANCELLED' };
+  });
 
-  orderEvents.emit(`user:${user.id}`, {
+  const cancelPayload = {
     orderId: order.id,
     status: 'CANCELLED',
     message: 'Order cancelled by user',
     timestamp: new Date().toISOString(),
-  });
+  };
+  orderEvents.emit(`user:${user.id}`, cancelPayload);
+  orderEvents.emit('admin:orders', cancelPayload);
 
-  return { id: updated[0].id, status: updated[0].status };
+  return cancelled;
 }

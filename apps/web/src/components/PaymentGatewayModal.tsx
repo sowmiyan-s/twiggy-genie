@@ -55,6 +55,11 @@ export function PaymentGatewayModal({
   const [stage, setStage] = useState<'select' | 'processing' | 'success'>('select');
   const [txnId, setTxnId] = useState('');
   const [error, setError] = useState('');
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+  }, []);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -64,6 +69,10 @@ export function PaymentGatewayModal({
       setError('');
       dialog.showModal();
     } else if (!open && dialog.open) {
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
       dialog.close();
     }
   }, [open]);
@@ -79,7 +88,8 @@ export function PaymentGatewayModal({
       await new Promise((r) => setTimeout(r, 700));
       await onConfirmPayment(method, generatedTxn);
       setStage('success');
-      setTimeout(() => {
+      closeTimerRef.current = setTimeout(() => {
+        closeTimerRef.current = null;
         onClose();
       }, 750);
     } catch (err) {

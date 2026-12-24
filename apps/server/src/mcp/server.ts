@@ -172,9 +172,9 @@ export function createUserMcpServer(user: AuthUser): McpServer {
     'get_menu',
     'Get full menu for a restaurant by restaurant_id (e.g. R001), including dish image_url cards and profile compatibility.',
     {
-      restaurant_id: z.string().min(1).describe('Restaurant ID, e.g. R001'),
+      restaurant_id: z.string().trim().min(1).describe('Restaurant ID, e.g. R001'),
     },
-    (args) => runTool(() => getRestaurantMenu(user, String(args.restaurant_id))),
+    (args) => runTool(() => getRestaurantMenu(user, String(args.restaurant_id).trim())),
     { readOnlyHint: true, idempotentHint: true },
   );
 
@@ -182,12 +182,12 @@ export function createUserMcpServer(user: AuthUser): McpServer {
     'add_to_cart',
     'Add a dish to the user cart. Enforces diet, allergen, and restaurant-open guardrails in code.',
     {
-      dish_id: z.string().min(1).describe('Dish ID, e.g. D0001'),
+      dish_id: z.string().trim().min(1).describe('Dish ID, e.g. D0001'),
       quantity: z.number().int().min(1).max(50).nullish().describe('Quantity to add (default 1)'),
     },
     (args) =>
       runTool(() =>
-        addToCart(user, String(args.dish_id), Number(args.quantity ?? 1)),
+        addToCart(user, String(args.dish_id).trim(), Number(args.quantity ?? 1)),
       ),
   );
 
@@ -195,12 +195,12 @@ export function createUserMcpServer(user: AuthUser): McpServer {
     'update_cart_item',
     'Set exact quantity for a dish in the cart (pass quantity=0 to remove it).',
     {
-      dish_id: z.string().min(1).describe('Dish ID, e.g. D0001'),
+      dish_id: z.string().trim().min(1).describe('Dish ID, e.g. D0001'),
       quantity: z.number().int().min(0).max(50).describe('New quantity (0 removes item)'),
     },
     (args) =>
       runTool(() =>
-        updateCartItem(user, String(args.dish_id), Number(args.quantity)),
+        updateCartItem(user, String(args.dish_id).trim(), Number(args.quantity)),
       ),
   );
 
@@ -232,7 +232,7 @@ export function createUserMcpServer(user: AuthUser): McpServer {
     'place_order',
     'Place an order using a valid, unexpired confirmation_id from preview_order.',
     {
-      confirmation_id: z.string().min(1).describe('Confirmation ID returned by preview_order'),
+      confirmation_id: z.string().trim().min(1).describe('Confirmation ID returned by preview_order'),
       high_value_confirmed: z
         .boolean()
         .nullish()
@@ -242,7 +242,7 @@ export function createUserMcpServer(user: AuthUser): McpServer {
       runTool(() =>
         placeOrder(
           user,
-          String(args.confirmation_id),
+          String(args.confirmation_id).trim(),
           Boolean(args.high_value_confirmed ?? false),
           { source: 'MCP' },
         ),
@@ -277,9 +277,9 @@ export function createUserMcpServer(user: AuthUser): McpServer {
     'cancel_order',
     'Cancel an order if it has not yet gone out for delivery.',
     {
-      order_id: z.string().min(1).describe('Order ID'),
+      order_id: z.string().trim().min(1).describe('Order ID'),
     },
-    (args) => runTool(() => cancelOrder(user, String(args.order_id))),
+    (args) => runTool(() => cancelOrder(user, String(args.order_id).trim())),
     { destructiveHint: true, idempotentHint: true },
   );
 
@@ -321,7 +321,9 @@ export function createUserMcpServer(user: AuthUser): McpServer {
             ...(nextCity ? { city: nextCity, lat: coords!.lat, lng: coords!.lng } : {}),
             ...(nextAddress ? { address: nextAddress } : {}),
             ...(args.diet ? { diet: String(args.diet) } : {}),
-            ...(Array.isArray(args.allergens) ? { allergens: JSON.stringify(args.allergens) } : {}),
+            ...(Array.isArray(args.allergens)
+              ? { allergens: JSON.stringify(args.allergens.map((a) => String(a).trim().toLowerCase()).filter(Boolean)) }
+              : {}),
             ...(typeof args.defaultBudget === 'number' ? { defaultBudget: args.defaultBudget } : {}),
           },
         });

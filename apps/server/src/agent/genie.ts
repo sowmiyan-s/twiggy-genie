@@ -22,7 +22,7 @@ import { buildUserPreferenceSummary } from '../services/memory';
 import { getOrderInsights } from '../services/orderInsights';
 import { adminUpdateOrderStatus } from '../services/simulator';
 import { prisma } from '../db';
-import { getCityCoordinates } from '@twiggy/shared';
+import { getCityCoordinates, sanitizeUntrustedText } from '@twiggy/shared';
 import { toAuthUser } from '../services/auth';
 import { hasOrderConfirmation } from './orderConfirmation';
 import { checkAddBudget, checkUpdateBudget, finishOrderPreview } from './orderFlow';
@@ -230,7 +230,7 @@ function createAgentTools(user: AuthUser, traces: ToolCallTrace[], messages: Cor
             id: o.id, status: o.status, restaurant: o.restaurant.name, total: o.totalAmount,
             createdAt: o.createdAt.toISOString(),
             supportRequests: o.events.filter((e) => e.message.startsWith('Customer Help Request:'))
-              .map((e) => ({ message: e.message, createdAt: e.createdAt.toISOString() })),
+              .map((e) => ({ message: sanitizeUntrustedText(e.message), createdAt: e.createdAt.toISOString() })),
           })) };
         }),
       }),
@@ -354,15 +354,11 @@ function createAgentTools(user: AuthUser, traces: ToolCallTrace[], messages: Cor
   };
 }
 
-async function runDeterministicFallback(
-  user: AuthUser,
-  messages: CoreMessage[],
-  traces: ToolCallTrace[],
-  onTrace?: (t: ToolCallTrace) => void,
-): Promise<string> {
+function getUnavailableFallbackMessage(): string {
   return 'Genie is temporarily unavailable. Please try again shortly. You can still browse the menu and manage your cart.';
-
 }
+
+const MAX_LLM_HISTORY_MESSAGES = 20;
 
 export async function runGenieTurn(user: AuthUser, messages: CoreMessage[]) {
   const models = getModelCandidates();
@@ -370,17 +366,21 @@ export async function runGenieTurn(user: AuthUser, messages: CoreMessage[]) {
   const traces: ToolCallTrace[] = [];
   const memorySummary = await buildUserPreferenceSummary(user.id);
   const tools = createAgentTools(user, traces, messages);
+  const modelMessages = messages.slice(-MAX_LLM_HISTORY_MESSAGES);
 
   for (const model of models) {
     try {
       const result = await generateText({
         model,
         system: buildSystemPrompt(user, memorySummary),
-        messages,
+        messages: modelMessages,
         tools,
         maxSteps: 8,
         maxRetries: 1,
       });
+      if (!result.text.trim() && traces.length === 0) {
+        continue;
+      }
       const previewMessage = await finishOrderPreview(user, messages, traces);
       const cart = await viewCart(user);
       return {
@@ -400,7 +400,7 @@ export async function runGenieTurn(user: AuthUser, messages: CoreMessage[]) {
     }
   }
 
-  const fallbackText = await runDeterministicFallback(user, messages, traces);
+  const fallbackText = getUnavailableFallbackMessage();
   const cart = await viewCart(user);
   return {
     text: fallbackText,
@@ -423,6 +423,7 @@ export async function streamGenieTurn(
   const tools = createAgentTools(user, traces, messages, (trace) => {
     emit('tool', trace);
   });
+  const modelMessages = messages.slice(-MAX_LLM_HISTORY_MESSAGES);
 
   for (const model of models) {
     let streamedAny = false;
@@ -430,7 +431,7 @@ export async function streamGenieTurn(
       const result = streamText({
         model,
         system: buildSystemPrompt(user, memorySummary),
-        messages,
+        messages: modelMessages,
         tools,
         maxSteps: 8,
         maxRetries: 1,
@@ -458,9 +459,7 @@ export async function streamGenieTurn(
     }
   }
 
-  const fallbackText = await runDeterministicFallback(user, messages, traces, (t) =>
-    emit('tool', t),
-  );
+  const fallbackText = getUnavailableFallbackMessage();
   emit('text', { delta: fallbackText });
   const cart = await viewCart(user);
   emit('done', {

@@ -25,8 +25,8 @@ export function AdminGenieChat({ token }: { token: string }) {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ messages: next.map((message, index) => ({
           ...message,
-          content: message.content + (toolContext.current[index]?.length
-            ? `\nPrevious tool results: ${JSON.stringify(toolContext.current[index])}` : ''),
+          content: message.content + (index >= next.length - 3 && toolContext.current[index]?.length
+            ? `\nPrevious tool results: ${JSON.stringify(toolContext.current[index]).slice(0, 4000)}` : ''),
         })) }),
       });
       if (!response.ok || !response.body) throw new Error('Could not reach Genie.');

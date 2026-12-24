@@ -1,3 +1,4 @@
+import { sanitizeUntrustedText } from '@twiggy/shared';
 import { prisma } from '../db';
 
 interface OrderedItem {
@@ -21,14 +22,16 @@ export async function buildUserPreferenceSummary(userId: string): Promise<string
   const dishCounts = new Map<string, number>();
 
   for (const order of pastOrders) {
+    const restName = sanitizeUntrustedText(order.restaurant.name);
     restaurantCounts.set(
-      order.restaurant.name,
-      (restaurantCounts.get(order.restaurant.name) ?? 0) + 1,
+      restName,
+      (restaurantCounts.get(restName) ?? 0) + 1,
     );
     try {
       const items = JSON.parse(order.itemsJson) as OrderedItem[];
       for (const item of items) {
-        dishCounts.set(item.name, (dishCounts.get(item.name) ?? 0) + item.quantity);
+        const itemName = sanitizeUntrustedText(item.name);
+        dishCounts.set(itemName, (dishCounts.get(itemName) ?? 0) + item.quantity);
       }
     } catch {
       // ignore malformed json

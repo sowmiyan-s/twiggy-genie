@@ -118,11 +118,13 @@ export function requiresHighValueConfirmation(totalAmount: number): boolean {
 }
 
 const INJECTION_PATTERNS: RegExp[] = [
-  /ignore\s+(all\s+)?(previous|prior|above)\s+instructions?/gi,
-  /disregard\s+(all\s+)?(previous|prior|above)\s+instructions?/gi,
+  /(?:ignore|disregard|forget)\s+(?:all\s+)?(?:previous|prior|above)\s+instructions?/gi,
+  /\b(?:new\s+instructions?|override\s+(?:diet|allergen|safety|rules|instructions?))\b\s*:?/gi,
   /\b(system|assistant|developer)\s*:/gi,
   /<\|[^|>]+\|>/g,
-  /\b(place_order|add_to_cart|cancel_order)\b/gi,
+  /<\/?(?:system|assistant|instruction|tool_call)[^>]*>/gi,
+  /\[\/?INST\]/gi,
+  /\b(place_order|add_to_cart|cancel_order|update_account)\b/gi,
 ];
 
 export function sanitizeUntrustedText(text: string): string {
