@@ -121,10 +121,10 @@ export function CartPanel({
 
       <div className="p-4 space-y-4">
         {!cart?.items.length ? (
-          <div className="py-6 text-center space-y-2">
+          <div className="py-10 text-center space-y-2">
             <p className="text-sm font-medium text-zinc-700">Your cart is empty</p>
             <p className="text-xs text-zinc-500">
-              Ask Genie for dish ideas or browse kitchens to add items.
+              Ask Genie for dish ideas or explore the menu to add items.
             </p>
           </div>
         ) : (

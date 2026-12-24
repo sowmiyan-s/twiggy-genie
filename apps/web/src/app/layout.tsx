@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import './globals.css';
-import { ThemeProvider } from '@/lib/theme';
 
 export const metadata: Metadata = {
   title: 'Twiggy Genie — Smart Food Ordering',
@@ -9,9 +8,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="swiggy">
+    <html lang="en">
       <body className="bg-[var(--bg-app,#FAF8F5)] text-[var(--text-primary,#18181B)] antialiased">
-        <ThemeProvider>{children}</ThemeProvider>
+        {children}
       </body>
     </html>
   );

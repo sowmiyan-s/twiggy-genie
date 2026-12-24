@@ -1,7 +1,6 @@
 @import "tailwindcss";
 
-:root,
-[data-theme="swiggy"] {
+:root {
   --bg-app: #faf8f5;
   --bg-surface: #ffffff;
   --bg-subtle: #f4f2ed;
@@ -12,32 +11,6 @@
   --accent-hover: #dc4c07;
   --accent-soft: #fff7ed;
   --accent-saffron: #ea580c;
-}
-
-[data-theme="zomato"] {
-  --bg-app: #fdf8f8;
-  --bg-surface: #ffffff;
-  --bg-subtle: #f7efef;
-  --border-subtle: #eadfdf;
-  --text-primary: #1c1917;
-  --text-secondary: #57534e;
-  --accent-primary: #e23744;
-  --accent-hover: #cb202d;
-  --accent-soft: #fff1f2;
-  --accent-saffron: #e23744;
-}
-
-[data-theme="royal"] {
-  --bg-app: #faf7f2;
-  --bg-surface: #ffffff;
-  --bg-subtle: #f3ede4;
-  --border-subtle: #e4dccf;
-  --text-primary: #1c1917;
-  --text-secondary: #57534e;
-  --accent-primary: #b45309;
-  --accent-hover: #92400e;
-  --accent-soft: #fef3c7;
-  --accent-saffron: #b45309;
 }
 
 body {

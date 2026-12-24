@@ -754,9 +754,9 @@ export default function GeniePage() {
             <div className="rounded-xl border border-zinc-200/80 bg-white px-3 py-2 flex items-center justify-between gap-2 text-[11px] text-zinc-600">
               <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                <span className="font-semibold uppercase text-emerald-700">{profile.diet}</span>
+                <span className="font-semibold capitalize text-emerald-700">{profile.diet}</span>
                 {profile.allergens.length > 0 && (
-                  <span className="text-red-700 truncate">· Avoid: {profile.allergens.join(', ')}</span>
+                  <span className="text-red-700 truncate">· No {profile.allergens.join(', ')}</span>
                 )}
               </div>
               <button

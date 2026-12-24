@@ -153,10 +153,11 @@ export function ChatPanel({
   return (
     <section className="flex flex-col h-full min-h-0 bg-dot-grid">
       {(messages.length > 0 || threads.length > 1) && (
-        <div className="shrink-0 px-4 sm:px-6 py-2 border-b border-zinc-200/70 bg-white/80 backdrop-blur-xs flex items-center justify-between gap-2 text-xs">
+        <div className="shrink-0 px-4 sm:px-6 py-2 border-b border-zinc-200/70 bg-white/80 backdrop-blur-xs">
+          <div className="max-w-3xl mx-auto w-full flex items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2 min-w-0">
             <span className="hidden md:inline text-zinc-500 font-medium">Genie Order Assistant</span>
-            <button type="button" onClick={onExplore} className="rounded-lg px-2 py-2 text-orange-800 font-semibold hover:bg-orange-50">Browse menus</button>
+            <button type="button" onClick={onExplore} className="rounded-lg px-2 py-1.5 text-orange-800 font-semibold hover:bg-orange-50 cursor-pointer">Explore Menu</button>
             {threads.length > 0 && onSelectThread && (
               <div className="flex xl:hidden items-center gap-1.5 min-w-0">
                 <label htmlFor="mobile-thread-select" className="sr-only">
@@ -193,14 +194,16 @@ export function ChatPanel({
           <button
             type="button"
             onClick={onResetChat}
-            className="inline-flex items-center gap-1 text-zinc-600 hover:text-zinc-900 font-medium cursor-pointer shrink-0"
+            className="xl:hidden inline-flex items-center gap-1 text-zinc-600 hover:text-zinc-900 font-medium cursor-pointer shrink-0"
           >
             <RotateCcw className="w-3 h-3" /> New Chat
           </button>
+          </div>
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+        <div className="max-w-3xl mx-auto w-full space-y-5">
         {favoriteError && <p role="alert" className="text-sm text-red-700">{favoriteError}</p>}
         {messages.length === 0 && (
           <div className="max-w-xl mx-auto mt-8 sm:mt-14 text-center space-y-4">
@@ -214,7 +217,7 @@ export function ChatPanel({
               Tell Genie what you&apos;re craving, your budget, or spice level — we&apos;ll find
               the best dishes near you and confirm before placing your order.
             </p>
-            <button type="button" onClick={onExplore} className="rounded-xl bg-orange-700 px-4 py-3 text-sm font-semibold text-white">Browse menus</button>
+            <button type="button" onClick={onExplore} className="rounded-xl bg-orange-700 px-4 py-3 text-sm font-semibold text-white cursor-pointer">Explore Menu</button>
             <div className="flex flex-wrap justify-center gap-2">
               {[
                 'Spicy biryani under ₹350',
@@ -282,7 +285,7 @@ export function ChatPanel({
               <div
                 className={`h-7 w-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 border ${
                   isUser
-                    ? 'bg-zinc-900 border-zinc-900 text-white'
+                    ? 'bg-zinc-800 border-zinc-800 text-white'
                     : 'bg-orange-50 border-orange-200 text-[#EA580C]'
                 }`}
               >
@@ -304,7 +307,7 @@ export function ChatPanel({
                 <div
                   className={`rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                     isUser
-                      ? 'bg-zinc-900 text-white shadow-xs rounded-tr-sm'
+                      ? 'bg-zinc-800 text-white shadow-xs rounded-tr-sm'
                       : 'bg-white border border-zinc-200 text-zinc-900 shadow-xs rounded-tl-sm w-full'
                   }`}
                 >
@@ -397,6 +400,7 @@ export function ChatPanel({
           );
         })}
         <div ref={endRef} />
+        </div>
       </div>
 
       {/* Floating Pill Composer */}

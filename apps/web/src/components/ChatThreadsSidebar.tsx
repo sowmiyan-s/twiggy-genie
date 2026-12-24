@@ -47,6 +47,7 @@ export function ChatThreadsSidebar({
               <button
                 type="button"
                 onClick={() => onSelect(t)}
+                title={t.title}
                 className="flex-1 min-w-0 flex items-center gap-2 text-left cursor-pointer"
               >
                 <MessageSquare className="w-3.5 h-3.5 shrink-0" />
