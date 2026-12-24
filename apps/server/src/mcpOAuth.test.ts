@@ -25,6 +25,7 @@ describe('MCP OAuth 2.1 Discovery & Dynamic Client Registration', () => {
     expect(res.body.authorization_endpoint).toMatch(/\/oauth\/authorize$/);
     expect(res.body.token_endpoint).toMatch(/\/oauth\/token$/);
     expect(res.body.registration_endpoint).toMatch(/\/oauth\/register$/);
+    expect(res.body.client_id_metadata_document_supported).toBe(true);
     expect(res.body.code_challenge_methods_supported).toContain('S256');
   });
 

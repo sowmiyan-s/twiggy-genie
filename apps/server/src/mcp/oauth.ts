@@ -206,6 +206,66 @@ function renderAuthorizePage(params: {
 </html>`;
 }
 
+async function resolveOAuthClient(
+  clientId: string,
+  redirectUri: string,
+): Promise<{ ok: true; clientName: string } | { ok: false; error: string }> {
+  if (clientId.startsWith('twg_cli_')) {
+    const parsed = verifyPayload<RegisteredClientPayload>(clientId.slice('twg_cli_'.length));
+    if (!parsed || !parsed.redirect_uris.includes(redirectUri)) {
+      return { ok: false, error: 'Invalid client_id or unregistered redirect_uri' };
+    }
+    return { ok: true, clientName: parsed.client_name };
+  }
+
+  // CIMD: client_id is an HTTPS URL pointing to a Client ID Metadata Document
+  if (clientId.startsWith('https://')) {
+    try {
+      const url = new URL(clientId);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 4000);
+      try {
+        const resp = await fetch(url.toString(), {
+          headers: { Accept: 'application/json' },
+          signal: controller.signal,
+        });
+        if (resp.ok) {
+          const meta = (await resp.json()) as {
+            client_name?: string;
+            redirect_uris?: string[];
+          };
+          if (Array.isArray(meta.redirect_uris) && !meta.redirect_uris.includes(redirectUri)) {
+            return { ok: false, error: 'redirect_uri not listed in client metadata document' };
+          }
+          const fallbackName = url.hostname.includes('chatgpt') || url.hostname.includes('openai')
+            ? 'ChatGPT'
+            : url.hostname;
+          return { ok: true, clientName: meta.client_name || fallbackName };
+        }
+      } finally {
+        clearTimeout(timer);
+      }
+    } catch {
+      // If metadata URL is unreachable from network/sandbox, fall back to redirectUri host check
+    }
+    if (redirectUri.includes('chatgpt.com') || redirectUri.includes('openai.com')) {
+      return { ok: true, clientName: 'ChatGPT' };
+    }
+    if (redirectUri.includes('claude.ai')) {
+      return { ok: true, clientName: 'Claude' };
+    }
+    return { ok: true, clientName: new URL(clientId).hostname };
+  }
+
+  if (redirectUri.includes('chatgpt.com') || redirectUri.includes('openai.com')) {
+    return { ok: true, clientName: 'ChatGPT' };
+  }
+  if (redirectUri.includes('claude.ai')) {
+    return { ok: true, clientName: 'Claude' };
+  }
+  return { ok: true, clientName: 'AI Assistant' };
+}
+
 export function mountMcpOAuthRoutes(app: Express) {
   // RFC 9728: OAuth Protected Resource Metadata (required by ChatGPT & MCP spec)
   const protectedResourceHandler = (req: Request, res: Response) => {
@@ -228,6 +288,7 @@ export function mountMcpOAuthRoutes(app: Express) {
       authorization_endpoint: `${origin}/oauth/authorize`,
       token_endpoint: `${origin}/oauth/token`,
       registration_endpoint: `${origin}/oauth/register`,
+      client_id_metadata_document_supported: true,
       response_types_supported: ['code'],
       grant_types_supported: ['authorization_code', 'refresh_token'],
       code_challenge_methods_supported: ['S256', 'plain'],
@@ -285,7 +346,7 @@ export function mountMcpOAuthRoutes(app: Express) {
   });
 
   // OAuth 2.1 Authorization Endpoint (GET renders consent UI)
-  app.get('/oauth/authorize', (req: Request, res: Response) => {
+  app.get('/oauth/authorize', async (req: Request, res: Response) => {
     const clientId = String(req.query.client_id ?? '');
     const redirectUri = String(req.query.redirect_uri ?? '');
     const state = String(req.query.state ?? '');
@@ -298,24 +359,16 @@ export function mountMcpOAuthRoutes(app: Express) {
       return;
     }
 
-    let clientName = 'AI Assistant';
-    if (clientId.startsWith('twg_cli_')) {
-      const parsed = verifyPayload<RegisteredClientPayload>(clientId.slice('twg_cli_'.length));
-      if (!parsed || !parsed.redirect_uris.includes(redirectUri)) {
-        res.status(400).send('Invalid client_id or unregistered redirect_uri');
-        return;
-      }
-      clientName = parsed.client_name;
-    } else if (redirectUri.includes('chatgpt.com') || redirectUri.includes('openai.com')) {
-      clientName = 'ChatGPT';
-    } else if (redirectUri.includes('claude.ai')) {
-      clientName = 'Claude';
+    const clientInfo = await resolveOAuthClient(clientId, redirectUri);
+    if (!clientInfo.ok) {
+      res.status(400).send(clientInfo.error);
+      return;
     }
 
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.send(
       renderAuthorizePage({
-        clientName,
+        clientName: clientInfo.clientName,
         clientId: clientId || 'custom-mcp-client',
         redirectUri,
         state,
@@ -344,15 +397,12 @@ export function mountMcpOAuthRoutes(app: Express) {
       return;
     }
 
-    let clientName = 'AI Assistant';
-    if (clientId.startsWith('twg_cli_')) {
-      const parsed = verifyPayload<RegisteredClientPayload>(clientId.slice('twg_cli_'.length));
-      if (!parsed || !parsed.redirect_uris.includes(redirectUri)) {
-        res.status(400).send('Invalid client_id or redirect_uri');
-        return;
-      }
-      clientName = parsed.client_name;
+    const clientInfo = await resolveOAuthClient(clientId, redirectUri);
+    if (!clientInfo.ok) {
+      res.status(400).send(clientInfo.error);
+      return;
     }
+    const clientName = clientInfo.clientName;
 
     let userId: string | null = null;
     if (sessionToken) {
