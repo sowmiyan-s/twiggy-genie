@@ -111,7 +111,19 @@ export async function requireAuth(req: AuthedRequest, res: Response, next: NextF
   const bearer = authHeaderToken || apiKey || mcpTokenHeader || queryToken || paramToken;
 
   if (!bearer) {
-    res.status(401).json({ error: 'Missing authentication token (supports Bearer, Basic, x-api-key, x-mcp-token, ?token=, or /mcp/<token>)' });
+    const protoHeader = req.headers['x-forwarded-proto'];
+    const hostHeader = req.headers['x-forwarded-host'] || req.headers.host;
+    const proto = Array.isArray(protoHeader)
+      ? protoHeader[0]
+      : (protoHeader?.split(',')[0]?.trim() || req.protocol || 'http');
+    const host = Array.isArray(hostHeader) ? hostHeader[0] : hostHeader;
+    if (host) {
+      res.setHeader(
+        'WWW-Authenticate',
+        `Bearer resource_metadata="${proto}://${host}/.well-known/oauth-protected-resource"`,
+      );
+    }
+    res.status(401).json({ error: 'Missing authentication token (supports OAuth 2.1, Bearer, Basic, x-api-key, x-mcp-token, ?token=, or /mcp/<token>)' });
     return;
   }
 

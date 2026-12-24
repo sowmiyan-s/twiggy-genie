@@ -37,6 +37,7 @@ import {
   syncInFlightOrders,
 } from './services/simulator';
 import { handleMcpPost } from './mcp/server';
+import { mountMcpOAuthRoutes } from './mcp/oauth';
 import { runGenieTurn, streamGenieTurn } from './agent/genie';
 
 const SignupSchema = z.object({
@@ -79,6 +80,7 @@ export function createApp() {
     }),
   );
   app.use(express.json());
+  app.use(express.urlencoded({ extended: false }));
 
   const authLimiter = rateLimit({
     windowMs: 60 * 1000,
@@ -103,6 +105,9 @@ export function createApp() {
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, service: 'twiggy-genie-server' });
   });
+
+  // OAuth 2.1 + PKCE + Dynamic Client Registration for MCP (ChatGPT, Claude, etc.)
+  mountMcpOAuthRoutes(app);
 
   // M3: Remote Streamable HTTP MCP Endpoint
   // Supports Authorization: Bearer <token>, x-api-key: <token>, ?token=<token>, and /mcp/<token>

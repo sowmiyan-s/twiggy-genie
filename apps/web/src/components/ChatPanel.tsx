@@ -63,17 +63,6 @@ export function ChatPanel({
   const [favoriteError, setFavoriteError] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<{ stop: () => void } | null>(null);
-  const deliveredOrders = orders.filter((order) => order.status === 'DELIVERED' && order.items?.length);
-  const frequent = new Map<string, { name: string; count: number; restaurantId: string; restaurantName: string }>();
-  for (const order of deliveredOrders) {
-    for (const item of order.items ?? []) {
-      const existing = frequent.get(item.dish_id);
-      frequent.set(item.dish_id, {
-        name: item.name, count: (existing?.count ?? 0) + item.quantity,
-        restaurantId: order.restaurant.id, restaurantName: order.restaurant.name,
-      });
-    }
-  }
 
   useEffect(() => () => recognitionRef.current?.stop(), []);
   useEffect(() => {
@@ -236,26 +225,6 @@ export function ChatPanel({
                 <button key={prompt} type="button" onClick={() => onSend(prompt)} className="rounded-xl border border-zinc-200 bg-white hover:border-orange-300 hover:bg-orange-50/50 px-3 py-2 text-xs text-zinc-700 transition cursor-pointer">{prompt}</button>
               ))}
             </div>
-            {deliveredOrders[0] && (
-              <div className="rounded-2xl border border-zinc-200 bg-white p-4 text-left space-y-3">
-                <h3 className="font-semibold text-sm">Order again</h3>
-                <p className="text-sm text-zinc-600">{deliveredOrders[0].restaurant.name} · {deliveredOrders[0].items?.map((i) => i.name).join(', ')}</p>
-                <button type="button" onClick={() => void onReorder(deliveredOrders[0].restaurant.id, deliveredOrders[0].restaurant.name, deliveredOrders[0].items ?? [])}
-                  className="rounded-xl bg-zinc-900 px-3 py-2 text-sm font-semibold text-white">Add previous order to cart</button>
-              </div>
-            )}
-            {frequent.size > 0 && (
-              <div className="rounded-2xl border border-zinc-200 bg-white p-4 text-left space-y-2">
-                <h3 className="font-semibold text-sm">Frequently ordered</h3>
-                {[...frequent.entries()].sort((a, b) => b[1].count - a[1].count).slice(0, 3).map(([id, dish]) => (
-                  <div key={id} className="flex items-center justify-between gap-2 text-sm">
-                    <span>{dish.name} <span className="text-xs text-zinc-600">· {dish.restaurantName}</span></span>
-                    <button type="button" onClick={() => void onAddDish(id, dish.restaurantId, dish.restaurantName, 1)} className="rounded-lg bg-orange-50 px-3 py-2 font-semibold text-orange-800">Add</button>
-                  </div>
-                ))}
-              </div>
-            )}
-
           </div>
         )}
 

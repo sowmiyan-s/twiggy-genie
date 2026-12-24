@@ -40,20 +40,20 @@ interface AvailabilityResult {
 function OrderSourceBadge({ source }: { source?: string }) {
   if (source === 'MCP') {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-violet-50 text-violet-700 border border-violet-200">
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-violet-50 text-violet-700 border border-violet-200">
         <Plug className="w-3 h-3" /> Ordered via MCP
       </span>
     );
   }
   if (source === 'GENIE_AI') {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-orange-50 text-[#C2410C] border border-orange-200">
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-orange-50 text-[#C2410C] border border-orange-200">
         <Bot className="w-3 h-3" /> Ordered via Genie
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-zinc-100 text-zinc-700 border border-zinc-200">
+    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-zinc-100 text-zinc-700 border border-zinc-200">
       <User className="w-3 h-3" /> Ordered Manually
     </span>
   );
@@ -188,23 +188,26 @@ export function OrdersView({
   });
 
   return (
-    <div className="flex flex-col h-full bg-[#F8F7F4] p-4 sm:p-6 overflow-y-auto">
-      <div className="max-w-3xl w-full mx-auto space-y-4">
+    <div className="flex flex-col h-full bg-[var(--bg-app,#F8F7F4)] p-4 sm:p-8 overflow-y-auto">
+      <div className="max-w-4xl w-full mx-auto space-y-6">
         {/* Clean Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="text-lg font-bold text-zinc-900 flex items-center gap-2">
-              <Package className="w-5 h-5 text-[#EA580C]" /> Your Orders
+            <h2 className="text-2xl font-extrabold tracking-tight text-[var(--text-primary,#18181B)] flex items-center gap-2.5">
+              <span className="h-9 w-9 rounded-2xl bg-orange-100 text-[var(--accent-primary,#EA580C)] flex items-center justify-center">
+                <Package className="w-5 h-5" />
+              </span>
+              Your Orders
             </h2>
-            <p className="text-xs text-zinc-500 mt-0.5">
-              Track live deliveries, see how each order was placed, and reorder favorites.
+            <p className="text-sm text-[var(--text-secondary,#52525B)] mt-1">
+              Tap any order card to expand live delivery status, items, and quick actions.
             </p>
           </div>
           <select
             aria-label="Sort orders"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as SortOrder)}
-            className="px-3 py-1.5 rounded-full text-xs border border-zinc-200 bg-white text-zinc-700 cursor-pointer"
+            className="px-4 py-2 rounded-full text-xs font-medium border border-zinc-200 bg-white text-zinc-700 cursor-pointer shadow-2xs"
           >
             <option value="newest">Newest first</option>
             <option value="oldest">Oldest first</option>
@@ -213,16 +216,16 @@ export function OrdersView({
         </div>
 
         {/* Filter Pills */}
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {(['ALL', 'ACTIVE', 'DELIVERED', 'CANCELLED'] as const).map((tab) => (
             <button
               key={tab}
               type="button"
               onClick={() => setFilter(tab)}
-              className={`px-3 py-1 rounded-full text-xs border transition cursor-pointer ${
+              className={`px-4 py-1.5 rounded-full text-xs border transition cursor-pointer ${
                 filter === tab
-                  ? 'bg-zinc-900 text-white border-zinc-900 font-medium'
-                  : 'bg-white text-zinc-600 border-zinc-200 hover:text-zinc-900'
+                  ? 'bg-zinc-900 text-white border-zinc-900 font-semibold shadow-2xs'
+                  : 'bg-white text-zinc-600 border-zinc-200 hover:text-zinc-900 hover:border-zinc-300'
               }`}
             >
               {tab === 'ALL'
@@ -237,11 +240,11 @@ export function OrdersView({
         </div>
 
         {sorted.length === 0 ? (
-          <div className="rounded-2xl border border-zinc-200 bg-white p-10 text-center text-sm text-zinc-500">
+          <div className="rounded-3xl border border-zinc-200 bg-white p-14 text-center text-sm text-zinc-500 shadow-2xs">
             No orders here yet.
           </div>
         ) : (
-          <div className="space-y-3.5">
+          <div className="space-y-4">
             {sorted.map((order) => {
               const isCancelled = order.status === 'CANCELLED';
               const isDelivered = order.status === 'DELIVERED';
@@ -253,187 +256,236 @@ export function OrdersView({
                 : Math.round(((stageIdx + 1) / STAGES.length) * 100);
               const isExpanded = expandedId === order.id;
               const avail = availabilityMap[order.id];
+              const items = order.items ?? [];
+              const leadItem = items[0];
+              const itemSummary =
+                items.length === 0
+                  ? 'Order details'
+                  : items.length === 1
+                    ? `${leadItem.quantity} × ${leadItem.name}`
+                    : `${leadItem.name} + ${items.length - 1} more item${items.length > 2 ? 's' : ''}`;
 
               return (
                 <article
                   key={order.id}
-                  className="rounded-2xl border border-zinc-200/90 bg-white p-4 space-y-3 shadow-2xs"
+                  className={`rounded-3xl border bg-white transition-all duration-200 overflow-hidden ${
+                    isExpanded
+                      ? 'border-[var(--accent-primary,#EA580C)]/40 shadow-lg'
+                      : 'border-zinc-200/90 shadow-xs hover:border-zinc-300 hover:shadow-md'
+                  }`}
                 >
-                  {/* Row 1: Restaurant + Order Method Badge + Total & Status */}
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-semibold text-sm text-zinc-900 truncate">
-                          {order.restaurant.name}
-                        </h3>
-                        <OrderSourceBadge source={order.source} />
-                      </div>
-                      <p className="text-[11px] text-zinc-500">
-                        {order.created_at
-                          ? new Date(order.created_at).toLocaleString([], {
-                              month: 'short',
-                              day: 'numeric',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })
-                          : ''}
-                        {order.payment_method ? ` · Paid via ${order.payment_method}` : ''}
-                      </p>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <p className="font-bold text-sm text-zinc-900 tabular-nums">
-                        ₹{order.total_amount}
-                      </p>
-                      <span
-                        className={`inline-block mt-0.5 text-[11px] font-semibold ${
-                          isCancelled
-                            ? 'text-red-600'
-                            : isDelivered
-                              ? 'text-emerald-700'
-                              : 'text-[#EA580C]'
-                        }`}
-                      >
-                        {order.status.replace(/_/g, ' ')}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Row 2: Dish Image Cards Strip */}
-                  {order.items && order.items.length > 0 && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {order.items.map((item) => (
-                        <div
-                          key={`${order.id}-${item.dish_id}`}
-                          className="flex items-center gap-2.5 rounded-xl border border-zinc-100 bg-[#FAF9F7] p-2"
-                        >
-                          <img
-                            src={item.image_url || getDishImageUrl(item.name, item.dish_id)}
-                            alt={item.name}
-                            loading="lazy"
-                            onError={(e) => {
-                              e.currentTarget.src = FALLBACK_FOOD_IMAGE_URL;
-                            }}
-                            className="h-11 w-11 rounded-lg object-cover shrink-0 bg-zinc-200"
-                          />
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs font-semibold text-zinc-900 truncate">{item.name}</p>
-                            <p className="text-[11px] text-zinc-500 tabular-nums">
-                              {item.quantity} × ₹{item.unit_price}
-                            </p>
-                          </div>
-                          <span className="text-xs font-semibold text-zinc-800 tabular-nums shrink-0 pr-1">
-                            ₹{item.line_total}
+                  {/* Big Clean Summary Header (Click to Expand Status) */}
+                  <button
+                    type="button"
+                    aria-expanded={isExpanded}
+                    onClick={() => setExpandedId(isExpanded ? null : order.id)}
+                    className="w-full text-left p-5 sm:p-6 flex items-center justify-between gap-4 cursor-pointer"
+                  >
+                    <div className="flex items-center gap-4 min-w-0">
+                      <div className="relative h-16 w-16 sm:h-20 sm:w-20 rounded-2xl overflow-hidden bg-zinc-100 shrink-0 border border-zinc-200/70">
+                        <img
+                          src={
+                            leadItem?.image_url ||
+                            (leadItem ? getDishImageUrl(leadItem.name, leadItem.dish_id) : FALLBACK_FOOD_IMAGE_URL)
+                          }
+                          alt={leadItem?.name ?? order.restaurant.name}
+                          loading="lazy"
+                          onError={(e) => {
+                            e.currentTarget.src = FALLBACK_FOOD_IMAGE_URL;
+                          }}
+                          className="h-full w-full object-cover"
+                        />
+                        {items.length > 1 && (
+                          <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-md bg-zinc-950/80 text-white text-[10px] font-bold">
+                            +{items.length - 1}
                           </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                        )}
+                      </div>
 
-                  {/* Row 3: Progress bar (for active or delivered) */}
-                  {isCancelled ? (
-                    <p className="text-xs text-red-600 inline-flex items-center gap-1.5">
-                      <XCircle className="w-3.5 h-3.5" /> Order was cancelled
-                    </p>
-                  ) : (
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between text-xs text-zinc-600">
-                        <span className="inline-flex items-center gap-1.5">
-                          <Clock className={`w-3.5 h-3.5 ${isDelivered ? 'text-emerald-600' : 'text-[#EA580C]'}`} />
-                          {formatOrderEtaCountdown(order, nowMs)}
+                      <div className="min-w-0 space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="font-bold text-base sm:text-lg text-zinc-900 truncate">
+                            {order.restaurant.name}
+                          </h3>
+                          <OrderSourceBadge source={order.source} />
+                        </div>
+                        <p className="text-xs sm:text-sm text-zinc-600 truncate">{itemSummary}</p>
+                        <p className="text-[11px] text-zinc-400">
+                          {order.created_at
+                            ? new Date(order.created_at).toLocaleString([], {
+                                month: 'short',
+                                day: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })
+                            : ''}
+                          {order.payment_method ? ` · Paid via ${order.payment_method}` : ''}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-4 shrink-0">
+                      <div className="text-right space-y-1.5">
+                        <p className="font-extrabold text-base sm:text-xl text-zinc-900 tabular-nums">
+                          ₹{order.total_amount}
+                        </p>
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+                            isCancelled
+                              ? 'bg-red-50 text-red-700 border border-red-200'
+                              : isDelivered
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : 'bg-orange-50 text-[var(--accent-primary,#EA580C)] border border-orange-200'
+                          }`}
+                        >
+                          {order.status.replace(/_/g, ' ')}
                         </span>
                       </div>
-                      <div className="h-1.5 w-full rounded-full bg-zinc-100 overflow-hidden">
-                        <div
-                          className={`h-full rounded-full transition-all duration-500 ${
-                            isDelivered ? 'bg-emerald-600' : 'bg-[#EA580C]'
+
+                      <div
+                        className={`h-9 w-9 rounded-full border flex items-center justify-center transition ${
+                          isExpanded
+                            ? 'bg-zinc-900 border-zinc-900 text-white'
+                            : 'bg-zinc-50 border-zinc-200 text-zinc-500'
+                        }`}
+                      >
+                        <ChevronDown
+                          className={`w-4 h-4 transition-transform duration-200 ${
+                            isExpanded ? 'rotate-180' : ''
                           }`}
-                          style={{ width: `${progressPct}%` }}
                         />
                       </div>
                     </div>
-                  )}
+                  </button>
 
-                  {/* Row 4: Actions */}
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                    {order.items && order.items.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onReorder(order.restaurant.id, order.restaurant.name, order.items!)
-                        }
-                        className="px-3 py-1.5 rounded-xl bg-[#EA580C] hover:bg-[#DC4C07] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition"
-                      >
-                        <RotateCcw className="w-3 h-3" /> Reorder
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => setExpandedId(isExpanded ? null : order.id)}
-                      className="px-2.5 py-1.5 rounded-xl text-xs text-zinc-600 hover:bg-zinc-100 inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      More
-                      <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
-                    </button>
-
-                    {cancellable &&
-                      (confirmCancelId === order.id ? (
-                        <div className="flex items-center gap-1.5 ml-auto">
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await onCancel(order.id);
-                              setConfirmCancelId(null);
-                            }}
-                            className="px-2.5 py-1.5 rounded-xl bg-red-600 text-white text-xs font-medium cursor-pointer"
-                          >
-                            Confirm cancel
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmCancelId(null)}
-                            className="px-2.5 py-1.5 rounded-xl border border-zinc-200 text-xs text-zinc-600 cursor-pointer"
-                          >
-                            Keep
-                          </button>
+                  {/* Expanded Status, Items & Actions */}
+                  {isExpanded && (
+                    <div className="px-5 sm:px-6 pb-6 pt-4 border-t border-zinc-100 bg-[#FCFBF9] space-y-5">
+                      {/* Live Status & 5-Stage Stepper */}
+                      {isCancelled ? (
+                        <div className="rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-xs text-red-700 flex items-center gap-2 font-medium">
+                          <XCircle className="w-4 h-4 shrink-0" />
+                          This order was cancelled.
                         </div>
                       ) : (
-                        <button
-                          type="button"
-                          onClick={() => setConfirmCancelId(order.id)}
-                          className="ml-auto px-2.5 py-1.5 rounded-xl text-xs text-red-600 hover:bg-red-50 cursor-pointer"
-                        >
-                          Cancel
-                        </button>
-                      ))}
-                  </div>
+                        <div className="rounded-2xl bg-white border border-zinc-200/80 p-4 space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span className="inline-flex items-center gap-1.5 font-semibold text-zinc-800">
+                              <Clock
+                                className={`w-4 h-4 ${
+                                  isDelivered ? 'text-emerald-600' : 'text-[var(--accent-primary,#EA580C)]'
+                                }`}
+                              />
+                              {formatOrderEtaCountdown(order, nowMs)}
+                            </span>
+                            <span className="text-[11px] font-medium text-zinc-500">
+                              Stage {stageIdx + 1} of {STAGES.length}
+                            </span>
+                          </div>
 
-                  {/* Collapsible secondary details (no Get Support for past orders!) */}
-                  {isExpanded && (
-                    <div className="pt-3 border-t border-zinc-100 space-y-2.5 text-xs">
-                      <div className="flex flex-wrap gap-2">
+                          <div className="h-2 w-full rounded-full bg-zinc-100 overflow-hidden">
+                            <div
+                              className={`h-full rounded-full transition-all duration-500 ${
+                                isDelivered ? 'bg-emerald-600' : 'bg-[var(--accent-primary,#EA580C)]'
+                              }`}
+                              style={{ width: `${progressPct}%` }}
+                            />
+                          </div>
+
+                          <div className="grid grid-cols-5 gap-1 pt-1">
+                            {STAGES.map((stage, idx) => {
+                              const reached = idx <= stageIdx;
+                              return (
+                                <div key={stage.key} className="text-center">
+                                  <div
+                                    className={`mx-auto h-2 w-2 rounded-full mb-1 ${
+                                      reached
+                                        ? isDelivered
+                                          ? 'bg-emerald-600'
+                                          : 'bg-[var(--accent-primary,#EA580C)]'
+                                        : 'bg-zinc-200'
+                                    }`}
+                                  />
+                                  <span
+                                    className={`block text-[10px] sm:text-[11px] truncate ${
+                                      reached ? 'font-semibold text-zinc-900' : 'text-zinc-400'
+                                    }`}
+                                  >
+                                    {stage.label}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Items Breakdown */}
+                      {items.length > 0 && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          {items.map((item) => (
+                            <div
+                              key={`${order.id}-${item.dish_id}`}
+                              className="flex items-center gap-3 rounded-2xl border border-zinc-200/70 bg-white p-2.5"
+                            >
+                              <img
+                                src={item.image_url || getDishImageUrl(item.name, item.dish_id)}
+                                alt={item.name}
+                                loading="lazy"
+                                onError={(e) => {
+                                  e.currentTarget.src = FALLBACK_FOOD_IMAGE_URL;
+                                }}
+                                className="h-12 w-12 rounded-xl object-cover shrink-0 bg-zinc-200"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <p className="text-xs font-semibold text-zinc-900 truncate">{item.name}</p>
+                                <p className="text-[11px] text-zinc-500 tabular-nums">
+                                  {item.quantity} × ₹{item.unit_price}
+                                </p>
+                              </div>
+                              <span className="text-xs font-bold text-zinc-900 tabular-nums shrink-0 pr-1">
+                                ₹{item.line_total}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Action Buttons */}
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        {items.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onReorder(order.restaurant.id, order.restaurant.name, items)
+                            }
+                            className="px-4 py-2 rounded-xl bg-[var(--accent-primary,#EA580C)] hover:bg-[var(--accent-hover,#DC4C07)] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition shadow-xs"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" /> Reorder
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => onAskGenie(order.id, order.restaurant.name)}
-                          className="px-2.5 py-1.5 rounded-xl border border-zinc-200 hover:bg-zinc-50 text-zinc-700 inline-flex items-center gap-1 cursor-pointer"
+                          className="px-3.5 py-2 rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50 text-xs font-medium text-zinc-700 inline-flex items-center gap-1.5 cursor-pointer"
                         >
-                          <MessageSquare className="w-3 h-3 text-[#EA580C]" /> Ask Genie
+                          <MessageSquare className="w-3.5 h-3.5 text-[var(--accent-primary,#EA580C)]" /> Ask Genie
                         </button>
                         {!isPastOrder && (
                           <button
                             type="button"
                             onClick={() => setHelpOrderId((prev) => (prev === order.id ? null : order.id))}
-                            className="px-2.5 py-1.5 rounded-xl border border-zinc-200 hover:bg-zinc-50 text-zinc-700 inline-flex items-center gap-1 cursor-pointer"
+                            className="px-3.5 py-2 rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50 text-xs font-medium text-zinc-700 inline-flex items-center gap-1.5 cursor-pointer"
                           >
-                            <Headphones className="w-3 h-3" /> Help with active order
+                            <Headphones className="w-3.5 h-3.5" /> Help
                           </button>
                         )}
-                        {order.items && order.items.length > 0 && (
+                        {items.length > 0 && (
                           <button
                             type="button"
                             disabled={checkingId === order.id}
                             onClick={() => handleCheckAvailability(order)}
-                            className="px-2.5 py-1.5 rounded-xl border border-zinc-200 hover:bg-zinc-50 text-zinc-700 cursor-pointer"
+                            className="px-3.5 py-2 rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50 text-xs font-medium text-zinc-700 cursor-pointer"
                           >
                             {checkingId === order.id ? 'Checking…' : 'Check Availability'}
                           </button>
@@ -441,27 +493,58 @@ export function OrdersView({
                         <button
                           type="button"
                           onClick={() => downloadOrderSummary(order)}
-                          className="px-2.5 py-1.5 rounded-xl border border-zinc-200 hover:bg-zinc-50 text-zinc-700 cursor-pointer"
+                          className="px-3.5 py-2 rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50 text-xs font-medium text-zinc-700 cursor-pointer"
                         >
-                          Download Receipt
+                          Receipt
                         </button>
+
+                        {cancellable &&
+                          (confirmCancelId === order.id ? (
+                            <div className="flex items-center gap-1.5 ml-auto">
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await onCancel(order.id);
+                                  setConfirmCancelId(null);
+                                }}
+                                className="px-3 py-2 rounded-xl bg-red-600 text-white text-xs font-semibold cursor-pointer"
+                              >
+                                Confirm cancel
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmCancelId(null)}
+                                className="px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs text-zinc-600 cursor-pointer"
+                              >
+                                Keep
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmCancelId(order.id)}
+                              className="ml-auto px-3.5 py-2 rounded-xl text-xs font-medium text-red-600 hover:bg-red-50 cursor-pointer"
+                            >
+                              Cancel Order
+                            </button>
+                          ))}
                       </div>
 
                       {avail && (
                         <div
-                          className={`px-3 py-2 rounded-xl border flex items-center gap-2 ${
+                          className={`px-4 py-2.5 rounded-2xl border text-xs flex items-center gap-2 ${
                             avail.ok
                               ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
                               : 'bg-amber-50 border-amber-200 text-amber-900'
                           }`}
                         >
-                          {avail.ok ? <CheckCircle2 className="w-3.5 h-3.5" /> : <ShieldAlert className="w-3.5 h-3.5" />}
+                          {avail.ok ? <CheckCircle2 className="w-4 h-4" /> : <ShieldAlert className="w-4 h-4" />}
                           <span>{avail.summary}</span>
                         </div>
                       )}
 
                       {helpSentId === order.id && (
-                        <p className="text-emerald-700 font-medium">Help request sent.</p>
+                        <p className="text-xs text-emerald-700 font-medium">Help request sent to support.</p>
                       )}
 
                       {!isPastOrder && helpOrderId === order.id && (
@@ -471,15 +554,15 @@ export function OrdersView({
                             value={helpText}
                             onChange={(e) => setHelpText(e.target.value)}
                             placeholder="Describe your issue..."
-                            className="flex-1 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs focus:bg-white focus:outline-none focus:border-[#EA580C]"
+                            className="flex-1 rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-xs focus:outline-none focus:border-[var(--accent-primary,#EA580C)]"
                             required
                           />
                           <button
                             type="submit"
                             disabled={sendingHelp || !helpText.trim()}
-                            className="px-3 py-1.5 rounded-xl bg-[#EA580C] text-white font-medium inline-flex items-center gap-1 cursor-pointer"
+                            className="px-4 py-2 rounded-xl bg-[var(--accent-primary,#EA580C)] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                           >
-                            <Send className="w-3 h-3" /> Send
+                            <Send className="w-3.5 h-3.5" /> Send
                           </button>
                         </form>
                       )}
