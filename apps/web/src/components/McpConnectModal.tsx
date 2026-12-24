@@ -130,7 +130,7 @@ export function McpConnectModal({
 
   async function handleConnectChatGPT() {
     await copyText(mcpUrl, 'chatgpt-url');
-    window.open('https://chatgpt.com/settings/plugins-settings', '_blank', 'noopener,noreferrer');
+    window.open('https://chatgpt.com/plugins', '_blank', 'noopener,noreferrer');
   }
 
   return (

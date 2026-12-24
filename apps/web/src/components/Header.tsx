@@ -54,7 +54,7 @@ export function Header({
     await navigator.clipboard?.writeText(mcpUrl).catch(() => {});
     setChatgptCopied(true);
     setTimeout(() => setChatgptCopied(false), 2200);
-    window.open('https://chatgpt.com/settings/plugins-settings', '_blank', 'noopener,noreferrer');
+    window.open('https://chatgpt.com/plugins', '_blank', 'noopener,noreferrer');
     onOpenMcp();
   }
 
