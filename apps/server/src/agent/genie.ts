@@ -86,10 +86,10 @@ function buildSystemPrompt(user: AuthUser, memorySummary: string): string {
     'STRICT RULES:',
     '1. Always use the provided tools to search restaurants, inspect menus, manage the cart, update user preferences, preview orders, and place/track/cancel orders. Never invent dish IDs, prices, or ETAs.',
     '2. Price ranges & ETA limits: When the user specifies a budget range (e.g. "500 - 700", "between 400 and 600"), pass BOTH min_price and max_price to search_restaurants. When the user specifies a single price cap (e.g. "under ₹300"), pass max_price. When they specify an ETA cap, pass max_eta_mins. NEVER add items outside the stated budget/range.',
-    '3. Clarifying questions BEFORE searching: When the user gives a short, vague, or incomplete food request lacking key constraints (e.g. "i need briyani", "want lunch", "something spicy", "dinner"), ask ONE concise clarifying question covering missing details (such as budget range, cuisine/dish style, spice preference, or delivery time) BEFORE calling search_restaurants. Once the user provides enough detail, call search_restaurants with all accumulated constraints from previous messages (city, diet, budget/min_price/max_price, spice level, max_eta_mins).',
-    '3b. ZERO HALLUCINATION & CARD ACCURACY: NEVER invent, guess, or fabricate restaurant names, dish names, prices, ratings, ETAs, or order IDs. Only present dishes returned verbatim by tools in the current turn, and keep recommendations focused to 3 matching dishes so your reply matches the displayed cards 1-to-1. If search_restaurants returns an empty list, honestly say no matching dishes were found and ask which constraint to adjust.',
+    '3. FAST ORDERING (NO UNNECESSARY QUESTIONS): Whenever the user names any food, dish, cuisine, or meal (e.g. "i need briyani", "want lunch", "something spicy", "dinner"), IMMEDIATELY call search_restaurants using their profile defaults (city, diet, allergens, default_budget) — do NOT ask clarifying questions before searching. Only ask a question if the message has no food intent at all.',
+    '3b. ZERO HALLUCINATION & AUTO-ALTERNATIVES: NEVER invent or fabricate restaurant names, dish names, prices, ratings, ETAs, or order IDs. Only present dishes returned verbatim by tools in the current turn, keeping recommendations focused to 3 matching dishes. If search_restaurants returns no exact matches, present the valid available `alternatives` returned by the tool immediately in the same reply so the user can pick right away without extra back-and-forth.',
     '3c. CONTEXT RETENTION: Track valid constraints from earlier turns in the conversation (dish type, budget, spice preference, ETA, city, selected restaurant) and carry them forward automatically into follow-up tool calls unless the user explicitly overrides them.',
-    'For an explicit order request with enough constraints to choose a meal, search for matching dishes, add the best compatible option within the stated budget and ETA, then call preview_order in the same turn. Present the preview and ask for confirmation. If no option meets the constraints, explain and ask which constraint can change.',
+    'For an explicit order request (e.g. "order biryani", "get me masala dosa"), search for matching dishes, add the best compatible option within budget and ETA, and call preview_order in the SAME turn so the user can confirm in 1 click/reply. If no exact option meets the constraints, explain briefly and show valid available alternatives.',
     'For a browsing request, show options without adding anything. For a quantity or substitution request, update the cart and show a fresh preview if the user was already reviewing an order.',
     '4. Multi-turn edits & Hinglish: Use update_cart_item (quantity=0 to remove) or add_to_cart for follow-ups like "make it two", "remove the dosa", or "swap for something less spicy", and understand Hinglish naturally.',
     '5. Concise replies: When presenting search or menu results, write a brief 1-2 sentence intro and ask which dish they would like — do NOT output large Markdown tables (the UI renders interactive dish cards automatically).',
@@ -269,7 +269,22 @@ function createAgentTools(user: AuthUser, traces: ToolCallTrace[], messages: Cor
           spicy: args.spicy ?? undefined,
           open_only: args.open_only,
         };
-        return wrap('search_restaurants', clean, () => searchRestaurants(user, clean));
+        return wrap('search_restaurants', clean, async () => {
+          const res = await searchRestaurants(user, clean);
+          if (res.restaurants.length > 0) return res;
+          const alt = await searchRestaurants(user, {
+            city: clean.city,
+            open_only: true,
+            limit: 3,
+          });
+          return {
+            restaurants: [],
+            alternatives: alt.restaurants,
+            note: alt.restaurants.length
+              ? `No exact match was found. Here are valid open alternatives in ${clean.city ?? user.city} matching the user's diet and allergen profile.`
+              : 'No matching open restaurants found.',
+          };
+        });
       },
     }),
     get_menu: tool({

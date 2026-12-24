@@ -139,7 +139,7 @@ export function createUserMcpServer(user: AuthUser): McpServer {
 
   register(
     'search_restaurants',
-    'Search restaurants and matching safe dishes (with dish image_url cards) filtered by city, cuisine, price, rating, spice level, and delivery ETA.',
+    'Search restaurants and safe dishes immediately using the user profile defaults (do not ask unnecessary clarifying questions before searching). If no exact match is found, returns valid open alternatives automatically.',
     {
       query: z.string().nullish().describe('Dish, restaurant, or cuisine keyword'),
       city: z.string().nullish().describe('City name (defaults to user profile city)'),
@@ -152,8 +152,8 @@ export function createUserMcpServer(user: AuthUser): McpServer {
       open_only: z.boolean().nullish().describe('Only return open restaurants (default true)'),
     },
     (args) =>
-      runTool(() =>
-        searchRestaurants(user, {
+      runTool(async () => {
+        const clean = {
           query: typeof args.query === 'string' && args.query.trim() ? args.query : undefined,
           city: typeof args.city === 'string' && args.city.trim() ? args.city : undefined,
           cuisine: typeof args.cuisine === 'string' && args.cuisine.trim() ? args.cuisine : undefined,
@@ -163,8 +163,22 @@ export function createUserMcpServer(user: AuthUser): McpServer {
           max_eta_mins: typeof args.max_eta_mins === 'number' ? args.max_eta_mins : undefined,
           spicy: typeof args.spicy === 'boolean' ? args.spicy : undefined,
           open_only: typeof args.open_only === 'boolean' ? args.open_only : true,
-        }),
-      ),
+        };
+        const res = await searchRestaurants(user, clean);
+        if (res.restaurants.length > 0) return res;
+        const alt = await searchRestaurants(user, {
+          city: clean.city,
+          open_only: true,
+          limit: 3,
+        });
+        return {
+          restaurants: [],
+          alternatives: alt.restaurants,
+          note: alt.restaurants.length
+            ? `No exact match was found. Present these valid open alternatives in ${clean.city ?? user.city} matching the user's diet and allergens.`
+            : 'No matching open restaurants found.',
+        };
+      }),
     { readOnlyHint: true, idempotentHint: true },
   );
 
@@ -180,7 +194,7 @@ export function createUserMcpServer(user: AuthUser): McpServer {
 
   register(
     'add_to_cart',
-    'Add a dish to the user cart. Enforces diet, allergen, and restaurant-open guardrails in code.',
+    'Add a dish to the user cart (enforces diet, allergen, and open-restaurant guardrails). For explicit order requests, call add_to_cart and preview_order in the same turn so the user can confirm immediately.',
     {
       dish_id: z.string().trim().min(1).describe('Dish ID, e.g. D0001'),
       quantity: z.number().int().min(1).max(50).nullish().describe('Quantity to add (default 1)'),

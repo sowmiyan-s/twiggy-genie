@@ -38,8 +38,10 @@ export function extractDishesFromTraces(
     if (tc.isError || !tc.result || typeof tc.result !== 'object') continue;
     const res = tc.result as Record<string, unknown>;
 
-    if (tc.name === 'search_restaurants' && Array.isArray(res.restaurants)) {
-      const restList = res.restaurants as Array<Record<string, unknown>>;
+    if (tc.name === 'search_restaurants' && (Array.isArray(res.restaurants) || Array.isArray(res.alternatives))) {
+      const primary = Array.isArray(res.restaurants) ? res.restaurants : [];
+      const fallback = Array.isArray(res.alternatives) ? res.alternatives : [];
+      const restList = (primary.length > 0 ? primary : fallback) as Array<Record<string, unknown>>;
       const maxPerRest = Math.max(
         0,
         ...restList.map((r) => (Array.isArray(r.matching_dishes) ? r.matching_dishes.length : 0)),

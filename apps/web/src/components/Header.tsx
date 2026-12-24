@@ -54,7 +54,7 @@ export function Header({
     await navigator.clipboard?.writeText(mcpUrl).catch(() => {});
     setChatgptCopied(true);
     setTimeout(() => setChatgptCopied(false), 2200);
-    window.open('https://chatgpt.com/#settings/Connectors', '_blank', 'noopener,noreferrer');
+    window.open('https://chatgpt.com/settings/plugins-settings', '_blank', 'noopener,noreferrer');
     onOpenMcp();
   }
 
@@ -150,7 +150,7 @@ export function Header({
         <button
           type="button"
           onClick={handleOneClickChatGPT}
-          title="Copy MCP URL and open ChatGPT Connectors"
+          title="Copy MCP URL and open ChatGPT"
           className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold transition cursor-pointer shadow-2xs"
         >
           {chatgptCopied ? (

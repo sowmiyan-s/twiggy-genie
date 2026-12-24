@@ -130,12 +130,7 @@ export function McpConnectModal({
 
   async function handleConnectChatGPT() {
     await copyText(mcpUrl, 'chatgpt-url');
-    window.open('https://chatgpt.com/#settings/Connectors', '_blank', 'noopener,noreferrer');
-  }
-
-  async function handleInstantConnectChatGPT() {
-    await copyText(singleUrl, 'chatgpt-instant');
-    window.open('https://chatgpt.com/#settings/Connectors', '_blank', 'noopener,noreferrer');
+    window.open('https://chatgpt.com/settings/plugins-settings', '_blank', 'noopener,noreferrer');
   }
 
   return (
@@ -188,7 +183,7 @@ export function McpConnectModal({
         {/* Agent Selector Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           {[
-            { id: 'chatgpt', name: 'ChatGPT', sub: '1-Click OAuth 2.1', icon: ChatGPTIcon },
+            { id: 'chatgpt', name: 'ChatGPT', sub: 'MCP Connector', icon: ChatGPTIcon },
             { id: 'claude', name: 'Claude', sub: 'Web & Desktop', icon: Bot },
             { id: 'ide', name: 'Cursor / VS Code', sub: '1-Click IDE', icon: Code2 },
             { id: 'custom', name: 'Custom / API', sub: 'n8n · Zapier · cURL', icon: Terminal },
@@ -223,31 +218,20 @@ export function McpConnectModal({
           <div className="rounded-2xl border border-zinc-200 bg-[#FAF9F7] p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-bold text-zinc-900">Connect with ChatGPT (OAuth 2.1)</h3>
+                <h3 className="text-sm font-bold text-zinc-900">Connect with ChatGPT</h3>
                 <p className="text-xs text-zinc-600 mt-0.5">
-                  Automatic OAuth discovery &amp; Dynamic Client Registration are enabled — no manual secrets needed.
+                  Copy the MCP URL below and paste it in ChatGPT&apos;s connector settings.
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleConnectChatGPT}
-                  className="btn-sheen inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold cursor-pointer shadow-sm"
-                >
-                  <ChatGPTIcon className="w-4 h-4 text-emerald-400" />
-                  {copiedKey === 'chatgpt-url' ? 'URL Copied! Opening ChatGPT…' : '1-Click Connect ChatGPT'}
-                  <ExternalLink className="w-3.5 h-3.5 opacity-75" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleInstantConnectChatGPT}
-                  title="Copies a pre-authorized URL so you can select Authentication: None in ChatGPT"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-zinc-300 bg-white hover:bg-zinc-50 text-zinc-800 text-xs font-semibold cursor-pointer"
-                >
-                  <KeyRound className="w-3.5 h-3.5 text-[#EA580C]" />
-                  {copiedKey === 'chatgpt-instant' ? 'Pre-Auth URL Copied!' : 'Instant No-Login URL'}
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={handleConnectChatGPT}
+                className="btn-sheen inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold cursor-pointer shadow-sm"
+              >
+                <ChatGPTIcon className="w-4 h-4 text-emerald-400" />
+                {copiedKey === 'chatgpt-url' ? 'URL Copied! Opening ChatGPT…' : 'Copy URL & Open ChatGPT'}
+                <ExternalLink className="w-3.5 h-3.5 opacity-75" />
+              </button>
             </div>
 
             {/* MCP Server URL Box */}
@@ -272,8 +256,8 @@ export function McpConnectModal({
                 <span className="inline-flex h-5 w-5 rounded-full bg-orange-100 text-[#EA580C] font-bold items-center justify-center text-[11px] mb-1.5">
                   1
                 </span>
-                <p className="font-semibold text-zinc-900">Click Connect</p>
-                <p className="text-zinc-500 mt-0.5">Copies your MCP URL and opens ChatGPT Connectors.</p>
+                <p className="font-semibold text-zinc-900">Copy &amp; Open</p>
+                <p className="text-zinc-500 mt-0.5">Copies your MCP URL and opens ChatGPT settings.</p>
               </li>
               <li className="rounded-xl bg-white border border-zinc-200/80 p-3">
                 <span className="inline-flex h-5 w-5 rounded-full bg-orange-100 text-[#EA580C] font-bold items-center justify-center text-[11px] mb-1.5">

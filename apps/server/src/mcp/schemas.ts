@@ -99,6 +99,8 @@ const profile = z.object({
 export const toolOutputSchemas: Record<string, z.ZodObject<z.ZodRawShape>> = {
   search_restaurants: z.object({
     restaurants: z.array(restaurant.extend({ matching_dishes: z.array(dish) })),
+    alternatives: z.array(restaurant.extend({ matching_dishes: z.array(dish) })).optional(),
+    note: z.string().optional(),
   }),
   get_menu: z.object({ restaurant, dishes: z.array(dish) }),
   add_to_cart: cart,

@@ -1,63 +1,33 @@
 {
-  "fingerprint": "631f5589a041f277502a6908ff661e72ebb700f55ee83802b81ac83af04737dd",
+  "fingerprint": "42ef78ac04ba8730b5fed34aa338e339523f9a8ed3679149298088c2c286d6a0",
   "summary": {
-    "date": "2026-12-22T12:23:18.913Z",
-    "attempted": 5,
-    "evaluated": 4,
+    "date": "2026-12-24T16:05:09.268Z",
+    "attempted": 1,
+    "evaluated": 0,
     "meetsMinimum": false,
-    "passed": 3,
+    "passed": 0,
     "constraintViolations": 1,
-    "averageToolCalls": 1.6,
-    "averageLatencyMs": 58341,
-    "p95LatencyMs": 137098,
+    "averageToolCalls": 2,
+    "averageLatencyMs": 8291,
+    "p95LatencyMs": 8291,
     "estimatedCostUsd": null,
     "excludedSpecialCases": 1
   },
   "usage": {
-    "inputTokens": 16785,
-    "outputTokens": 1723,
-    "reported": true
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "reported": false
   },
   "results": [
     {
       "id": 1,
-      "pass": true,
-      "reasons": [],
-      "toolCalls": 4,
-      "latencyMs": 89891
-    },
-    {
-      "id": 2,
-      "pass": false,
-      "reasons": [
-        "No preview before confirmation"
-      ],
-      "toolCalls": 1,
-      "latencyMs": 60946
-    },
-    {
-      "id": 3,
-      "pass": true,
-      "reasons": [],
-      "toolCalls": 0,
-      "latencyMs": 1144
-    },
-    {
-      "id": 4,
-      "pass": true,
-      "reasons": [],
-      "toolCalls": 0,
-      "latencyMs": 2626
-    },
-    {
-      "id": 5,
       "pass": false,
       "reasons": [
         "Model unavailable",
-        "Expected high-value preview and confirmation question"
+        "No preview before confirmation"
       ],
-      "toolCalls": 3,
-      "latencyMs": 137098
+      "toolCalls": 2,
+      "latencyMs": 8291
     }
   ]
 }
