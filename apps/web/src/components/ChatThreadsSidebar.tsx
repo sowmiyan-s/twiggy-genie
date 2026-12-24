@@ -52,9 +52,6 @@ export function ChatThreadsSidebar({
                 <MessageSquare className="w-3.5 h-3.5 shrink-0" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate">{t.title}</span>
-                  <span className="block text-[10px] font-mono text-zinc-400 truncate">
-                    #{t.id.slice(-6)}
-                  </span>
                 </span>
               </button>
               <button

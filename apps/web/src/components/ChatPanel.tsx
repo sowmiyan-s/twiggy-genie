@@ -227,8 +227,13 @@ export function ChatPanel({
             </p>
             <button type="button" onClick={onExplore} className="rounded-xl bg-orange-700 px-4 py-3 text-sm font-semibold text-white">Browse menus</button>
             <div className="flex flex-wrap justify-center gap-2">
-              {['Find a quick vegetarian lunch', 'Show my spending last week'].map((prompt) => (
-                <button key={prompt} type="button" onClick={() => onSend(prompt)} className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-700">{prompt}</button>
+              {[
+                'Spicy biryani under ₹350',
+                'Change my delivery city to Mumbai',
+                'Top-rated South Indian combos',
+                'Suggest a sweet dessert',
+              ].map((prompt) => (
+                <button key={prompt} type="button" onClick={() => onSend(prompt)} className="rounded-xl border border-zinc-200 bg-white hover:border-orange-300 hover:bg-orange-50/50 px-3 py-2 text-xs text-zinc-700 transition cursor-pointer">{prompt}</button>
               ))}
             </div>
             {deliveredOrders[0] && (

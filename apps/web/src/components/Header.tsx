@@ -4,13 +4,11 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import {
   ChevronDown,
-  Flame,
   LogOut,
   MapPin,
   MessageSquare,
   Package,
   Plug,
-  Receipt,
   SlidersHorizontal,
   Store,
   Truck,
@@ -21,8 +19,8 @@ import { NotificationCenter } from './NotificationCenter';
 
 interface HeaderProps {
   profile: UserProfile | null;
-  activeView: 'chat' | 'explore' | 'orders' | 'transactions' | 'dispatch';
-  onChangeView: (view: 'chat' | 'explore' | 'orders' | 'transactions' | 'dispatch') => void;
+  activeView: 'chat' | 'explore' | 'orders' | 'dispatch';
+  onChangeView: (view: 'chat' | 'explore' | 'orders' | 'dispatch') => void;
   activeOrdersCount?: number;
   onOpenProfile: () => void;
   onOpenMcp: () => void;
@@ -48,14 +46,29 @@ export function Header({
 
   return (
     <header className="h-14 shrink-0 border-b border-zinc-200 px-4 sm:px-6 flex items-center justify-between bg-white z-20">
-      {/* Left: Brand + Primary Navigation */}
-      <div className="flex items-center gap-4 sm:gap-6 min-w-0">
+      {/* Left: Brand + Compact Delivery Pill + Primary Navigation */}
+      <div className="flex items-center gap-3 sm:gap-5 min-w-0">
         <div className="flex items-center gap-2.5 shrink-0">
-          <div className="h-8 w-8 rounded-lg bg-[#EA580C] flex items-center justify-center text-white">
-            <Flame className="w-4 h-4" />
-          </div>
+          <img
+            src="/logo.png"
+            alt="Twiggy Genie"
+            className="h-8 w-8 object-contain"
+          />
           <span className="font-bold text-base tracking-tight text-zinc-900">Twiggy Genie</span>
         </div>
+
+        {profile && (
+          <button
+            type="button"
+            onClick={onOpenProfile}
+            title={`Delivering to ${profile.address}`}
+            className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-orange-50/80 border border-orange-200/80 hover:bg-orange-100/70 text-xs transition cursor-pointer max-w-[220px]"
+          >
+            <MapPin className="w-3.5 h-3.5 text-[#EA580C] shrink-0" />
+            <span className="font-semibold text-zinc-900 shrink-0">{profile.city}</span>
+            <span className="text-zinc-500 truncate">· {profile.address}</span>
+          </button>
+        )}
 
         <nav
           aria-label="Primary navigation"
@@ -100,17 +113,6 @@ export function Header({
                 {activeOrdersCount}
               </span>
             )}
-          </Link>
-          <Link
-            href="/transactions"
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer ${
-              activeView === 'transactions'
-                ? 'bg-white text-zinc-900 shadow-2xs'
-                : 'text-zinc-600 hover:text-zinc-900'
-            }`}
-          >
-            <Receipt className="w-3.5 h-3.5 text-[#EA580C]" />
-            Transactions
           </Link>
           {profile?.role === 'ADMIN' && (
             <button
@@ -195,7 +197,7 @@ export function Header({
                   className="w-full px-3 py-2 rounded-xl text-left text-zinc-700 hover:bg-zinc-100 flex items-center gap-2 cursor-pointer"
                 >
                   <Plug className="w-3.5 h-3.5 text-[#EA580C]" />
-                  Connect External AI (MCP)
+                  Connect External AI
                 </button>
 
                 <div className="border-t border-zinc-100 my-1" />

@@ -35,8 +35,16 @@ function summarizeForCustomer(tc: ToolCallTrace): string {
       return `Checked live order status: ${String(res?.status ?? 'OK').replace(/_/g, ' ')}`;
     case 'cancel_order':
       return 'Cancelled order';
+    case 'update_account':
+      return 'Updated your delivery & food preferences';
+    case 'get_account':
+      return 'Checked your preferences';
+    case 'clear_cart':
+      return 'Cleared your cart';
+    case 'order_insights':
+      return 'Checked your order history';
     default:
-      return tc.name.replace(/_/g, ' ');
+      return 'Completed request';
   }
 }
 

@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
 import {
   calculateEtaMinutes,
+  getDishImageUrl,
+  getRestaurantImageUrl,
   hasAllergenConflict,
   isDishAllowedForDiet,
   requiresHighValueConfirmation,
@@ -339,6 +341,7 @@ export async function searchRestaurants(user: AuthUser, params: SearchRestaurant
         price_band: r.priceBand,
         min_price: minPrice,
         eta_minutes: etaMinutes,
+        image_url: getRestaurantImageUrl(r.name, r.cuisine, r.id),
         matching_dishes: finalDishes.map((d) => ({
           id: d.id,
           name: d.name,
@@ -350,6 +353,7 @@ export async function searchRestaurants(user: AuthUser, params: SearchRestaurant
           eta_minutes: calculateEtaMinutes(d.prepMinutes, user.lat, user.lng, r.lat, r.lng),
           allergens: parseAllergens(d.allergens),
           rating: d.rating,
+          image_url: getDishImageUrl(d.name, d.id, r.cuisine),
         })),
         _matchesQuery: matchesQuery,
         _score: totalScore,
@@ -406,6 +410,7 @@ export async function getRestaurantMenu(user: AuthUser, restaurantId: string) {
       open_hours: restaurant.openHours,
       is_open: restaurant.isOpen,
       eta_minutes: calculateEtaMinutes(15, user.lat, user.lng, restaurant.lat, restaurant.lng),
+      image_url: getRestaurantImageUrl(restaurant.name, restaurant.cuisine, restaurant.id),
     },
     dishes: restaurant.dishes.map((d) => {
       const allergens = parseAllergens(d.allergens);
@@ -424,6 +429,7 @@ export async function getRestaurantMenu(user: AuthUser, restaurantId: string) {
         eta_minutes: calculateEtaMinutes(d.prepMinutes, user.lat, user.lng, restaurant.lat, restaurant.lng),
         rating: d.rating,
         compatible_with_profile: dietOk && conflicts.length === 0,
+        image_url: getDishImageUrl(d.name, d.id, restaurant.cuisine),
       };
     }),
   };
@@ -573,6 +579,7 @@ export async function viewCart(user: AuthUser) {
     line_total: item.dish.price * item.quantity,
     veg_type: item.dish.vegType,
     spice_level: item.dish.spiceLevel,
+    image_url: getDishImageUrl(item.dish.name, item.dishId, cart.restaurant!.cuisine),
   }));
 
   const subtotal = items.reduce((sum, i) => sum + i.line_total, 0);
@@ -791,7 +798,11 @@ export async function placeOrder(
     payment_method: order.paymentMethod,
     payment_status: order.paymentStatus,
     transaction_id: order.transactionId,
-    restaurant: { id: order.restaurant.id, name: order.restaurant.name },
+    restaurant: {
+      id: order.restaurant.id,
+      name: order.restaurant.name,
+      image_url: getRestaurantImageUrl(order.restaurant.name, order.restaurant.cuisine, order.restaurant.id),
+    },
     items: cartSummary.items,
     total_amount: order.totalAmount,
     eta_minutes: order.etaMinutes,
@@ -818,8 +829,15 @@ export async function listOrders(user: AuthUser) {
       payment_method: o.paymentMethod,
       payment_status: o.paymentStatus,
       transaction_id: o.transactionId,
-      restaurant: { id: o.restaurant.id, name: o.restaurant.name },
-      items: JSON.parse(o.itemsJson),
+      restaurant: {
+        id: o.restaurant.id,
+        name: o.restaurant.name,
+        image_url: getRestaurantImageUrl(o.restaurant.name, o.restaurant.cuisine, o.restaurant.id),
+      },
+      items: (JSON.parse(o.itemsJson) as Array<{ dish_id: string; name: string; image_url?: string }>).map((it) => ({
+        ...it,
+        image_url: it.image_url || getDishImageUrl(it.name, it.dish_id, o.restaurant.cuisine),
+      })),
       total_amount: o.totalAmount,
       eta_minutes: o.etaMinutes,
       created_at: o.createdAt.toISOString(),
@@ -868,8 +886,15 @@ export async function trackOrder(user: AuthUser, orderId?: string | null) {
     payment_method: order.paymentMethod,
     payment_status: order.paymentStatus,
     transaction_id: order.transactionId,
-    restaurant: { id: order.restaurant.id, name: order.restaurant.name },
-    items: JSON.parse(order.itemsJson),
+    restaurant: {
+      id: order.restaurant.id,
+      name: order.restaurant.name,
+      image_url: getRestaurantImageUrl(order.restaurant.name, order.restaurant.cuisine, order.restaurant.id),
+    },
+    items: (JSON.parse(order.itemsJson) as Array<{ dish_id: string; name: string; image_url?: string }>).map((it) => ({
+      ...it,
+      image_url: it.image_url || getDishImageUrl(it.name, it.dish_id, order.restaurant.cuisine),
+    })),
     total_amount: order.totalAmount,
     eta_minutes: order.etaMinutes,
     created_at: order.createdAt.toISOString(),

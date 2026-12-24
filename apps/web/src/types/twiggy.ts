@@ -35,6 +35,7 @@ export interface CartItem {
   line_total: number;
   veg_type?: string;
   spice_level?: number;
+  image_url?: string;
 }
 
 export interface CartState {
@@ -80,6 +81,7 @@ export interface DishItem {
   eta_minutes?: number;
   rating: number;
   compatible_with_profile?: boolean;
+  image_url?: string;
 }
 
 export interface RestaurantItem {
@@ -94,6 +96,7 @@ export interface RestaurantItem {
   price_band: number;
   min_price?: number | null;
   eta_minutes: number;
+  image_url?: string;
   matching_dishes: DishItem[];
 }
 

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { AlertCircle, MapPin, ShieldCheck } from 'lucide-react';
+import { AlertCircle, ShieldCheck } from 'lucide-react';
 import { API_URL, twiggyApi } from '@/lib/api';
 import type {
   AppNotification,
@@ -44,7 +44,7 @@ export default function GeniePage() {
   const orderThreadMapRef = useRef<Record<string, string>>({});
   const threadsRef = useRef<ChatThread[]>([]);
   const placingOrderRef = useRef(false);
-  const [activeView, setActiveView] = useState<'chat' | 'explore' | 'orders' | 'transactions' | 'dispatch'>('chat');
+  const [activeView, setActiveView] = useState<'chat' | 'explore' | 'orders' | 'dispatch'>('chat');
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [isOnboardingProfile, setIsOnboardingProfile] = useState(false);
   const [showMcpModal, setShowMcpModal] = useState(false);
@@ -745,34 +745,27 @@ export default function GeniePage() {
         </div>
 
         <aside
-          aria-label="Delivery preferences, cart and order tracking"
-          className={`w-full lg:w-84 xl:w-96 shrink-0 p-4 sm:p-5 space-y-4 overflow-y-auto min-h-0 h-full bg-zinc-50/80 ${
+          aria-label="Cart and dietary preferences"
+          className={`w-full lg:w-84 xl:w-96 shrink-0 p-4 sm:p-5 space-y-3 overflow-y-auto min-h-0 h-full bg-[#F8F7F4] ${
             mobileTab === 'cart' ? 'block' : 'hidden lg:block'
           }`}
         >
           {profile && (
-            <div className="rounded-2xl border border-zinc-200 bg-white p-3.5 space-y-2 shadow-2xs">
-              <div className="flex items-center justify-between text-xs">
-                <span className="inline-flex items-center gap-1.5 font-semibold text-zinc-900">
-                  <MapPin className="w-3.5 h-3.5 text-[#EA580C]" /> Delivering to {profile.city}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setShowProfileModal(true)}
-                  className="text-[#EA580C] font-semibold hover:underline cursor-pointer"
-                >
-                  Edit
-                </button>
-              </div>
-              <p className="text-[11px] text-zinc-500 truncate">{profile.address}</p>
-              <div className="pt-1.5 border-t border-zinc-100 flex items-center gap-1.5 text-[11px] text-zinc-600 flex-wrap">
+            <div className="rounded-xl border border-zinc-200/80 bg-white px-3 py-2 flex items-center justify-between gap-2 text-[11px] text-zinc-600">
+              <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
                 <span className="font-semibold uppercase text-emerald-700">{profile.diet}</span>
-                <span>· Budget ₹{profile.defaultBudget}</span>
                 {profile.allergens.length > 0 && (
-                  <span className="text-red-700">· Avoid: {profile.allergens.join(', ')}</span>
+                  <span className="text-red-700 truncate">· Avoid: {profile.allergens.join(', ')}</span>
                 )}
               </div>
+              <button
+                type="button"
+                onClick={() => setShowProfileModal(true)}
+                className="text-[#EA580C] font-semibold hover:underline cursor-pointer shrink-0"
+              >
+                Preferences
+              </button>
             </div>
           )}
 

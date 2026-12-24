@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Loader2, MapPin, Plus, ShieldAlert, Utensils, Wallet, X } from 'lucide-react';
+import { Check, Loader2, MapPin, Plus, ShieldAlert, Utensils, X } from 'lucide-react';
 import { twiggyApi } from '@/lib/api';
 import type { DietType, UserProfile } from '@/types/twiggy';
 
@@ -32,7 +32,6 @@ export function ProfileModal({
   const [diet, setDiet] = useState<DietType>(profile?.diet ?? 'veg');
   const [allergens, setAllergens] = useState<string[]>(profile?.allergens ?? []);
   const [customAllergen, setCustomAllergen] = useState('');
-  const [budget, setBudget] = useState(profile?.defaultBudget ?? 500);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -42,7 +41,6 @@ export function ProfileModal({
       setAddress(profile.address);
       setDiet(profile.diet);
       setAllergens(profile.allergens);
-      setBudget(profile.defaultBudget);
     }
   }, [profile]);
 
@@ -80,7 +78,6 @@ export function ProfileModal({
         address,
         diet,
         allergens,
-        defaultBudget: Number(budget),
       });
       onUpdated(updated);
       onClose();
@@ -220,20 +217,6 @@ export function ProfileModal({
               <Plus className="w-3.5 h-3.5" /> Add
             </button>
           </div>
-        </div>
-
-        <div>
-          <label htmlFor="prof-budget" className="inline-flex items-center gap-1 text-xs font-medium text-zinc-700">
-            <Wallet className="w-3.5 h-3.5 text-[#EA580C]" /> Default Budget (₹)
-          </label>
-          <input
-            id="prof-budget"
-            type="number"
-            min={50}
-            value={budget}
-            onChange={(e) => setBudget(Number(e.target.value))}
-            className="w-full mt-1 rounded-xl bg-[#F3F2EE] border border-[#E5E2DC] px-3 py-2 text-sm text-zinc-900"
-          />
         </div>
 
         {error && (

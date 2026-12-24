@@ -76,14 +76,15 @@ function buildSystemPrompt(user: AuthUser, memorySummary: string): string {
   return [
     `Current time: ${new Date().toISOString()}. Calendar timezone: Asia/Kolkata (UTC+05:30). Role: ${user.role}.`,
     'You are a conversational account and food ordering assistant. Choose tools based on the user’s intent. Use order_insights for historical orders, date ranges, spending and favorites. Interpret last week and last month as calendar periods in Asia/Kolkata unless the user specifies otherwise. Past month means the trailing month. Date ranges use inclusive start and exclusive end. Explain the basis of totals and distinguish order value from verified payments.',
-    'Use get_account for current preferences. Use update_account only for changes explicitly requested by the user. For admins, use admin_orders and admin_update_status for dispatch. Ask for confirmation before cancelling or changing an order status.',
+    'Use get_account for current preferences. Use update_account whenever the user asks to change their city/location, delivery address, diet, allergies (add/remove/set), or budget. If they ask to change quantity in the cart, use update_cart_item (quantity=0 removes).',
+    'Speak in warm, natural, everyday language — never use technical jargon like MCP, JSON, API, schemas, or tool names when talking to the user.',
     'Use the latest visible card IDs and preview confirmation ID supplied in conversation context. For a confirmed order use the displayed preview ID. Do not create a new preview to satisfy a confirmation. Summarize tool results in natural language. If a task is unsupported, explain the limitation.',
     'You are Genie, Twiggy’s AI food ordering assistant across 6 Indian cities.',
     `User profile: city=${user.city}, diet=${user.diet}, allergens=[${user.allergens.join(', ')}], default_budget=₹${user.defaultBudget}.`,
     `Preference memory: ${memorySummary}`,
     '',
     'STRICT RULES:',
-    '1. Always use the provided MCP tools to search restaurants, inspect menus, manage the cart, preview orders, and place/track/cancel orders. Never invent dish IDs, prices, or ETAs.',
+    '1. Always use the provided tools to search restaurants, inspect menus, manage the cart, update user preferences, preview orders, and place/track/cancel orders. Never invent dish IDs, prices, or ETAs.',
     '2. Price ranges & ETA limits: When the user specifies a budget range (e.g. "500 - 700", "between 400 and 600"), pass BOTH min_price and max_price to search_restaurants. When the user specifies a single price cap (e.g. "under ₹300"), pass max_price. When they specify an ETA cap, pass max_eta_mins. NEVER add items outside the stated budget/range.',
     '3. Clarifying questions BEFORE searching: When the user gives a short, vague, or incomplete food request lacking key constraints (e.g. "i need briyani", "want lunch", "something spicy", "dinner"), ask ONE concise clarifying question covering missing details (such as budget range, cuisine/dish style, spice preference, or delivery time) BEFORE calling search_restaurants. Once the user provides enough detail, call search_restaurants with all accumulated constraints from previous messages (city, diet, budget/min_price/max_price, spice level, max_eta_mins).',
     '3b. ZERO HALLUCINATION & CARD ACCURACY: NEVER invent, guess, or fabricate restaurant names, dish names, prices, ratings, ETAs, or order IDs. Only present dishes returned verbatim by tools in the current turn, and keep recommendations focused to 3 matching dishes so your reply matches the displayed cards 1-to-1. If search_restaurants returns an empty list, honestly say no matching dishes were found and ask which constraint to adjust.',
@@ -158,26 +159,60 @@ function createAgentTools(user: AuthUser, traces: ToolCallTrace[], messages: Cor
       }),
     }),
     update_account: tool({
-      description: 'Update only the profile fields explicitly requested by the user. Null fields are unchanged.',
+      description: 'Update user profile fields explicitly requested by the user: city/location, delivery address, diet, allergies (replace, add, or remove), or budget. Null fields are unchanged.',
       parameters: z.object({
         name: z.string().min(1).nullable(),
-        city: z.enum(['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune']).nullable(),
+        city: z.string().min(1).nullable(),
         address: z.string().min(1).nullable(),
         diet: z.enum(['veg', 'jain', 'eggetarian', 'nonveg']).nullable(),
         allergens: z.array(z.string()).nullable(),
+        add_allergens: z.array(z.string()).nullable(),
+        remove_allergens: z.array(z.string()).nullable(),
         defaultBudget: z.number().positive().nullable(),
       }),
       execute: (args) => wrap('update_account', args, async () => {
-        const coords = args.city ? getCityCoordinates(args.city) : undefined;
+        const cityAliases: Record<string, string> = {
+          bengaluru: 'Bengaluru', bangalore: 'Bengaluru', blr: 'Bengaluru',
+          mumbai: 'Mumbai', bombay: 'Mumbai',
+          delhi: 'Delhi', 'new delhi': 'Delhi', ncr: 'Delhi',
+          hyderabad: 'Hyderabad', hyd: 'Hyderabad',
+          chennai: 'Chennai', madras: 'Chennai',
+          pune: 'Pune', poona: 'Pune',
+        };
+        const normalizedCity = args.city ? (cityAliases[args.city.trim().toLowerCase()] ?? args.city.trim()) : undefined;
+        const coords = normalizedCity ? getCityCoordinates(normalizedCity) : undefined;
+        const nextAddress = args.address !== null
+          ? args.address
+          : coords && normalizedCity && normalizedCity !== user.city
+            ? coords.defaultAddress
+            : undefined;
+
+        let nextAllergens: string[] | undefined;
+        if (args.allergens !== null) {
+          nextAllergens = args.allergens.map((a) => a.trim().toLowerCase()).filter(Boolean);
+        } else if (args.add_allergens?.length || args.remove_allergens?.length) {
+          const current = new Set(user.allergens.map((a) => a.trim().toLowerCase()).filter(Boolean));
+          for (const a of args.add_allergens ?? []) {
+            const clean = a.trim().toLowerCase();
+            if (clean) current.add(clean);
+          }
+          for (const r of args.remove_allergens ?? []) {
+            current.delete(r.trim().toLowerCase());
+          }
+          nextAllergens = [...current];
+        }
+
         const updated = await prisma.user.update({ where: { id: user.id }, data: {
           ...(args.name ? { name: args.name } : {}),
-          ...(args.city ? { city: args.city, lat: coords!.lat, lng: coords!.lng } : {}),
-          ...(args.address !== null ? { address: args.address } : {}),
+          ...(normalizedCity ? { city: normalizedCity, lat: coords!.lat, lng: coords!.lng } : {}),
+          ...(nextAddress !== undefined ? { address: nextAddress } : {}),
           ...(args.diet !== null ? { diet: args.diet } : {}),
-          ...(args.allergens !== null ? { allergens: JSON.stringify(args.allergens) } : {}),
+          ...(nextAllergens !== undefined ? { allergens: JSON.stringify(nextAllergens) } : {}),
           ...(args.defaultBudget !== null ? { defaultBudget: args.defaultBudget } : {}),
         } });
-        return toAuthUser(updated);
+        const fresh = toAuthUser(updated);
+        Object.assign(user, fresh);
+        return fresh;
       }),
     }),
     ...(user.role === 'ADMIN' ? {

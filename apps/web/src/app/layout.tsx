@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Twiggy Genie — AI Food Ordering over MCP',
-  description: 'Order food safely across 6 Indian cities using Genie and MCP.',
+  title: 'Twiggy Genie — Smart Food Ordering',
+  description: 'Order food safely across 6 Indian cities with personalized dietary care and live delivery tracking.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
