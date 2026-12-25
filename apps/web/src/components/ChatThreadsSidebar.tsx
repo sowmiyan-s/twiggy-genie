@@ -22,26 +22,28 @@ export function ChatThreadsSidebar({
   return (
     <aside
       aria-label="Chat threads"
-      className="hidden xl:flex flex-col w-56 shrink-0 border-r border-zinc-200 bg-white h-full min-h-0"
+      className="hidden xl:flex flex-col w-64 shrink-0 border-r border-zinc-200 bg-[#F6F7F8] h-full min-h-0"
     >
-      <div className="p-3 border-b border-zinc-100">
+      <div className="p-3.5 border-b border-zinc-200">
         <button
           type="button"
           onClick={onCreate}
-          className="w-full py-2 px-3 rounded-xl bg-[#EA580C] hover:bg-[#DC4C07] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+          className="w-full py-2.5 px-3 rounded-lg bg-[#0F766E] hover:bg-[#0D5D57] text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition cursor-pointer"
         >
-          <Plus className="w-3.5 h-3.5" /> New Chat
+          <Plus className="w-4 h-4" /> New chat
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-2 space-y-1">
+      <div className="flex-1 overflow-y-auto p-2.5 space-y-1">
         {threads.map((t) => {
           const isActive = t.id === activeId;
           return (
             <div
               key={t.id}
-              className={`group flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs transition ${
-                isActive ? 'bg-orange-50 text-[#C2410C] font-semibold' : 'text-zinc-700 hover:bg-zinc-100'
+              className={`group flex items-center gap-1.5 rounded-lg px-3 py-2.5 text-sm transition ${
+                isActive
+                  ? 'bg-white text-[#0F766E] font-semibold border border-zinc-200'
+                  : 'text-zinc-700 hover:bg-white/70 border border-transparent'
               }`}
             >
               <button
@@ -50,10 +52,8 @@ export function ChatThreadsSidebar({
                 title={t.title}
                 className="flex-1 min-w-0 flex items-center gap-2 text-left cursor-pointer"
               >
-                <MessageSquare className="w-3.5 h-3.5 shrink-0" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate">{t.title}</span>
-                </span>
+                <MessageSquare className="w-4 h-4 shrink-0" />
+                <span className="min-w-0 flex-1 truncate">{t.title}</span>
               </button>
               <button
                 type="button"
@@ -61,7 +61,7 @@ export function ChatThreadsSidebar({
                 aria-label={`Delete ${t.title}`}
                 className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1 text-zinc-400 hover:text-red-600 cursor-pointer"
               >
-                <Trash2 className="w-3 h-3" />
+                <Trash2 className="w-4 h-4" />
               </button>
             </div>
           );

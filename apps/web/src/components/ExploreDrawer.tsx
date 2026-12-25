@@ -259,7 +259,7 @@ export function ExploreDrawer({
                 <button
                   type="button"
                   onClick={() => handleAdd(pendingSwitchDishId, true)}
-                  className="px-2.5 py-1 rounded-lg bg-[#EA580C] text-white font-semibold cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-[#0F766E] text-white font-semibold cursor-pointer"
                 >
                   Replace
                 </button>
@@ -276,7 +276,7 @@ export function ExploreDrawer({
               return (
                 <div
                   key={d.id}
-                  className="group overflow-hidden rounded-2xl border border-zinc-200/90 bg-white flex flex-col justify-between shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:border-orange-200 transition-all duration-200"
+                  className="group overflow-hidden rounded-2xl border border-zinc-200/90 bg-white flex flex-col justify-between shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:border-teal-200 transition-all duration-200"
                 >
                   <div>
                     <div className="relative aspect-[16/10] w-full overflow-hidden bg-zinc-100">
@@ -291,7 +291,7 @@ export function ExploreDrawer({
                       />
                       <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/45 to-transparent" />
                       <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-0.5 rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-semibold text-zinc-800 shadow-xs backdrop-blur-xs">
-                        <Flame className="w-3 h-3 text-[#EA580C]" /> {d.spice_level}/5
+                        <Flame className="w-3 h-3 text-[#0F766E]" /> {d.spice_level}/5
                       </span>
                       <span className="absolute bottom-2.5 left-2.5 rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-bold text-zinc-900 shadow-xs backdrop-blur-xs">
                         ₹{d.price}
@@ -300,7 +300,7 @@ export function ExploreDrawer({
                     <div className="p-3.5 pb-0">
                     <div className="flex items-center justify-between gap-2">
                       <DietBadge vegType={d.veg_type} jainFriendly={d.jain_friendly} />
-                      <button type="button" disabled={favoriteBusy} onClick={() => void toggleFavorite(d.id, selected.id)} aria-label={favorites[d.id] ? `Remove ${d.name} from favorites` : `Save ${d.name} to favorites`} aria-pressed={!!favorites[d.id]} className="p-1.5 rounded-full text-orange-700 hover:bg-orange-50 transition cursor-pointer">
+                      <button type="button" disabled={favoriteBusy} onClick={() => void toggleFavorite(d.id, selected.id)} aria-label={favorites[d.id] ? `Remove ${d.name} from favorites` : `Save ${d.name} to favorites`} aria-pressed={!!favorites[d.id]} className="p-1.5 rounded-full text-[#0F766E] hover:bg-[#F0FDFA] transition cursor-pointer">
                         <Heart size={17} fill={favorites[d.id] ? 'currentColor' : 'none'} />
                       </button>
                     </div>
@@ -321,7 +321,7 @@ export function ExploreDrawer({
                   <div className="flex items-center justify-between mx-3.5 mb-3.5 pt-2.5 mt-3 border-t border-zinc-100">
                     <span className="text-sm font-bold text-zinc-900">₹{d.price}</span>
                     {inCart && selected.is_open && !blockedByProfile ? (
-                      <div className="inline-flex items-center gap-1.5 bg-[#F3F2EE] rounded-full px-2 py-1">
+                      <div className="inline-flex items-center gap-1.5 bg-[#F4F4F5] rounded-full px-2 py-1">
                         <button
                           type="button"
                           onClick={() => onUpdateQty(d.id, inCart.quantity - 1)}
@@ -350,7 +350,7 @@ export function ExploreDrawer({
                         className={`px-3 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition ${
                           isAdded
                             ? 'bg-emerald-700 text-white'
-                            : 'bg-[#EA580C] hover:bg-[#DC4C07] disabled:bg-zinc-100 disabled:text-zinc-400 text-white'
+                            : 'bg-[#0F766E] hover:bg-[#0D5D57] disabled:bg-zinc-100 disabled:text-zinc-400 text-white'
                         }`}
                       >
                         {isAdded ? <Check className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
@@ -408,7 +408,7 @@ export function ExploreDrawer({
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         placeholder="Search dishes, cuisines, or restaurants..."
-                        className="w-full rounded-full bg-white border border-zinc-200 pl-10 pr-4 py-2 text-xs text-zinc-900 shadow-2xs focus:outline-none focus:border-[#EA580C]"
+                        className="w-full rounded-full bg-white border border-zinc-200 pl-10 pr-4 py-2 text-xs text-zinc-900 shadow-2xs focus:outline-none focus:border-[#0F766E]"
                       />
                     </div>
 
@@ -425,7 +425,7 @@ export function ExploreDrawer({
                       <SlidersHorizontal className="w-3.5 h-3.5" />
                       Filters
                       {activeFilterCount > 0 && (
-                        <span className="ml-0.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#EA580C] text-white text-[10px] font-bold">
+                        <span className="ml-0.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#0F766E] text-white text-[10px] font-bold">
                           {activeFilterCount}
                         </span>
                       )}
@@ -438,7 +438,7 @@ export function ExploreDrawer({
                       id="explore-sort"
                       value={sortBy}
                       onChange={(e) => setSortBy(e.target.value as ExploreSort)}
-                      className="px-3.5 py-2 rounded-full text-xs font-medium border border-zinc-200 bg-white text-zinc-800 cursor-pointer focus:outline-none focus:border-[#EA580C]"
+                      className="px-3.5 py-2 rounded-full text-xs font-medium border border-zinc-200 bg-white text-zinc-800 cursor-pointer focus:outline-none focus:border-[#0F766E]"
                     >
                       <option value="recommended">Sort: Recommended</option>
                       <option value="rating_desc">Rating: High to Low</option>
@@ -459,7 +459,7 @@ export function ExploreDrawer({
                             <button
                               type="button"
                               onClick={clearAllFilters}
-                              className="text-xs font-semibold text-[#EA580C] hover:underline cursor-pointer"
+                              className="text-xs font-semibold text-[#0F766E] hover:underline cursor-pointer"
                             >
                               Clear all
                             </button>
@@ -478,12 +478,12 @@ export function ExploreDrawer({
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                         <label className="space-y-1">
                           <span className="font-semibold text-zinc-700 inline-flex items-center gap-1">
-                            <MapPin className="w-3 h-3 text-[#EA580C]" /> Location / City
+                            <MapPin className="w-3 h-3 text-[#0F766E]" /> Location / City
                           </span>
                           <select
                             value={selectedCity}
                             onChange={(e) => setSelectedCity(e.target.value)}
-                            className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 focus:bg-white focus:outline-none focus:border-[#EA580C]"
+                            className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 focus:bg-white focus:outline-none focus:border-[#0F766E]"
                           >
                             {CITIES.map((c) => (
                               <option key={c} value={c}>{c}</option>
@@ -496,7 +496,7 @@ export function ExploreDrawer({
                           <select
                             value={minRating}
                             onChange={(e) => setMinRating(Number(e.target.value))}
-                            className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 focus:bg-white focus:outline-none focus:border-[#EA580C]"
+                            className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 focus:bg-white focus:outline-none focus:border-[#0F766E]"
                           >
                             <option value={0}>Any rating</option>
                             <option value={3.5}>3.5★ &amp; up</option>
@@ -510,7 +510,7 @@ export function ExploreDrawer({
                           <select
                             value={maxEta}
                             onChange={(e) => setMaxEta(Number(e.target.value))}
-                            className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 focus:bg-white focus:outline-none focus:border-[#EA580C]"
+                            className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 focus:bg-white focus:outline-none focus:border-[#0F766E]"
                           >
                             <option value={0}>Any delivery time</option>
                             <option value={30}>Within 30 min</option>
@@ -532,7 +532,7 @@ export function ExploreDrawer({
                               const num = Number(e.target.value);
                               setMaxPrice(Number.isFinite(num) && num > 0 ? num : 0);
                             }}
-                            className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 focus:bg-white focus:outline-none focus:border-[#EA580C]"
+                            className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 focus:bg-white focus:outline-none focus:border-[#0F766E]"
                           />
                         </div>
                       </div>
@@ -555,7 +555,7 @@ export function ExploreDrawer({
                               }}
                               className={`px-3 py-1 rounded-full text-xs border transition cursor-pointer ${
                                 maxPrice === preset.val
-                                  ? 'bg-[#EA580C] text-white border-[#EA580C] font-semibold'
+                                  ? 'bg-[#0F766E] text-white border-[#0F766E] font-semibold'
                                   : 'bg-zinc-50 text-zinc-700 border-zinc-200 hover:bg-zinc-100'
                               }`}
                             >
@@ -573,7 +573,7 @@ export function ExploreDrawer({
                             onClick={() => setSpicyOnly((v) => !v)}
                             className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer inline-flex items-center gap-1 ${
                               spicyOnly
-                                ? 'bg-[#EA580C] text-white border-[#EA580C] font-semibold'
+                                ? 'bg-[#0F766E] text-white border-[#0F766E] font-semibold'
                                 : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50'
                             }`}
                           >
@@ -597,7 +597,7 @@ export function ExploreDrawer({
                             onClick={() => setFavoritesOnly((v) => !v)}
                             className={`px-3 py-1.5 rounded-full text-xs border transition cursor-pointer inline-flex items-center gap-1 ${
                               favoritesOnly
-                                ? 'bg-orange-700 text-white border-orange-700 font-semibold'
+                                ? 'bg-[#0F766E] text-white border-orange-700 font-semibold'
                                 : 'bg-white text-zinc-700 border-zinc-200 hover:bg-zinc-50'
                             }`}
                           >
@@ -651,7 +651,7 @@ export function ExploreDrawer({
                       key={r.id}
                       type="button"
                       onClick={() => openMenu(r)}
-                      className="group w-full text-left overflow-hidden rounded-2xl border border-zinc-200/90 bg-white shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:border-[#EA580C]/70 transition-all duration-200 cursor-pointer flex flex-col"
+                      className="group w-full text-left overflow-hidden rounded-2xl border border-zinc-200/90 bg-white shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:border-[#0F766E]/70 transition-all duration-200 cursor-pointer flex flex-col"
                     >
                       <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100">
                         <img
@@ -678,14 +678,14 @@ export function ExploreDrawer({
                           <Clock className="w-3 h-3" /> {r.eta_minutes} min
                         </span>
                         {hasFav && (
-                          <span className="absolute bottom-2.5 right-2.5 inline-flex items-center justify-center h-6 w-6 rounded-full bg-white/95 text-orange-600 shadow-xs">
+                          <span className="absolute bottom-2.5 right-2.5 inline-flex items-center justify-center h-6 w-6 rounded-full bg-white/95 text-[#0F766E] shadow-xs">
                             <Heart className="w-3.5 h-3.5 fill-current" />
                           </span>
                         )}
                       </div>
                       <div className="p-3.5">
                         <div className="flex items-start justify-between gap-2">
-                          <h3 className="font-semibold text-sm text-zinc-900 truncate group-hover:text-[#EA580C] transition-colors">
+                          <h3 className="font-semibold text-sm text-zinc-900 truncate group-hover:text-[#0F766E] transition-colors">
                             {r.name}
                           </h3>
                           {typeof r.min_price === 'number' && (

@@ -166,7 +166,7 @@ export function AuthScreen({
         {/* Bottom Editorial Caption + Minimalist Slide Controls */}
         <div className="relative z-10 max-w-lg space-y-5">
           <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-widest text-orange-300">
+            <p className="text-sm font-medium text-teal-200">
               {currentSlide.city} · {currentSlide.cuisine}
             </p>
             <h2 className="text-3xl xl:text-4xl font-bold leading-tight tracking-tight text-white text-balance">
@@ -230,7 +230,7 @@ export function AuthScreen({
             </div>
             <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/80 via-zinc-950/20 to-transparent flex items-end justify-between p-4">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-orange-300">
+                <p className="text-sm font-medium text-teal-200">
                   {currentSlide.city}
                 </p>
                 <p className="text-sm font-semibold text-white">{currentSlide.headline}</p>
@@ -290,7 +290,7 @@ export function AuthScreen({
                 <input
                   id="auth-name"
                   autoComplete="name"
-                  className="w-full rounded-lg bg-white border border-zinc-300 px-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#EA580C] focus:outline-none"
+                  className="w-full rounded-lg bg-white border border-zinc-300 px-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#0F766E] focus:outline-none"
                   placeholder="Enter your name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -310,7 +310,7 @@ export function AuthScreen({
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
-                className="w-full rounded-lg bg-white border border-zinc-300 px-3.5 py-2.5 text-base sm:text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#EA580C] focus:outline-none"
+                className="w-full rounded-lg bg-white border border-zinc-300 px-3.5 py-2.5 text-base sm:text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#0F766E] focus:outline-none"
                 placeholder="name@company.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -327,7 +327,7 @@ export function AuthScreen({
                   id="auth-password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'}
-                  className="w-full rounded-lg bg-white border border-zinc-300 pl-3.5 pr-10 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#EA580C] focus:outline-none"
+                  className="w-full rounded-lg bg-white border border-zinc-300 pl-3.5 pr-10 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#0F766E] focus:outline-none"
                   placeholder="Minimum 6 characters"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -358,7 +358,7 @@ export function AuthScreen({
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2.5 rounded-lg bg-[#EA580C] hover:bg-[#DC4C07] disabled:opacity-60 text-white font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2 mt-2"
+              className="w-full py-2.5 rounded-lg bg-[#0F766E] hover:bg-[#0D5D57] disabled:opacity-60 text-white font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2 mt-2"
             >
               {loading ? (
                 <>

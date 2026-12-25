@@ -511,7 +511,7 @@ export default function GeniePage() {
   }
 
   return (
-    <div className="h-dvh overflow-hidden flex flex-col bg-[#FAF9F7] text-[#18181B]">
+    <div className="h-dvh overflow-hidden flex flex-col bg-[#F6F7F8] text-[#18181B]">
       <Header
         profile={profile}
         activeView={activeView}
@@ -591,7 +591,7 @@ export default function GeniePage() {
                 setPendingCartAction(null);
                 await action();
               }}
-              className="px-2.5 py-1 rounded-lg bg-[#EA580C] text-white font-semibold cursor-pointer"
+              className="px-2.5 py-1 rounded-lg bg-[#0F766E] text-white font-semibold cursor-pointer"
             >
               Replace Cart
             </button>
@@ -607,7 +607,7 @@ export default function GeniePage() {
             setActiveView('chat');
             setMobileTab('main');
           }}
-          className={`py-2.5 font-semibold ${mobileTab === 'main' && activeView === 'chat' ? 'text-[#EA580C] border-b-2 border-[#EA580C]' : 'text-zinc-500'}`}
+          className={`py-2.5 font-semibold ${mobileTab === 'main' && activeView === 'chat' ? 'text-[#0F766E] border-b-2 border-[#0F766E]' : 'text-zinc-500'}`}
         >
           Chat
         </button>
@@ -617,26 +617,26 @@ export default function GeniePage() {
             setActiveView('explore');
             setMobileTab('main');
           }}
-          className={`py-2.5 font-semibold ${mobileTab === 'main' && activeView === 'explore' ? 'text-[#EA580C] border-b-2 border-[#EA580C]' : 'text-zinc-500'}`}
+          className={`py-2.5 font-semibold ${mobileTab === 'main' && activeView === 'explore' ? 'text-[#0F766E] border-b-2 border-[#0F766E]' : 'text-zinc-500'}`}
         >
           Explore
         </button>
         <Link
           href="/orders"
-          className="py-2.5 font-semibold text-center text-zinc-500 hover:text-[#EA580C]"
+          className="py-2.5 font-semibold text-center text-zinc-500 hover:text-[#0F766E]"
         >
           Orders {activeOrders.length > 0 ? `(${activeOrders.length})` : ''}
         </Link>
         <button
           type="button"
           onClick={() => setMobileTab('cart')}
-          className={`py-2.5 font-semibold ${mobileTab === 'cart' ? 'text-[#EA580C] border-b-2 border-[#EA580C]' : 'text-zinc-500'}`}
+          className={`py-2.5 font-semibold ${mobileTab === 'cart' ? 'text-[#0F766E] border-b-2 border-[#0F766E]' : 'text-zinc-500'}`}
         >
           Cart ({cart?.items.length ?? 0})
         </button>
         {profile?.role === 'ADMIN' && (
           <button type="button" onClick={() => { setActiveView('dispatch'); setMobileTab('main'); }}
-            className={`py-2.5 font-semibold ${mobileTab === 'main' && activeView === 'dispatch' ? 'text-orange-700 border-b-2 border-orange-700' : 'text-zinc-500'}`}>
+            className={`py-2.5 font-semibold ${mobileTab === 'main' && activeView === 'dispatch' ? 'text-[#0F766E] border-b-2 border-orange-700' : 'text-zinc-500'}`}>
             Dispatch
           </button>
         )}
@@ -762,7 +762,7 @@ export default function GeniePage() {
               <button
                 type="button"
                 onClick={() => setShowProfileModal(true)}
-                className="text-[#EA580C] font-semibold hover:underline cursor-pointer shrink-0"
+                className="text-[#0F766E] font-semibold hover:underline cursor-pointer shrink-0"
               >
                 Preferences
               </button>
@@ -831,7 +831,7 @@ export default function GeniePage() {
 
       {mobileTab === 'main' && !!cart?.items.length && (
         <div className="lg:hidden shrink-0 border-t border-zinc-200 bg-white px-4 py-2">
-          <button type="button" onClick={() => setMobileTab('cart')} className="w-full rounded-xl bg-orange-700 text-white py-3 font-semibold text-sm">
+          <button type="button" onClick={() => setMobileTab('cart')} className="w-full rounded-xl bg-[#0F766E] text-white py-3 font-semibold text-sm">
             View cart · ₹{cart.total}
           </button>
         </div>

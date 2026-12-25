@@ -47,7 +47,7 @@ function OrderSourceBadge({ source }: { source?: string }) {
   }
   if (source === 'GENIE_AI') {
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-orange-50 text-[#C2410C] border border-orange-200">
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-[#F0FDFA] text-[#115E59] border border-teal-200">
         <Bot className="w-3 h-3" /> Ordered via Genie
       </span>
     );
@@ -194,7 +194,7 @@ export function OrdersView({
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="text-2xl font-extrabold tracking-tight text-[var(--text-primary,#18181B)] flex items-center gap-2.5">
-              <span className="h-9 w-9 rounded-2xl bg-orange-100 text-[var(--accent-primary,#EA580C)] flex items-center justify-center">
+              <span className="h-9 w-9 rounded-2xl bg-teal-100 text-[var(--accent-primary,#0F766E)] flex items-center justify-center">
                 <Package className="w-5 h-5" />
               </span>
               Your Orders
@@ -270,7 +270,7 @@ export function OrdersView({
                   key={order.id}
                   className={`rounded-3xl border bg-white transition-all duration-200 overflow-hidden ${
                     isExpanded
-                      ? 'border-[var(--accent-primary,#EA580C)]/40 shadow-lg'
+                      ? 'border-[var(--accent-primary,#0F766E)]/40 shadow-lg'
                       : 'border-zinc-200/90 shadow-xs hover:border-zinc-300 hover:shadow-md'
                   }`}
                 >
@@ -335,7 +335,7 @@ export function OrdersView({
                               ? 'bg-red-50 text-red-700 border border-red-200'
                               : isDelivered
                                 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                : 'bg-orange-50 text-[var(--accent-primary,#EA580C)] border border-orange-200'
+                                : 'bg-[#F0FDFA] text-[var(--accent-primary,#0F766E)] border border-teal-200'
                           }`}
                         >
                           {order.status.replace(/_/g, ' ')}
@@ -373,7 +373,7 @@ export function OrdersView({
                             <span className="inline-flex items-center gap-1.5 font-semibold text-zinc-800">
                               <Clock
                                 className={`w-4 h-4 ${
-                                  isDelivered ? 'text-emerald-600' : 'text-[var(--accent-primary,#EA580C)]'
+                                  isDelivered ? 'text-emerald-600' : 'text-[var(--accent-primary,#0F766E)]'
                                 }`}
                               />
                               {formatOrderEtaCountdown(order, nowMs)}
@@ -386,7 +386,7 @@ export function OrdersView({
                           <div className="h-2 w-full rounded-full bg-zinc-100 overflow-hidden">
                             <div
                               className={`h-full rounded-full transition-all duration-500 ${
-                                isDelivered ? 'bg-emerald-600' : 'bg-[var(--accent-primary,#EA580C)]'
+                                isDelivered ? 'bg-emerald-600' : 'bg-[var(--accent-primary,#0F766E)]'
                               }`}
                               style={{ width: `${progressPct}%` }}
                             />
@@ -402,7 +402,7 @@ export function OrdersView({
                                       reached
                                         ? isDelivered
                                           ? 'bg-emerald-600'
-                                          : 'bg-[var(--accent-primary,#EA580C)]'
+                                          : 'bg-[var(--accent-primary,#0F766E)]'
                                         : 'bg-zinc-200'
                                     }`}
                                   />
@@ -459,7 +459,7 @@ export function OrdersView({
                             onClick={() =>
                               onReorder(order.restaurant.id, order.restaurant.name, items)
                             }
-                            className="px-4 py-2 rounded-xl bg-[var(--accent-primary,#EA580C)] hover:bg-[var(--accent-hover,#DC4C07)] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition shadow-xs"
+                            className="px-4 py-2 rounded-xl bg-[var(--accent-primary,#0F766E)] hover:bg-[var(--accent-hover,#0D5D57)] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition shadow-xs"
                           >
                             <RotateCcw className="w-3.5 h-3.5" /> Reorder
                           </button>
@@ -469,7 +469,7 @@ export function OrdersView({
                           onClick={() => onAskGenie(order.id, order.restaurant.name)}
                           className="px-3.5 py-2 rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50 text-xs font-medium text-zinc-700 inline-flex items-center gap-1.5 cursor-pointer"
                         >
-                          <MessageSquare className="w-3.5 h-3.5 text-[var(--accent-primary,#EA580C)]" /> Ask Genie
+                          <MessageSquare className="w-3.5 h-3.5 text-[var(--accent-primary,#0F766E)]" /> Ask Genie
                         </button>
                         {!isPastOrder && (
                           <button
@@ -554,13 +554,13 @@ export function OrdersView({
                             value={helpText}
                             onChange={(e) => setHelpText(e.target.value)}
                             placeholder="Describe your issue..."
-                            className="flex-1 rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-xs focus:outline-none focus:border-[var(--accent-primary,#EA580C)]"
+                            className="flex-1 rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-xs focus:outline-none focus:border-[var(--accent-primary,#0F766E)]"
                             required
                           />
                           <button
                             type="submit"
                             disabled={sendingHelp || !helpText.trim()}
-                            className="px-4 py-2 rounded-xl bg-[var(--accent-primary,#EA580C)] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                            className="px-4 py-2 rounded-xl bg-[var(--accent-primary,#0F766E)] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                           >
                             <Send className="w-3.5 h-3.5" /> Send
                           </button>

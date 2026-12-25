@@ -30,7 +30,7 @@ const STATUS_BAR_COLORS: Record<string, string> = {
   PLACED: 'bg-sky-500',
   ACCEPTED: 'bg-indigo-500',
   PREPARING: 'bg-amber-500',
-  OUT_FOR_DELIVERY: 'bg-[#EA580C]',
+  OUT_FOR_DELIVERY: 'bg-[#0F766E]',
   DELIVERED: 'bg-emerald-600',
   CANCELLED: 'bg-red-500',
 };
@@ -175,7 +175,7 @@ export function AdminDispatchPanel({ token }: { token: string }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-zinc-900 flex items-center gap-2">
-            <Truck className="w-5 h-5 text-[#EA580C]" /> Admin Dispatch &amp; Analytics
+            <Truck className="w-5 h-5 text-[#0F766E]" /> Admin Dispatch &amp; Analytics
           </h2>
           <p className="text-xs text-zinc-600 mt-0.5">
             Monitor active orders, view live analytics, and switch between ETA-paced auto delivery or manual status control.
@@ -252,7 +252,7 @@ export function AdminDispatchPanel({ token }: { token: string }) {
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-2xs">
           <p className="text-xs text-zinc-500 font-medium inline-flex items-center gap-1">
-            <Activity className="w-3.5 h-3.5 text-[#EA580C]" /> Active Orders
+            <Activity className="w-3.5 h-3.5 text-[#0F766E]" /> Active Orders
           </p>
           <p className="font-bold text-2xl text-zinc-900 mt-1 tabular-nums">{activeCount}</p>
         </div>
@@ -291,7 +291,7 @@ export function AdminDispatchPanel({ token }: { token: string }) {
         <div className="rounded-2xl border border-zinc-200 bg-white p-4 space-y-2.5 shadow-2xs">
           <div className="flex items-center justify-between text-xs">
             <span className="font-semibold text-zinc-800 inline-flex items-center gap-1.5">
-              <BarChart3 className="w-3.5 h-3.5 text-[#EA580C]" /> Order Status Breakdown
+              <BarChart3 className="w-3.5 h-3.5 text-[#0F766E]" /> Order Status Breakdown
             </span>
             <span className="text-zinc-500">{orders.length} loaded orders</span>
           </div>
@@ -334,7 +334,7 @@ export function AdminDispatchPanel({ token }: { token: string }) {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by Order ID, restaurant, customer, or city..."
-            className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-xs text-zinc-900 focus:outline-none focus:border-[#EA580C]"
+            className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-xs text-zinc-900 focus:outline-none focus:border-[#0F766E]"
           />
         </label>
       </div>
@@ -395,7 +395,7 @@ export function AdminDispatchPanel({ token }: { token: string }) {
                         ? 'bg-red-50 text-red-700 border border-red-200'
                         : o.status === 'DELIVERED'
                           ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                          : 'bg-orange-50 text-[#C2410C] border border-orange-200'
+                          : 'bg-[#F0FDFA] text-[#115E59] border border-teal-200'
                     }`}
                   >
                     {o.status.replace(/_/g, ' ')}
@@ -439,7 +439,7 @@ export function AdminDispatchPanel({ token }: { token: string }) {
                             void handleAdvance(o.id, target);
                           }
                         }}
-                        className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs text-zinc-800 cursor-pointer focus:outline-none focus:border-[#EA580C]"
+                        className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs text-zinc-800 cursor-pointer focus:outline-none focus:border-[#0F766E]"
                       >
                         <option value={o.status}>{o.status.replace(/_/g, ' ')} (current)</option>
                         {availableNextStages.map((st) => (
@@ -470,7 +470,7 @@ export function AdminDispatchPanel({ token }: { token: string }) {
                         type="button"
                         disabled={updating !== null}
                         onClick={() => handleAdvance(o.id)}
-                        className="px-3 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#DC4C07] text-white font-semibold inline-flex items-center gap-1 cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg bg-[#0F766E] hover:bg-[#0D5D57] text-white font-semibold inline-flex items-center gap-1 cursor-pointer"
                       >
                         {NEXT_STAGE[o.status] ?? 'Advance'} <ArrowRight className="w-3 h-3" />
                       </button>

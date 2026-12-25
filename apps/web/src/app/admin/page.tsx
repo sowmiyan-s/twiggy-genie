@@ -48,10 +48,10 @@ export default function AdminPage() {
 
   if (!token || !profile || profile.role !== 'ADMIN') {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-[#FAF9F7] p-6">
+      <main className="min-h-screen flex items-center justify-center bg-[#F6F7F8] p-6">
         <div className="w-full max-w-sm rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm space-y-4">
           <div className="flex items-center gap-2 text-zinc-900 font-bold text-lg">
-            <Truck className="w-5 h-5 text-[#EA580C]" />
+            <Truck className="w-5 h-5 text-[#0F766E]" />
             <span>Twiggy Admin Dispatch</span>
           </div>
           {profile && profile.role !== 'ADMIN' && (
@@ -80,7 +80,7 @@ export default function AdminPage() {
             {error && <p className="text-xs text-red-700">{error}</p>}
             <button
               type="submit"
-              className="w-full py-2.5 rounded-xl bg-[#EA580C] text-white font-semibold cursor-pointer"
+              className="w-full py-2.5 rounded-xl bg-[#0F766E] text-white font-semibold cursor-pointer"
             >
               Sign in as Admin
             </button>
@@ -91,10 +91,10 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="h-dvh flex flex-col bg-[#FAF9F7]">
+    <div className="h-dvh flex flex-col bg-[#F6F7F8]">
       <header className="h-14 border-b border-zinc-200 bg-white px-6 flex items-center justify-between">
         <span className="font-bold text-zinc-900 flex items-center gap-2">
-          <Truck className="w-4 h-4 text-[#EA580C]" /> Twiggy Admin Dispatch
+          <Truck className="w-4 h-4 text-[#0F766E]" /> Twiggy Admin Dispatch
         </span>
         <span className="text-xs text-zinc-500">{profile.email}</span>
       </header>

@@ -1,0 +1,73 @@
+# Claude Design Reference List
+
+Give this file to Claude at the start of a design job. Then say what you are making, what your goal is, and a bit about your business. Ask Claude to find the best four or five references from the right sources below, and to use the libraries where they fit.
+
+A prompt you can copy:
+
+> Here is my design reference list. I am making [what] for [who], and the goal is [goal]. Find four or five strong references from the right sources in this list, for example from the top players in my market. Tell me what you would take from each one before you build anything. Be creative, and use the libraries where they fit, but don't force them.
+
+## 1. Where to find references
+
+| Use case | Source | Link | Cost |
+|---|---|---|---|
+| Brand styles and design systems | Refero Styles (2,000+ design systems) | https://styles.refero.design | Free to browse |
+| Brand styles, app and UI | Dribbble | https://dribbble.com | Free |
+| App, dashboard and web screens | Refero | https://refero.design | Free to browse, paid plan for full access |
+| App and web screens | Mobbin | https://mobbin.com | Free tier, paid plan for full access |
+| Landing pages | Lapa Ninja | https://www.lapa.ninja | Free |
+| Slide decks | Deck Gallery | https://deck.gallery | Free |
+| Emails and newsletters | Really Good Emails | https://reallygoodemails.com | Free |
+| Social media posts | Pinterest | https://www.pinterest.com | Free |
+| Social media posts and brand work | Behance | https://www.behance.net | Free |
+| Ads | Meta Ad Library | https://www.facebook.com/ads/library | Free |
+
+## 2. Libraries Claude can reuse
+
+| What | Source | Link | Cost |
+|---|---|---|---|
+| Fonts | Fontshare | https://www.fontshare.com | Free |
+| Fonts | Fontesk | https://fontesk.com | Free |
+| Base components | shadcn/ui | https://ui.shadcn.com | Free |
+| Animated components and backgrounds | React Bits | https://reactbits.dev | Free |
+| Effects (liquid, glass, particles) | Canvas UI | https://canvasui.dev | Free |
+| Ready sections for AI agents | 21st.dev | https://21st.dev | Free tier |
+
+## 3. Icons and logos
+
+| What | Source | Link | Cost |
+|---|---|---|---|
+| Browse 270+ open source icon sets | Iconify | https://icon-sets.iconify.design | Free |
+| Icon set | Lucide | https://lucide.dev | Free |
+| Icon set | Phosphor | https://phosphoricons.com | Free |
+| Real logos, brand colours and fonts | Brandfetch | https://brandfetch.com | Free plan |
+
+Rule for Claude: use one icon set in the whole design, and never draw a company logo from memory.
+
+## 4. Style names
+
+| What | Source | Link | Cost |
+|---|---|---|---|
+| Named design styles from the 1970s until today | CARI, the Consumer Aesthetics Research Institute | https://cari.institute | Free |
+
+Use the real name of a style in your prompt, for example Y2K or Frutiger Aero.
+
+## 5. Design guidelines from big teams
+
+| What | Source | Link | Cost |
+|---|---|---|---|
+| Apple Human Interface Guidelines | Apple | https://developer.apple.com/design/human-interface-guidelines | Free |
+| Material Design 3 | Google | https://m3.material.io | Free |
+| Web design guidelines, as a skill | Vercel | https://github.com/vercel-labs/agent-skills/tree/main/skills/web-design-guidelines | Free |
+
+## 6. Design skills
+
+| What | Source | Link | Cost |
+|---|---|---|---|
+| Design audit and critique, 60+ checks | Impeccable | https://impeccable.style | Free |
+| Skills for phone layouts (search "mobile") | skills.sh | https://skills.sh | Free |
+
+## 7. Images and video
+
+| What | Source | Link | Cost |
+|---|---|---|---|
+| Image, video and audio models in one place (Nano Banana, GPT Image, Seedance) | Kie.ai | https://kie.ai | No monthly fee, pay per image or per second of video |

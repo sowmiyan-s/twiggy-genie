@@ -190,7 +190,7 @@ export default function OrdersPage() {
   ).length;
 
   return (
-    <div className="h-dvh overflow-hidden flex flex-col bg-[#FAF9F7] text-[#18181B]">
+    <div className="h-dvh overflow-hidden flex flex-col bg-[#F6F7F8] text-[#18181B]">
       <Header
         profile={profile}
         activeView="orders"
@@ -254,7 +254,7 @@ export default function OrdersPage() {
                 setPendingCartAction(null);
                 await action();
               }}
-              className="px-2.5 py-1 rounded-lg bg-[#EA580C] text-white font-semibold cursor-pointer"
+              className="px-2.5 py-1 rounded-lg bg-[#0F766E] text-white font-semibold cursor-pointer"
             >
               Replace Cart
             </button>

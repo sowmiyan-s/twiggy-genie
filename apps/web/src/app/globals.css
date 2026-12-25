@@ -1,42 +1,54 @@
 @import "tailwindcss";
 
+@theme inline {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
 :root {
-  --bg-app: #faf8f5;
+  /* Crisp Kitchen Ledger — anti-slop neutral canvas + single forest emerald accent */
+  --bg-app: #f6f7f8;
   --bg-surface: #ffffff;
-  --bg-subtle: #f4f2ed;
-  --border-subtle: #e5e2dc;
-  --text-primary: #18181b;
+  --bg-subtle: #eff1f3;
+  --border-subtle: #e4e4e7;
+  --text-primary: #09090b;
   --text-secondary: #52525b;
-  --accent-primary: #ea580c;
-  --accent-hover: #dc4c07;
-  --accent-soft: #fff7ed;
-  --accent-saffron: #ea580c;
+  --accent-primary: #0f766e;
+  --accent-hover: #0d5d57;
+  --accent-soft: #f0fdfa;
+  --accent-border: #99f6e4;
+  --accent-saffron: #0f766e;
+}
+
+html {
+  font-size: 16px;
 }
 
 body {
   background-color: var(--bg-app);
   color: var(--text-primary);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
-/* 21st.dev Dot Grid / React Bits subtle light background */
+/* Keep utility class name safe for any remaining references, but render crisp calm canvas */
 .bg-dot-grid {
   background-color: var(--bg-app);
-  background-image: radial-gradient(#d4d4d8 1px, transparent 1px);
-  background-size: 20px 20px;
 }
 
-/* 21st.dev Sheen / Shimmer primary button micro-interaction */
+.btn-primary {
+  background-color: var(--accent-primary);
+  color: #ffffff;
+  transition: background-color 150ms ease-out;
+}
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--accent-hover);
+}
+
 .btn-sheen {
-  position: relative;
-  overflow: hidden;
-  transition: transform 150ms ease-out, background-color 150ms ease-out, box-shadow 150ms ease-out;
+  transition: background-color 150ms ease-out;
 }
 .btn-sheen:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 8px 22px -6px color-mix(in srgb, var(--accent-primary) 50%, transparent);
-}
-.btn-sheen:active:not(:disabled) {
-  transform: translateY(0);
+  background-color: var(--accent-hover);
 }
 
 :focus-visible {
@@ -44,14 +56,12 @@ body {
   outline-offset: 2px;
 }
 
-/* Modern Web Guidance: prevent page scroll under native <dialog> modals */
 dialog:modal {
   overscroll-behavior: contain;
 }
 
 dialog::backdrop {
-  background: rgba(24, 24, 27, 0.45);
-  backdrop-filter: blur(4px);
+  background: rgba(9, 9, 11, 0.45);
   overflow: hidden;
   overscroll-behavior: contain;
 }
