@@ -68,7 +68,7 @@ export function AdminGenieChat({ token }: { token: string }) {
 
   return (
     <section className="rounded-2xl border border-zinc-200 bg-white p-4 space-y-3">
-      <h2 className="flex items-center gap-2 font-semibold"><Sparkles size={18} className="text-[#0F766E]" /> Dispatch Genie</h2>
+      <h2 className="flex items-center gap-2 font-semibold"><Sparkles size={18} className="text-[#E23744]" /> Dispatch Genie</h2>
       <div className="max-h-72 overflow-y-auto space-y-3" aria-live="polite">
         {messages.map((m, i) => (
           <div key={i} className={m.role === 'user' ? 'rounded-xl bg-zinc-100 p-3 text-sm' : 'text-sm text-zinc-800'}>
@@ -80,7 +80,7 @@ export function AdminGenieChat({ token }: { token: string }) {
       <form onSubmit={send} className="flex gap-2">
         <input value={input} onChange={(e) => setInput(e.target.value)} aria-label="Message Dispatch Genie"
           placeholder="Ask about orders or dispatch…" className="flex-1 min-w-0 rounded-xl border border-zinc-200 px-3 py-2 text-sm" />
-        <button type="submit" disabled={busy || !input.trim()} aria-label="Send" className="rounded-xl bg-[#0F766E] px-3 text-white disabled:opacity-50"><ArrowUp size={18} /></button>
+        <button type="submit" disabled={busy || !input.trim()} aria-label="Send" className="rounded-xl bg-[#E23744] px-3 text-white disabled:opacity-50"><ArrowUp size={18} /></button>
       </form>
     </section>
   );

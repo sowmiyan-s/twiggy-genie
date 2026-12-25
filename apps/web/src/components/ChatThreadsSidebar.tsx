@@ -28,7 +28,7 @@ export function ChatThreadsSidebar({
         <button
           type="button"
           onClick={onCreate}
-          className="w-full py-2.5 px-3 rounded-lg bg-[#0F766E] hover:bg-[#0D5D57] text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition cursor-pointer"
+          className="w-full py-2.5 px-3 rounded-lg bg-[#E23744] hover:bg-[#C92A37] text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition cursor-pointer"
         >
           <Plus className="w-4 h-4" /> New chat
         </button>
@@ -42,7 +42,7 @@ export function ChatThreadsSidebar({
               key={t.id}
               className={`group flex items-center gap-1.5 rounded-lg px-3 py-2.5 text-sm transition ${
                 isActive
-                  ? 'bg-white text-[#0F766E] font-semibold border border-zinc-200'
+                  ? 'bg-white text-[#E23744] font-semibold border border-zinc-200'
                   : 'text-zinc-700 hover:bg-white/70 border border-transparent'
               }`}
             >

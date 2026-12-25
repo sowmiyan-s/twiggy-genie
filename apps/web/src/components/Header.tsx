@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import {
-  Check,
   ChevronDown,
   LogOut,
   MapPin,
@@ -15,9 +14,7 @@ import {
   Truck,
   User,
 } from 'lucide-react';
-import { API_URL } from '@/lib/api';
 import type { AppNotification, UserProfile } from '@/types/twiggy';
-import { ChatGPTIcon } from './ChatGPTIcon';
 import { NotificationCenter } from './NotificationCenter';
 
 interface HeaderProps {
@@ -46,22 +43,11 @@ export function Header({
   onClearNotifications,
 }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [chatgptCopied, setChatgptCopied] = useState(false);
-
-  async function handleOneClickChatGPT() {
-    const origin = API_URL || (typeof window !== 'undefined' ? window.location.origin : '');
-    const mcpUrl = `${origin}/mcp`;
-    await navigator.clipboard?.writeText(mcpUrl).catch(() => {});
-    setChatgptCopied(true);
-    setTimeout(() => setChatgptCopied(false), 2200);
-    window.open('https://chatgpt.com/plugins', '_blank', 'noopener,noreferrer');
-    onOpenMcp();
-  }
 
   const navItemClass = (active: boolean) =>
     `px-3 py-1.5 rounded-lg text-sm font-medium inline-flex items-center gap-1.5 transition cursor-pointer ${
       active
-        ? 'bg-[#F0FDFA] text-[#0F766E] font-semibold'
+        ? 'bg-[#FEF2F2] text-[#E23744] font-semibold'
         : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100'
     }`;
 
@@ -99,7 +85,7 @@ export function Header({
             <Package className="w-4 h-4" />
             Orders
             {activeOrdersCount > 0 && (
-              <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-[#0F766E] text-white text-xs font-semibold leading-none tabular-nums">
+              <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-[#E23744] text-white text-xs font-semibold leading-none tabular-nums">
                 {activeOrdersCount}
               </span>
             )}
@@ -117,7 +103,7 @@ export function Header({
         </nav>
       </div>
 
-      {/* Right: City + Connect ChatGPT + Notifications + Account */}
+      {/* Right: City + Notifications + Account */}
       <div className="flex items-center gap-2 shrink-0">
         {profile && (
           <button
@@ -126,24 +112,10 @@ export function Header({
             title={`Delivering to ${profile.address}`}
             className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 hover:bg-zinc-50 text-sm transition cursor-pointer max-w-[200px]"
           >
-            <MapPin className="w-4 h-4 text-[#0F766E] shrink-0" />
+            <MapPin className="w-4 h-4 text-[#E23744] shrink-0" />
             <span className="font-medium text-zinc-900 truncate">{profile.city}</span>
           </button>
         )}
-
-        <button
-          type="button"
-          onClick={handleOneClickChatGPT}
-          title="Copy MCP URL and open ChatGPT"
-          className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-medium transition cursor-pointer"
-        >
-          {chatgptCopied ? (
-            <Check className="w-4 h-4 text-emerald-400" />
-          ) : (
-            <ChatGPTIcon className="w-4 h-4 text-emerald-400" />
-          )}
-          <span>{chatgptCopied ? 'Copied' : 'ChatGPT'}</span>
-        </button>
 
         <NotificationCenter
           notifications={notifications}
@@ -159,7 +131,7 @@ export function Header({
             aria-haspopup="menu"
             className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-50 text-sm font-medium text-zinc-900 cursor-pointer"
           >
-            <span className="h-6 w-6 rounded-full bg-[#F0FDFA] text-[#0F766E] flex items-center justify-center">
+            <span className="h-6 w-6 rounded-full bg-[#FEF2F2] text-[#E23744] flex items-center justify-center">
               <User className="w-4 h-4" />
             </span>
             <span className="hidden sm:inline max-w-[110px] truncate">
@@ -208,7 +180,7 @@ export function Header({
                   }}
                   className="w-full px-3 py-2 rounded-lg text-left text-zinc-700 hover:bg-zinc-100 flex items-center gap-2.5 cursor-pointer"
                 >
-                  <Plug className="w-4 h-4 text-[#0F766E]" />
+                  <Plug className="w-4 h-4 text-[#E23744]" />
                   Connect AI Tools (MCP)
                 </button>
 

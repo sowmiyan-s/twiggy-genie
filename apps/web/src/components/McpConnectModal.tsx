@@ -36,7 +36,7 @@ function CopyBtn({
       onClick={onClick}
       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer shrink-0 ${
         variant === 'primary'
-          ? 'bg-[var(--accent-primary,#0F766E)] hover:bg-[var(--accent-hover,#0D5D57)] text-white shadow-xs'
+          ? 'bg-[var(--accent-primary,#E23744)] hover:bg-[var(--accent-hover,#C92A37)] text-white shadow-xs'
           : 'border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-800'
       }`}
     >
@@ -146,7 +146,7 @@ export function McpConnectModal({
       {/* Top Header */}
       <div className="px-6 py-5 border-b border-zinc-100 bg-gradient-to-r from-orange-50/70 via-white to-white flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-2xl bg-[var(--accent-primary,#0F766E)] text-white flex items-center justify-center shadow-sm">
+          <div className="h-10 w-10 rounded-2xl bg-[var(--accent-primary,#E23744)] text-white flex items-center justify-center shadow-sm">
             <Plug className="w-5 h-5" />
           </div>
           <div>
@@ -197,13 +197,13 @@ export function McpConnectModal({
                 onClick={() => setPlatform(item.id as AgentPlatform)}
                 className={`p-3 rounded-2xl border text-left transition cursor-pointer ${
                   active
-                    ? 'border-[var(--accent-primary,#0F766E)] bg-[#F0FDFA]/60 ring-1 ring-[var(--accent-primary,#0F766E)]/30'
+                    ? 'border-[var(--accent-primary,#E23744)] bg-[#FEF2F2]/60 ring-1 ring-[var(--accent-primary,#E23744)]/30'
                     : 'border-zinc-200 bg-white hover:border-zinc-300 hover:bg-zinc-50/60'
                 }`}
               >
                 <Icon
                   className={`w-4 h-4 mb-1.5 ${
-                    active ? 'text-[var(--accent-primary,#0F766E)]' : 'text-zinc-500'
+                    active ? 'text-[var(--accent-primary,#E23744)]' : 'text-zinc-500'
                   }`}
                 />
                 <div className="text-xs font-bold text-zinc-900">{item.name}</div>
@@ -253,21 +253,21 @@ export function McpConnectModal({
             {/* Clean 3-Step Flow */}
             <ol className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
               <li className="rounded-xl bg-white border border-zinc-200/80 p-3">
-                <span className="inline-flex h-5 w-5 rounded-full bg-teal-100 text-[#0F766E] font-bold items-center justify-center text-[11px] mb-1.5">
+                <span className="inline-flex h-5 w-5 rounded-full bg-red-100 text-[#E23744] font-bold items-center justify-center text-[11px] mb-1.5">
                   1
                 </span>
                 <p className="font-semibold text-zinc-900">Copy &amp; Open</p>
                 <p className="text-zinc-500 mt-0.5">Copies your MCP URL and opens ChatGPT settings.</p>
               </li>
               <li className="rounded-xl bg-white border border-zinc-200/80 p-3">
-                <span className="inline-flex h-5 w-5 rounded-full bg-teal-100 text-[#0F766E] font-bold items-center justify-center text-[11px] mb-1.5">
+                <span className="inline-flex h-5 w-5 rounded-full bg-red-100 text-[#E23744] font-bold items-center justify-center text-[11px] mb-1.5">
                   2
                 </span>
                 <p className="font-semibold text-zinc-900">Choose OAuth</p>
                 <p className="text-zinc-500 mt-0.5">Paste the URL and select Authentication → <strong>OAuth</strong>.</p>
               </li>
               <li className="rounded-xl bg-white border border-zinc-200/80 p-3">
-                <span className="inline-flex h-5 w-5 rounded-full bg-teal-100 text-[#0F766E] font-bold items-center justify-center text-[11px] mb-1.5">
+                <span className="inline-flex h-5 w-5 rounded-full bg-red-100 text-[#E23744] font-bold items-center justify-center text-[11px] mb-1.5">
                   3
                 </span>
                 <p className="font-semibold text-zinc-900">Sign In &amp; Approve</p>
@@ -365,7 +365,7 @@ export function McpConnectModal({
               </div>
               <a
                 href={vscodeInstallUri}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--accent-primary,#0F766E)] hover:bg-[var(--accent-hover,#0D5D57)] text-white font-semibold"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--accent-primary,#E23744)] hover:bg-[var(--accent-hover,#C92A37)] text-white font-semibold"
               >
                 Install in VS Code <ExternalLink className="w-3.5 h-3.5" />
               </a>

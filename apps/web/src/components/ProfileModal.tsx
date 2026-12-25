@@ -3,7 +3,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Check,
-  IndianRupee,
   Loader2,
   MapPin,
   Plus,
@@ -39,8 +38,6 @@ const COMMON_ALLERGENS: Array<{ key: string; label: string }> = [
   { key: 'sesame', label: 'Sesame' },
 ];
 
-const BUDGET_PRESETS = [300, 500, 800, 1200];
-
 function formatAllergenLabel(key: string): string {
   const known = COMMON_ALLERGENS.find((a) => a.key === key);
   if (known) return known.label;
@@ -70,7 +67,6 @@ export function ProfileModal({
   const [address, setAddress] = useState(profile?.address ?? '');
   const [diet, setDiet] = useState<DietType>(profile?.diet ?? 'veg');
   const [allergens, setAllergens] = useState<string[]>(profile?.allergens ?? []);
-  const [defaultBudget, setDefaultBudget] = useState<number>(profile?.defaultBudget ?? 500);
   const [customAllergen, setCustomAllergen] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -82,7 +78,6 @@ export function ProfileModal({
       setAddress(profile.address);
       setDiet(profile.diet);
       setAllergens(profile.allergens);
-      setDefaultBudget(profile.defaultBudget || 500);
     }
   }, [profile]);
 
@@ -129,7 +124,6 @@ export function ProfileModal({
         address: address.trim(),
         diet,
         allergens,
-        defaultBudget: Number.isFinite(defaultBudget) && defaultBudget > 0 ? Math.round(defaultBudget) : 500,
       });
       onUpdated(updated);
       onClose();
@@ -153,7 +147,7 @@ export function ProfileModal({
       {/* Header */}
       <div className="px-6 py-5 border-b border-zinc-100 bg-gradient-to-r from-orange-50/70 via-white to-white flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="h-11 w-11 rounded-2xl bg-[#0F766E] text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-xs">
+          <div className="h-11 w-11 rounded-2xl bg-[#E23744] text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-xs">
             {initials || <User className="w-5 h-5" />}
           </div>
           <div className="min-w-0">
@@ -163,7 +157,7 @@ export function ProfileModal({
             <p className="text-xs text-zinc-500 truncate">
               {isOnboarding
                 ? 'Choose your location, diet, and allergens for safe recommendations.'
-                : profile?.email || 'Manage delivery, diet, and budget settings'}
+                : profile?.email || 'Manage delivery and dietary preferences'}
             </p>
           </div>
         </div>
@@ -183,26 +177,26 @@ export function ProfileModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label htmlFor="prof-name" className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-700">
-                <User className="w-3.5 h-3.5 text-[#0F766E]" /> Full Name
+                <User className="w-3.5 h-3.5 text-[#E23744]" /> Full Name
               </label>
               <input
                 id="prof-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Your name"
-                className="w-full mt-1.5 rounded-xl bg-zinc-50 border border-zinc-200 px-3 py-2 text-sm text-zinc-900 focus:bg-white focus:border-[#0F766E] outline-none transition"
+                className="w-full mt-1.5 rounded-xl bg-zinc-50 border border-zinc-200 px-3 py-2 text-sm text-zinc-900 focus:bg-white focus:border-[#E23744] outline-none transition"
                 required
               />
             </div>
             <div>
               <label htmlFor="prof-city" className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-700">
-                <MapPin className="w-3.5 h-3.5 text-[#0F766E]" /> City
+                <MapPin className="w-3.5 h-3.5 text-[#E23744]" /> City
               </label>
               <select
                 id="prof-city"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                className="w-full mt-1.5 rounded-xl bg-zinc-50 border border-zinc-200 px-3 py-2 text-sm text-zinc-900 focus:bg-white focus:border-[#0F766E] outline-none transition cursor-pointer"
+                className="w-full mt-1.5 rounded-xl bg-zinc-50 border border-zinc-200 px-3 py-2 text-sm text-zinc-900 focus:bg-white focus:border-[#E23744] outline-none transition cursor-pointer"
               >
                 {CITIES.map((c) => (
                   <option key={c} value={c}>
@@ -222,7 +216,7 @@ export function ProfileModal({
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               placeholder="Street, area, landmark"
-              className="w-full mt-1.5 rounded-xl bg-zinc-50 border border-zinc-200 px-3 py-2 text-sm text-zinc-900 focus:bg-white focus:border-[#0F766E] outline-none transition"
+              className="w-full mt-1.5 rounded-xl bg-zinc-50 border border-zinc-200 px-3 py-2 text-sm text-zinc-900 focus:bg-white focus:border-[#E23744] outline-none transition"
               required
             />
           </div>
@@ -231,7 +225,7 @@ export function ProfileModal({
         {/* Diet Selector Cards */}
         <div>
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-700 mb-2">
-            <Utensils className="w-3.5 h-3.5 text-[#0F766E]" /> Dietary Preference
+            <Utensils className="w-3.5 h-3.5 text-[#E23744]" /> Dietary Preference
           </span>
           <div className="grid grid-cols-2 gap-2">
             {DIET_OPTIONS.map((opt) => {
@@ -244,7 +238,7 @@ export function ProfileModal({
                   aria-pressed={selected}
                   className={`p-3 rounded-2xl border text-left transition cursor-pointer ${
                     selected
-                      ? 'border-[#0F766E] bg-[#F0FDFA]/60 ring-1 ring-[#0F766E]/25'
+                      ? 'border-[#E23744] bg-[#FEF2F2]/60 ring-1 ring-[#E23744]/25'
                       : 'border-zinc-200 bg-white hover:border-zinc-300 hover:bg-zinc-50/70'
                   }`}
                 >
@@ -253,7 +247,7 @@ export function ProfileModal({
                       <span className={`h-2 w-2 rounded-full ${opt.dot}`} />
                       {opt.label}
                     </span>
-                    {selected && <Check className="w-3.5 h-3.5 text-[#0F766E]" />}
+                    {selected && <Check className="w-3.5 h-3.5 text-[#E23744]" />}
                   </div>
                   <p className="text-[11px] text-zinc-500 mt-0.5">{opt.desc}</p>
                 </button>
@@ -311,7 +305,7 @@ export function ProfileModal({
                 }
               }}
               placeholder="Add custom ingredient (e.g. mushroom)"
-              className="flex-1 rounded-xl bg-zinc-50 border border-zinc-200 px-3 py-2 text-xs text-zinc-900 focus:bg-white focus:border-[#0F766E] outline-none transition"
+              className="flex-1 rounded-xl bg-zinc-50 border border-zinc-200 px-3 py-2 text-xs text-zinc-900 focus:bg-white focus:border-[#E23744] outline-none transition"
             />
             <button
               type="button"
@@ -321,42 +315,6 @@ export function ProfileModal({
               <Plus className="w-3.5 h-3.5" /> Add
             </button>
           </div>
-        </div>
-
-        {/* Default Budget */}
-        <div>
-          <div className="flex items-center justify-between mb-1.5">
-            <label htmlFor="prof-budget" className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-700">
-              <IndianRupee className="w-3.5 h-3.5 text-[#0F766E]" /> Default Meal Budget
-            </label>
-            <div className="flex items-center gap-1">
-              {BUDGET_PRESETS.map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  onClick={() => setDefaultBudget(preset)}
-                  className={`px-2 py-0.5 rounded-lg text-[11px] font-medium border cursor-pointer transition ${
-                    defaultBudget === preset
-                      ? 'bg-[#F0FDFA] border-teal-300 text-[#115E59]'
-                      : 'bg-zinc-50 border-zinc-200 text-zinc-600 hover:text-zinc-900'
-                  }`}
-                >
-                  ₹{preset}
-                </button>
-              ))}
-            </div>
-          </div>
-          <input
-            id="prof-budget"
-            type="number"
-            min={50}
-            max={25000}
-            step={50}
-            value={defaultBudget}
-            onChange={(e) => setDefaultBudget(Number(e.target.value))}
-            className="w-full rounded-xl bg-zinc-50 border border-zinc-200 px-3 py-2 text-sm text-zinc-900 tabular-nums focus:bg-white focus:border-[#0F766E] outline-none transition"
-            required
-          />
         </div>
 
         {error && (
@@ -376,7 +334,7 @@ export function ProfileModal({
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#0F766E] hover:bg-[#0D5D57] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer shadow-xs transition"
+            className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#E23744] hover:bg-[#C92A37] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer shadow-xs transition"
           >
             {saving ? (
               <>

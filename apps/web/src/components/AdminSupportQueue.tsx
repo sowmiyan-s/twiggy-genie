@@ -51,7 +51,7 @@ export function AdminSupportQueue({ token, refreshKey }: { token: string; refres
             <p className="text-xs text-zinc-600">Order {t.orderId} · {new Date(t.createdAt).toLocaleString()}</p>
             {t.assignedTo && <p className="text-xs text-zinc-600">{t.assignedTo === adminId ? 'Assigned to you' : 'Assigned to another admin'}</p>}
             <div className="flex flex-wrap gap-2">
-              {t.status === 'OPEN' && <button disabled={busy} onClick={() => void update(t.id, 'claim')} className="rounded-lg bg-[#0F766E] px-3 py-2 text-white">Claim</button>}
+              {t.status === 'OPEN' && <button disabled={busy} onClick={() => void update(t.id, 'claim')} className="rounded-lg bg-[#E23744] px-3 py-2 text-white">Claim</button>}
               {t.status !== 'RESOLVED' && (!t.assignedTo || t.assignedTo === adminId) && <button disabled={busy} onClick={() => void update(t.id, 'resolve')} className="rounded-lg bg-zinc-900 px-3 py-2 text-white">Resolve</button>}
               {t.status === 'RESOLVED' && <button disabled={busy} onClick={() => void update(t.id, 'reopen')} className="rounded-lg bg-zinc-100 px-3 py-2">Reopen</button>}
             </div>

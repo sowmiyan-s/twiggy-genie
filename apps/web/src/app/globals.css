@@ -13,11 +13,11 @@
   --border-subtle: #e4e4e7;
   --text-primary: #09090b;
   --text-secondary: #52525b;
-  --accent-primary: #0f766e;
-  --accent-hover: #0d5d57;
-  --accent-soft: #f0fdfa;
-  --accent-border: #99f6e4;
-  --accent-saffron: #0f766e;
+  --accent-primary: #E23744;
+  --accent-hover: #C92A37;
+  --accent-soft: #FEF2F2;
+  --accent-border: #FECACA;
+  --accent-saffron: #E23744;
 }
 
 html {

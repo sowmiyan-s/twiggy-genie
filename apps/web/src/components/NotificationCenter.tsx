@@ -29,7 +29,7 @@ export function NotificationCenter({
       >
         <Bell className="w-4 h-4" />
         {unread > 0 && (
-          <span className="absolute -top-1 -right-1 h-4 min-w-4 px-1 rounded-full bg-[#0F766E] text-white text-[10px] font-bold flex items-center justify-center">
+          <span className="absolute -top-1 -right-1 h-4 min-w-4 px-1 rounded-full bg-[#E23744] text-white text-[10px] font-bold flex items-center justify-center">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
@@ -70,7 +70,7 @@ export function NotificationCenter({
                 notifications.map((n) => (
                   <div
                     key={n.id}
-                    className={`p-3 text-xs space-y-0.5 ${n.read ? 'bg-white' : 'bg-[#F0FDFA]/40'}`}
+                    className={`p-3 text-xs space-y-0.5 ${n.read ? 'bg-white' : 'bg-[#FEF2F2]/40'}`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span

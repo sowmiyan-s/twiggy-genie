@@ -105,10 +105,10 @@ export function CartPanel({
     <div className="rounded-xl border border-zinc-200 bg-white overflow-hidden">
       <div className="px-4 py-3.5 border-b border-zinc-200 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <ShoppingBag className="w-4 h-4 text-[#0F766E]" />
+          <ShoppingBag className="w-4 h-4 text-[#E23744]" />
           <h3 className="font-semibold text-base text-zinc-900">Cart</h3>
           {totalItems > 0 && (
-            <span className="px-2 py-0.5 rounded-full bg-[#F0FDFA] text-[#0F766E] text-sm font-semibold leading-none tabular-nums">
+            <span className="px-2 py-0.5 rounded-full bg-[#FEF2F2] text-[#E23744] text-sm font-semibold leading-none tabular-nums">
               {totalItems}
             </span>
           )}
@@ -135,7 +135,7 @@ export function CartPanel({
             <div className="flex items-center justify-between gap-2 text-sm pb-3 border-b border-zinc-100">
               <span className="font-semibold text-zinc-900 truncate">{cart.restaurant?.name}</span>
               <span className="inline-flex items-center gap-1 text-zinc-600 shrink-0 tabular-nums">
-                <Clock className="w-4 h-4 text-[#0F766E]" /> {cart.eta_minutes}m
+                <Clock className="w-4 h-4 text-[#E23744]" /> {cart.eta_minutes}m
               </span>
             </div>
 
@@ -191,7 +191,7 @@ export function CartPanel({
               </div>
               <div className="flex justify-between text-zinc-600">
                 <span>Delivery</span>
-                <span className="text-[#0F766E] font-medium">Free</span>
+                <span className="text-[#E23744] font-medium">Free</span>
               </div>
               <div className="flex justify-between text-base font-bold text-zinc-900 pt-2 border-t border-zinc-100">
                 <span>Total</span>
@@ -204,7 +204,7 @@ export function CartPanel({
                 type="button"
                 disabled={busy}
                 onClick={review}
-                className="w-full py-2.5 rounded-lg bg-[#0F766E] hover:bg-[#0D5D57] text-white text-sm font-semibold disabled:opacity-50 inline-flex items-center justify-center gap-2 transition cursor-pointer"
+                className="w-full py-2.5 rounded-lg bg-[#E23744] hover:bg-[#C92A37] text-white text-sm font-semibold disabled:opacity-50 inline-flex items-center justify-center gap-2 transition cursor-pointer"
               >
                 {busy ? (
                   <>
@@ -219,7 +219,7 @@ export function CartPanel({
                 onClick={onPreviewViaGenie}
                 className="w-full py-2.5 rounded-lg border border-zinc-200 hover:bg-zinc-50 text-zinc-800 text-sm font-medium flex items-center justify-center gap-1.5 transition cursor-pointer"
               >
-                <Sparkles size={15} className="text-[#0F766E]" /> Ask Genie to review
+                <Sparkles size={15} className="text-[#E23744]" /> Ask Genie to review
               </button>
             </div>
           </>
@@ -312,7 +312,7 @@ export function CartPanel({
                   (preview.requires_high_value_confirmation && !ack)
                 }
                 onClick={openPayment}
-                className="flex-1 py-2.5 rounded-lg bg-[#0F766E] hover:bg-[#0D5D57] text-white text-sm font-semibold disabled:opacity-50 cursor-pointer"
+                className="flex-1 py-2.5 rounded-lg bg-[#E23744] hover:bg-[#C92A37] text-white text-sm font-semibold disabled:opacity-50 cursor-pointer"
               >
                 Proceed to Pay
               </button>
