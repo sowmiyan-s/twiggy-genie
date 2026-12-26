@@ -7,6 +7,7 @@ import type { CartState, DishItem, RestaurantItem } from '@/types/twiggy';
 import { DietBadge } from './DietBadge';
 import {
   FALLBACK_FOOD_IMAGE_URL,
+  FALLBACK_RESTAURANT_IMAGE_URL,
   getDishImageUrl,
   getRestaurantImageUrl,
 } from '@/lib/dishImages';
@@ -186,7 +187,7 @@ export function ExploreDrawer({
               src={getRestaurantImageUrl(selected.name, selected.cuisine, selected.id)}
               alt={selected.name}
               onError={(e) => {
-                e.currentTarget.src = FALLBACK_FOOD_IMAGE_URL;
+                e.currentTarget.src = FALLBACK_RESTAURANT_IMAGE_URL;
               }}
               className="h-full w-full object-cover"
             />
@@ -659,7 +660,7 @@ export function ExploreDrawer({
                           alt={r.name}
                           loading="lazy"
                           onError={(e) => {
-                            e.currentTarget.src = FALLBACK_FOOD_IMAGE_URL;
+                            e.currentTarget.src = FALLBACK_RESTAURANT_IMAGE_URL;
                           }}
                           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />

@@ -203,6 +203,107 @@ const KEYWORD_RULES: Array<[RegExp, string]> = [
 
 export const ALL_FOOD_IMAGE_URLS = Object.values(DISH_EXACT_IMAGES);
 
+/**
+ * Distinct restaurant, cafe, bakery, and street-stall photos for shop cards
+ * and headers (kept separate from dish/food close-up photos).
+ */
+const RESTAURANT_SHOP_PHOTOS = {
+  modernDining:
+    'https://images.unsplash.com/photo-1556745750-68295fefafc5?auto=format&fit=crop&w=640&q=80',
+  biryaniHouse1:
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Paradise_Food_Court.jpg?width=640',
+  biryaniHouse2:
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Paradise_hyd_restaurant.jpg?width=640',
+  northIndian1:
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Interior_of_restaurant_Delhi_Rasoi.jpg?width=640',
+  northIndian2:
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Our_private_booth_in_the_Indian_restaurant.jpg?width=640',
+  northIndian3:
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Restaurant_interior_at_Usha_Kiran_Palace_hotel,_Gwalior.jpg?width=640',
+  southIndian1:
+    'https://commons.wikimedia.org/wiki/Special:FilePath/A_restaurant_in_Bangalore,_India_2011.jpg?width=640',
+  streetStall1:
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Street_chaat_stall.jpg?width=640',
+  streetStall2:
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Welcome_to_a_typical_chaat_stall_in_Delhi-6.jpg?width=640',
+  streetStall3:
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Chaat_stand_in_mussoorie.jpg?width=640',
+  chinese1:
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Interior_of_a_Chinese_restaurant_in_Kolkata.jpg?width=640',
+  chinese2:
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Chinese_restaurant_-_China.jpg?width=640',
+  chinese3:
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Good_Friends_Chinese_Restaurant.jpg?width=640',
+  seafood1:
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Sandbar_restaurant_interior_01.jpg?width=640',
+  seafood2:
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Deanie%27s_Seafood_Restaurant.jpg?width=640',
+  healthyCafe1:
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Cafe_Interior_with_Coffee.jpg?width=640',
+  healthyCafe2:
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Salad_Bar_in_USF%27s_Market_Cafe.jpg?width=640',
+  healthyCafe3:
+    'https://commons.wikimedia.org/wiki/Special:FilePath/American_Copper_Building_Juice_Bar.jpg?width=640',
+  dessertShop1:
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Indian_sweet_shop.jpg?width=640',
+  dessertShop2:
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Indian_Bakery.jpg?width=640',
+  dessertShop3:
+    'https://commons.wikimedia.org/wiki/Special:FilePath/German_Bakery_Pune.jpg?width=640',
+} as const;
+
+const CUISINE_SHOP_POOLS: Record<string, readonly string[]> = {
+  biryani: [
+    RESTAURANT_SHOP_PHOTOS.biryaniHouse1,
+    RESTAURANT_SHOP_PHOTOS.biryaniHouse2,
+    RESTAURANT_SHOP_PHOTOS.northIndian1,
+  ],
+  chinese: [
+    RESTAURANT_SHOP_PHOTOS.chinese1,
+    RESTAURANT_SHOP_PHOTOS.chinese2,
+    RESTAURANT_SHOP_PHOTOS.chinese3,
+  ],
+  desserts: [
+    RESTAURANT_SHOP_PHOTOS.dessertShop1,
+    RESTAURANT_SHOP_PHOTOS.dessertShop2,
+    RESTAURANT_SHOP_PHOTOS.dessertShop3,
+  ],
+  healthy: [
+    RESTAURANT_SHOP_PHOTOS.healthyCafe1,
+    RESTAURANT_SHOP_PHOTOS.healthyCafe2,
+    RESTAURANT_SHOP_PHOTOS.healthyCafe3,
+  ],
+  'north indian': [
+    RESTAURANT_SHOP_PHOTOS.northIndian1,
+    RESTAURANT_SHOP_PHOTOS.northIndian2,
+    RESTAURANT_SHOP_PHOTOS.northIndian3,
+  ],
+  seafood: [
+    RESTAURANT_SHOP_PHOTOS.seafood1,
+    RESTAURANT_SHOP_PHOTOS.seafood2,
+    RESTAURANT_SHOP_PHOTOS.modernDining,
+  ],
+  'south indian': [
+    RESTAURANT_SHOP_PHOTOS.southIndian1,
+    RESTAURANT_SHOP_PHOTOS.modernDining,
+    RESTAURANT_SHOP_PHOTOS.northIndian2,
+  ],
+  'street food': [
+    RESTAURANT_SHOP_PHOTOS.streetStall1,
+    RESTAURANT_SHOP_PHOTOS.streetStall2,
+    RESTAURANT_SHOP_PHOTOS.streetStall3,
+  ],
+};
+
+function stablePick(pool: readonly string[], seed: string): string {
+  if (!seed) return pool[0];
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  return pool[hash % pool.length];
+}
+
 function normalizeDishName(name: string): string {
   return name
     .replace(/\s*\([^)]*\)\s*/g, ' ')
@@ -228,17 +329,19 @@ export function getDishImageUrl(name: string, _id = '', cuisine = ''): string {
   return UNSPLASH.thali;
 }
 
-export function getRestaurantImageUrl(_name: string, cuisine = '', _id = ''): string {
+export function getRestaurantImageUrl(name: string, cuisine = '', id = ''): string {
   const cuisineKey = cuisine.trim().toLowerCase();
-  if (cuisineKey && CUISINE_IMAGES[cuisineKey]) {
-    return CUISINE_IMAGES[cuisineKey];
+  const seed = id || name;
+  if (cuisineKey && CUISINE_SHOP_POOLS[cuisineKey]) {
+    return stablePick(CUISINE_SHOP_POOLS[cuisineKey], seed);
   }
-  for (const [pattern, url] of KEYWORD_RULES) {
-    if (pattern.test(cuisineKey)) {
-      return url;
+  for (const [key, pool] of Object.entries(CUISINE_SHOP_POOLS)) {
+    if (cuisineKey.includes(key)) {
+      return stablePick(pool, seed);
     }
   }
-  return UNSPLASH.thali;
+  return RESTAURANT_SHOP_PHOTOS.modernDining;
 }
 
 export const FALLBACK_FOOD_IMAGE_URL = UNSPLASH.thali;
+export const FALLBACK_RESTAURANT_IMAGE_URL = RESTAURANT_SHOP_PHOTOS.modernDining;
