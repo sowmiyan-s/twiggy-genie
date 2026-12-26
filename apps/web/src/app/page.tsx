@@ -20,6 +20,7 @@ import { ChatThreadsSidebar } from '@/components/ChatThreadsSidebar';
 import { CartPanel } from '@/components/CartPanel';
 import { extractDishesFromTraces } from '@/lib/dishRecommendations';
 import { ExploreDrawer } from '@/components/ExploreDrawer';
+import { ExploreChatPopup } from '@/components/ExploreChatPopup';
 import { AdminDispatchPanel } from '@/components/AdminDispatchPanel';
 import { ProfileModal } from '@/components/ProfileModal';
 import { McpConnectModal } from '@/components/McpConnectModal';
@@ -496,6 +497,47 @@ export default function GeniePage() {
     }
   }
 
+  async function handleAddDishFromChat(
+    dishId: string,
+    restaurantId: string,
+    restaurantName: string,
+    quantity: number,
+  ) {
+    const doAdd = async () => {
+      try {
+        const updated = await twiggyApi.addCartItem(token, dishId, quantity);
+        setCart(updated);
+        pushNotification('Cart Updated', 'Added dish to your cart.', 'info');
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Could not add dish';
+        showError(msg);
+        pushNotification('Safety Guardrail', msg, 'alert');
+      }
+    };
+    if (
+      cart?.restaurant &&
+      cart.items.length > 0 &&
+      restaurantId &&
+      cart.restaurant.id !== restaurantId
+    ) {
+      setPendingCartAction({
+        message: `Remove ${cart.items.map((i) => i.quantity + ' x ' + i.name).join(', ')} from ${cart.restaurant.name} and add ${restaurantName}?`,
+        onConfirm: doAdd,
+      });
+      return;
+    }
+    await doAdd();
+  }
+
+  async function handleUpdateCartQty(id: string, qty: number) {
+    try {
+      const updated = await twiggyApi.updateCartItem(token, id, qty);
+      setCart(updated);
+    } catch (err) {
+      showError(err instanceof Error ? err.message : 'Could not update quantity');
+    }
+  }
+
   if (!token) {
     return (
       <AuthScreen
@@ -698,40 +740,8 @@ export default function GeniePage() {
                 }}
                 onDeleteThread={deleteThread}
                 onSend={sendMessage}
-                onAddDish={async (dishId, restaurantId, restaurantName, quantity) => {
-                  const doAdd = async () => {
-                    try {
-                      const updated = await twiggyApi.addCartItem(token, dishId, quantity);
-                      setCart(updated);
-                      pushNotification('Cart Updated', 'Added dish to your cart.', 'info');
-                    } catch (err) {
-                      const msg = err instanceof Error ? err.message : 'Could not add dish';
-                      showError(msg);
-                      pushNotification('Safety Guardrail', msg, 'alert');
-                    }
-                  };
-                  if (
-                    cart?.restaurant &&
-                    cart.items.length > 0 &&
-                    restaurantId &&
-                    cart.restaurant.id !== restaurantId
-                  ) {
-                    setPendingCartAction({
-                      message: `Remove ${cart.items.map((i) => i.quantity + ' x ' + i.name).join(', ')} from ${cart.restaurant.name} and add ${restaurantName}?`,
-                      onConfirm: doAdd,
-                    });
-                    return;
-                  }
-                  await doAdd();
-                }}
-                onUpdateQty={async (id, qty) => {
-                  try {
-                    const updated = await twiggyApi.updateCartItem(token, id, qty);
-                    setCart(updated);
-                  } catch (err) {
-                    showError(err instanceof Error ? err.message : 'Could not update quantity');
-                  }
-                }}
+                onAddDish={handleAddDishFromChat}
+                onUpdateQty={handleUpdateCartQty}
                 onConfirmPreviewOrder={confirmChatPreview}
                 onAskAdmin={handleAskAdmin}
                 onCancelOrder={handleCancelOrder}
@@ -835,6 +845,37 @@ export default function GeniePage() {
             View cart · ₹{cart.total}
           </button>
         </div>
+      )}
+
+      {activeView === 'explore' && mobileTab === 'main' && (
+        <ExploreChatPopup
+          token={token}
+          messages={messages}
+          address={profile?.address}
+          isStreaming={isStreaming}
+          cart={cart}
+          orders={orders}
+          threads={threads}
+          activeThreadId={activeThreadId}
+          onSelectThread={(t) => {
+            setActiveThreadId(t.id);
+            setMessages(t.messages ?? []);
+          }}
+          onDeleteThread={deleteThread}
+          onSend={sendMessage}
+          onAddDish={handleAddDishFromChat}
+          onUpdateQty={handleUpdateCartQty}
+          onConfirmPreviewOrder={confirmChatPreview}
+          onAskAdmin={handleAskAdmin}
+          onCancelOrder={handleCancelOrder}
+          onReviewCart={reviewCartInChat}
+          onReorder={handleReorder}
+          onResetChat={createNewThread}
+          onExpandToFullChat={() => {
+            setActiveView('chat');
+            setMobileTab('main');
+          }}
+        />
       )}
 
       <ProfileModal

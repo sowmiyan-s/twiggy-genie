@@ -31,6 +31,7 @@ interface ChatPanelProps {
   activeThreadId?: string | null;
   onSelectThread?: (thread: ChatThread) => void;
   onDeleteThread?: (id: string) => void;
+  compact?: boolean;
 }
 
 export function ChatPanel({
@@ -54,6 +55,7 @@ export function ChatPanel({
   activeThreadId,
   onSelectThread,
   onDeleteThread,
+  compact = false,
 }: ChatPanelProps) {
   const [input, setInput] = useState('');
   const [listening, setListening] = useState(false);
@@ -156,10 +158,12 @@ export function ChatPanel({
         <div className="shrink-0 px-4 sm:px-6 py-2 border-b border-zinc-200/70 bg-white/80 backdrop-blur-xs">
           <div className="max-w-3xl mx-auto w-full flex items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="hidden md:inline text-zinc-500 font-medium">Genie Order Assistant</span>
-            <button type="button" onClick={onExplore} className="rounded-lg px-2 py-1.5 text-[#E23744] font-semibold hover:bg-[#FEF2F2] cursor-pointer">Explore Menu</button>
+            {!compact && <span className="hidden md:inline text-zinc-500 font-medium">Genie Order Assistant</span>}
+            {!compact && (
+              <button type="button" onClick={onExplore} className="rounded-lg px-2 py-1.5 text-[#E23744] font-semibold hover:bg-[#FEF2F2] cursor-pointer">Explore Menu</button>
+            )}
             {threads.length > 0 && onSelectThread && (
-              <div className="flex xl:hidden items-center gap-1.5 min-w-0">
+              <div className={`flex items-center gap-1.5 min-w-0 ${compact ? '' : 'xl:hidden'}`}>
                 <label htmlFor="mobile-thread-select" className="sr-only">
                   Switch chat thread
                 </label>
@@ -194,7 +198,7 @@ export function ChatPanel({
           <button
             type="button"
             onClick={onResetChat}
-            className="xl:hidden inline-flex items-center gap-1 text-zinc-600 hover:text-zinc-900 font-medium cursor-pointer shrink-0"
+            className={`${compact ? 'inline-flex' : 'xl:hidden inline-flex'} items-center gap-1 text-zinc-600 hover:text-zinc-900 font-medium cursor-pointer shrink-0`}
           >
             <RotateCcw className="w-3 h-3" /> New Chat
           </button>
@@ -202,22 +206,24 @@ export function ChatPanel({
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6">
-        <div className="max-w-3xl mx-auto w-full space-y-5">
+      <div className={`flex-1 overflow-y-auto ${compact ? 'p-3' : 'p-4 sm:p-6'}`}>
+        <div className={`max-w-3xl mx-auto w-full ${compact ? 'space-y-3.5' : 'space-y-5'}`}>
         {favoriteError && <p role="alert" className="text-sm text-red-700">{favoriteError}</p>}
         {messages.length === 0 && (
-          <div className="max-w-xl mx-auto mt-8 sm:mt-14 text-center space-y-4">
-            <div className="inline-flex h-14 w-14 rounded-2xl bg-[#FEF2F2] border border-red-200 items-center justify-center shadow-xs">
-              <img src="/logo.png" alt="Twiggy Genie" className="h-9 w-9 object-contain" />
+          <div className={`max-w-xl mx-auto text-center space-y-3 ${compact ? 'mt-3' : 'mt-8 sm:mt-14 space-y-4'}`}>
+            <div className={`${compact ? 'h-11 w-11' : 'h-14 w-14'} inline-flex rounded-2xl bg-[#FEF2F2] border border-red-200 items-center justify-center shadow-xs`}>
+              <img src="/logo.png" alt="Twiggy Genie" className={`${compact ? 'h-7 w-7' : 'h-9 w-9'} object-contain`} />
             </div>
-            <h2 className="text-2xl font-bold tracking-tight text-zinc-900">
+            <h2 className={`${compact ? 'text-lg' : 'text-2xl'} font-bold tracking-tight text-zinc-900`}>
               What would you like to order?
             </h2>
-            <p className="text-sm text-zinc-600">
+            <p className={`${compact ? 'text-xs' : 'text-sm'} text-zinc-600`}>
               Tell Genie what you&apos;re craving, your budget, or spice level — we&apos;ll find
               the best dishes near you and confirm before placing your order.
             </p>
-            <button type="button" onClick={onExplore} className="rounded-xl bg-[#E23744] px-4 py-3 text-sm font-semibold text-white cursor-pointer">Explore Menu</button>
+            {!compact && (
+              <button type="button" onClick={onExplore} className="rounded-xl bg-[#E23744] px-4 py-3 text-sm font-semibold text-white cursor-pointer">Explore Menu</button>
+            )}
             <div className="flex flex-wrap justify-center gap-2">
               {[
                 'Spicy biryani under ₹350',
