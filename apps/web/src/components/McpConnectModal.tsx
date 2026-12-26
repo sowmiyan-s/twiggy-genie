@@ -141,8 +141,9 @@ export function McpConnectModal({
       onClick={(e) => {
         if (e.target === dialogRef.current) onClose();
       }}
-      className="m-auto w-[min(94vw,672px)] max-h-[90dvh] flex flex-col rounded-2xl sm:rounded-3xl border border-zinc-200 bg-white text-zinc-900 p-0 shadow-2xl overflow-hidden"
+      className="m-auto w-[min(94vw,672px)] rounded-2xl sm:rounded-3xl border border-zinc-200 bg-white text-zinc-900 p-0 shadow-2xl overflow-hidden backdrop:bg-black/40"
     >
+      <div className="flex flex-col max-h-[90dvh]">
       {/* Top Header */}
       <div className="shrink-0 px-4 sm:px-6 py-4 sm:py-5 border-b border-zinc-100 bg-gradient-to-r from-orange-50/70 via-white to-white flex items-start sm:items-center justify-between gap-3">
         <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0">
@@ -441,6 +442,7 @@ export function McpConnectModal({
             </div>
           </div>
         )}
+      </div>
       </div>
     </dialog>
   );
