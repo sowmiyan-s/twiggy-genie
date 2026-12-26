@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUp, Check, Copy, Flame, Mic, MicOff, RotateCcw, Sparkles, Trash2, User } from 'lucide-react';
+import { ArrowUp, Check, Copy, Flame, Mic, MicOff, RotateCcw, Trash2, User } from 'lucide-react';
 import type { CartState, ChatMessage, ChatThread, OrderState } from '@/types/twiggy';
 import { ToolCallCard } from './ToolCallCard';
 import { MarkdownText } from './MarkdownText';
@@ -207,8 +207,8 @@ export function ChatPanel({
         {favoriteError && <p role="alert" className="text-sm text-red-700">{favoriteError}</p>}
         {messages.length === 0 && (
           <div className="max-w-xl mx-auto mt-8 sm:mt-14 text-center space-y-4">
-            <div className="inline-flex h-12 w-12 rounded-2xl bg-[#FEF2F2] border border-red-200 items-center justify-center text-[#E23744] shadow-xs">
-              <Sparkles className="w-6 h-6" />
+            <div className="inline-flex h-14 w-14 rounded-2xl bg-[#FEF2F2] border border-red-200 items-center justify-center shadow-xs">
+              <img src="/logo.png" alt="Twiggy Genie" className="h-9 w-9 object-contain" />
             </div>
             <h2 className="text-2xl font-bold tracking-tight text-zinc-900">
               What would you like to order?

@@ -132,7 +132,9 @@ export function AuthScreen({
 
       {/* Top-left brand mark */}
       <div className="absolute top-6 left-6 sm:top-8 sm:left-10 z-20 flex items-center gap-2.5">
-        <img src="/logo.png" alt="Twiggy Genie" className="h-8 w-8 object-contain" />
+        <div className="h-9 w-9 rounded-xl bg-white p-1 shadow-sm flex items-center justify-center">
+          <img src="/logo.png" alt="Twiggy Genie" className="h-full w-full object-contain" />
+        </div>
         <span className="font-bold text-lg tracking-tight text-white">Twiggy Genie</span>
       </div>
 
