@@ -62,14 +62,14 @@ export function ExploreChatPopup({
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Open Genie AI Chat"
-        className={`fixed right-4 sm:right-6 z-40 inline-flex items-center gap-2.5 rounded-full bg-[#E23744] hover:bg-[#C92A37] text-white px-4 py-3 text-sm font-semibold shadow-lg shadow-red-900/25 transition-transform hover:scale-[1.02] cursor-pointer ${
+        className={`fixed right-4 sm:right-6 z-40 inline-flex items-center gap-2.5 rounded-full bg-[#FF2E43] hover:bg-[#E11D33] text-white px-4 py-3 text-sm font-semibold shadow-lg shadow-red-900/25 transition-transform hover:scale-[1.02] cursor-pointer ${
           hasMobileCartBar ? 'bottom-20 lg:bottom-6' : 'bottom-5 sm:bottom-6'
         }`}
       >
         <span className="relative flex items-center justify-center">
           <MessageCircle className="w-5 h-5" />
           {isStreaming && (
-            <span className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#E23744] animate-pulse" />
+            <span className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#FF2E43] animate-pulse" />
           )}
         </span>
         <span>Ask Genie AI</span>

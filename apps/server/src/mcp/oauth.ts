@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import bcrypt from 'bcryptjs';
 import type { Express, Request, Response } from 'express';
 import { prisma } from '../db';
@@ -97,7 +99,7 @@ function renderAuthorizePage(params: {
   email?: string;
 }): string {
   const errorBlock = params.error
-    ? `<div style="background:#FEF2F2;border:1px solid #FECACA;color:#B91C1C;padding:10px 12px;border-radius:12px;font-size:13px;margin-bottom:14px;">${escapeHtml(params.error)}</div>`
+    ? `<div style="background:#FFF1F2;border:1px solid #FECDD3;color:#BE123C;padding:10px 12px;border-radius:12px;font-size:13px;margin-bottom:14px;">${escapeHtml(params.error)}</div>`
     : '';
 
   return `<!DOCTYPE html>
@@ -106,102 +108,212 @@ function renderAuthorizePage(params: {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Authorize ${escapeHtml(params.clientName)} — Twiggy Genie</title>
+  <link rel="icon" href="/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      min-height: 100vh;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: linear-gradient(135deg, #FFF7ED 0%, #FAF8F5 55%, #FEF2F2 100%);
-      color: #18181B;
+      min-height: 100dvh;
+      font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+      background: #8B111C url('/login-bg.jpg') center/cover no-repeat fixed;
+      color: #09090B;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 24px;
+      position: relative;
+      overflow-x: hidden;
+    }
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(76, 5, 25, 0.32) 0%, rgba(0, 0, 0, 0.08) 55%, rgba(0, 0, 0, 0) 100%);
+      pointer-events: none;
+    }
+    .topbar {
+      position: fixed;
+      top: 24px;
+      left: 28px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .topbar-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: #FFFFFF;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+    .topbar-badge img { width: 100%; height: 100%; object-fit: contain; }
+    .topbar-title {
+      font-family: "Syne", "Plus Jakarta Sans", sans-serif;
+      font-weight: 800;
+      font-size: 24px;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+    }
+    .layout {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 1080px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 32px;
+      align-items: center;
+      padding-top: 56px;
+    }
+    .hero { display: none; color: #FFFFFF; padding-right: 24px; }
+    .hero h2 {
+      font-family: "Syne", "Plus Jakarta Sans", sans-serif;
+      font-size: 56px;
+      font-weight: 800;
+      line-height: 1.04;
+      letter-spacing: -0.02em;
+      margin: 0 0 18px;
+    }
+    .hero .accent { color: #FCD34D; font-style: italic; }
+    .hero p {
+      font-size: 18px;
+      line-height: 1.6;
+      color: rgba(255, 255, 255, 0.95);
+      max-width: 430px;
+      margin: 0;
+    }
+    @media (min-width: 960px) {
+      .layout { grid-template-columns: 1.2fr 1fr; padding-top: 0; }
+      .hero { display: block; }
     }
     .card {
       width: 100%;
-      max-width: 440px;
-      background: #FFFFFF;
-      border: 1px solid #E4E4E7;
+      max-width: 420px;
+      justify-self: center;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.65);
       border-radius: 24px;
-      padding: 28px;
-      box-shadow: 0 20px 50px -15px rgba(24, 24, 27, 0.14);
+      padding: 32px 28px;
+      box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.16);
     }
-    .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
-    .badge {
-      width: 38px; height: 38px; border-radius: 12px;
-      background: linear-gradient(135deg, #FC8019, #EA580C);
-      color: #FFF; font-weight: 800; font-size: 18px;
+    .card-logo-wrap { display: flex; justify-content: center; margin-bottom: 14px; }
+    .card-logo {
+      width: 64px; height: 64px; border-radius: 16px;
+      background: #FFF1F2;
       display: flex; align-items: center; justify-content: center;
+      padding: 8px;
     }
-    h1 { font-size: 20px; margin: 0 0 6px; font-weight: 700; }
-    .sub { font-size: 13px; color: #52525B; margin: 0 0 18px; line-height: 1.5; }
+    .card-logo img { width: 100%; height: 100%; object-fit: contain; }
+    .card-head { text-align: center; margin-bottom: 18px; }
+    .pill {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #FF2E43;
+      background: #FFF1F2;
+      border: 1px solid #FECDD3;
+      border-radius: 999px;
+      padding: 3px 10px;
+      margin-bottom: 8px;
+      letter-spacing: 0.02em;
+    }
+    h1 {
+      font-family: "Syne", "Plus Jakarta Sans", sans-serif;
+      font-size: 22px;
+      margin: 0 0 6px;
+      font-weight: 800;
+      color: #09090B;
+    }
+    .sub { font-size: 13px; color: #52525B; margin: 0; line-height: 1.5; }
     .scopes {
-      background: #FAF8F5; border: 1px solid #E5E2DC; border-radius: 14px;
+      background: #FFF1F2; border: 1px solid #FECDD3; border-radius: 14px;
       padding: 12px 14px; margin-bottom: 18px; font-size: 12px; color: #3F3F46;
     }
+    .scopes strong { color: #9F1239; }
     .scopes ul { margin: 6px 0 0; padding-left: 18px; }
     .scopes li { margin: 3px 0; }
     label { display: block; font-size: 12px; font-weight: 600; color: #3F3F46; margin-bottom: 5px; }
     input[type="email"], input[type="password"] {
-      width: 100%; padding: 10px 12px; border-radius: 12px;
+      width: 100%; padding: 11px 13px; border-radius: 12px;
       border: 1px solid #E4E4E7; background: #FAFAFA; font-size: 14px;
+      font-family: inherit;
       margin-bottom: 12px; outline: none;
+      transition: border-color 150ms ease, background 150ms ease;
     }
-    input:focus { border-color: #EA580C; background: #FFF; }
+    input:focus { border-color: #FF2E43; background: #FFF; box-shadow: 0 0 0 3px rgba(255, 46, 67, 0.12); }
     .btn {
       width: 100%; padding: 12px 16px; border: 0; border-radius: 12px;
-      background: linear-gradient(135deg, #FC8019, #EA580C);
-      color: #FFF; font-size: 14px; font-weight: 600; cursor: pointer;
+      background: linear-gradient(135deg, #FF2E43, #E11D33);
+      color: #FFF; font-size: 14px; font-weight: 700; cursor: pointer;
+      font-family: inherit;
+      transition: opacity 150ms ease;
     }
-    .btn:hover { opacity: 0.95; }
+    .btn:hover { opacity: 0.94; }
     .foot { margin-top: 14px; text-align: center; font-size: 11px; color: #71717A; }
   </style>
 </head>
 <body>
-  <main class="card">
-    <div class="brand">
-      <div class="badge">T</div>
-      <div>
-        <div style="font-weight:700;font-size:15px;">Twiggy Genie</div>
-        <div style="font-size:11px;color:#71717A;">MCP OAuth 2.1 Connection</div>
+  <div class="overlay" aria-hidden="true"></div>
+  <div class="topbar">
+    <div class="topbar-badge"><img src="/logo.png" alt="Twiggy Genie" /></div>
+    <span class="topbar-title">Twiggy Genie</span>
+  </div>
+
+  <div class="layout">
+    <section class="hero">
+      <h2>Connect your <span class="accent">flavour</span> assistant.</h2>
+      <p>Authorize ${escapeHtml(params.clientName)} to search menus, respect your dietary profile, and place orders seamlessly.</p>
+    </section>
+
+    <main class="card">
+      <div class="card-logo-wrap">
+        <div class="card-logo"><img src="/logo.png" alt="Twiggy Genie" /></div>
       </div>
-    </div>
+      <div class="card-head">
+        <span class="pill">MCP OAuth 2.1 Connection</span>
+        <h1>Connect ${escapeHtml(params.clientName)}</h1>
+        <p class="sub">Sign in to your Twiggy Genie account to authorize <strong>${escapeHtml(params.clientName)}</strong> to access your food ordering tools.</p>
+      </div>
 
-    <h1>Connect ${escapeHtml(params.clientName)}</h1>
-    <p class="sub">Sign in to your Twiggy Genie account to authorize <strong>${escapeHtml(params.clientName)}</strong> to access your food ordering tools.</p>
+      <div class="scopes">
+        <strong>Permissions requested:</strong>
+        <ul>
+          <li>Search restaurants &amp; view menus with your dietary filters</li>
+          <li>Manage your cart, preview orders, and place orders</li>
+          <li>Track live deliveries &amp; view your profile preferences</li>
+        </ul>
+      </div>
 
-    <div class="scopes">
-      <strong>Permissions requested:</strong>
-      <ul>
-        <li>Search restaurants &amp; view menus with your dietary filters</li>
-        <li>Manage your cart, preview orders, and place orders</li>
-        <li>Track live deliveries &amp; view your profile preferences</li>
-      </ul>
-    </div>
+      ${errorBlock}
 
-    ${errorBlock}
+      <form method="POST" action="/oauth/authorize">
+        <input type="hidden" name="client_id" value="${escapeHtml(params.clientId)}" />
+        <input type="hidden" name="redirect_uri" value="${escapeHtml(params.redirectUri)}" />
+        <input type="hidden" name="state" value="${escapeHtml(params.state)}" />
+        <input type="hidden" name="code_challenge" value="${escapeHtml(params.codeChallenge)}" />
+        <input type="hidden" name="code_challenge_method" value="${escapeHtml(params.codeChallengeMethod)}" />
+        <input type="hidden" name="scope" value="${escapeHtml(params.scope)}" />
 
-    <form method="POST" action="/oauth/authorize">
-      <input type="hidden" name="client_id" value="${escapeHtml(params.clientId)}" />
-      <input type="hidden" name="redirect_uri" value="${escapeHtml(params.redirectUri)}" />
-      <input type="hidden" name="state" value="${escapeHtml(params.state)}" />
-      <input type="hidden" name="code_challenge" value="${escapeHtml(params.codeChallenge)}" />
-      <input type="hidden" name="code_challenge_method" value="${escapeHtml(params.codeChallengeMethod)}" />
-      <input type="hidden" name="scope" value="${escapeHtml(params.scope)}" />
+        <label for="email">Twiggy Genie Email</label>
+        <input id="email" name="email" type="email" required autocomplete="email" value="${escapeHtml(params.email ?? '')}" placeholder="you@example.com" />
 
-      <label for="email">Twiggy Genie Email</label>
-      <input id="email" name="email" type="email" required autocomplete="email" value="${escapeHtml(params.email ?? '')}" placeholder="you@example.com" />
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" required autocomplete="current-password" placeholder="Enter your password" />
 
-      <label for="password">Password</label>
-      <input id="password" name="password" type="password" required autocomplete="current-password" placeholder="Enter your password" />
+        <button class="btn" type="submit">Authorize &amp; Connect</button>
+      </form>
 
-      <button class="btn" type="submit">Authorize &amp; Connect</button>
-    </form>
-
-    <div class="foot">Secured with OAuth 2.1 + PKCE · Redirects to ${escapeHtml(new URL(params.redirectUri).hostname)}</div>
-  </main>
+      <div class="foot">Secured with OAuth 2.1 + PKCE · Redirects to ${escapeHtml(new URL(params.redirectUri).hostname)}</div>
+    </main>
+  </div>
 </body>
 </html>`;
 }
@@ -286,6 +398,26 @@ function consumeAuthCode(code: string, exp: number): boolean {
 }
 
 export function mountMcpOAuthRoutes(app: Express) {
+  // Serve shared brand assets locally when the API server is accessed directly (e.g. OAuth in dev)
+  const webPublicDir = path.resolve(process.cwd(), 'apps/web/public');
+  const webPublicDirAlt = path.resolve(process.cwd(), '../web/public');
+  const resolvePublicFile = (file: string) => {
+    const p1 = path.join(webPublicDir, file);
+    if (fs.existsSync(p1)) return p1;
+    const p2 = path.join(webPublicDirAlt, file);
+    return fs.existsSync(p2) ? p2 : null;
+  };
+  app.get('/login-bg.jpg', (_req: Request, res: Response, next) => {
+    const filePath = resolvePublicFile('login-bg.jpg');
+    if (filePath) return res.sendFile(filePath);
+    next();
+  });
+  app.get('/logo.png', (_req: Request, res: Response, next) => {
+    const filePath = resolvePublicFile('logo.png');
+    if (filePath) return res.sendFile(filePath);
+    next();
+  });
+
   // RFC 9728: OAuth Protected Resource Metadata (required by ChatGPT & MCP spec)
   const protectedResourceHandler = (req: Request, res: Response) => {
     const origin = getRequestOrigin(req);

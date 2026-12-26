@@ -104,7 +104,7 @@ export function AuthScreen({
           <div className="w-full max-w-[400px] rounded-3xl bg-white/95 backdrop-blur-sm border border-white/60 p-7 sm:p-9 shadow-md text-zinc-900">
             {/* Centered logo badge */}
             <div className="flex justify-center mb-4">
-              <div className="h-16 w-16 rounded-2xl bg-[#FEF2F2] flex items-center justify-center">
+              <div className="h-16 w-16 rounded-2xl bg-[#FFF1F2] flex items-center justify-center">
                 <img src="/logo.png" alt="Twiggy Genie" className="h-12 w-12 object-contain" />
               </div>
             </div>
@@ -131,7 +131,7 @@ export function AuthScreen({
                     <input
                       id="auth-name"
                       autoComplete="name"
-                      className="w-full rounded-xl bg-zinc-50 border border-zinc-200 pl-10 pr-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:border-[#E23744] focus:outline-none transition"
+                      className="w-full rounded-xl bg-zinc-50 border border-zinc-200 pl-10 pr-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:border-[#FF2E43] focus:outline-none transition"
                       placeholder="Enter your name"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
@@ -154,7 +154,7 @@ export function AuthScreen({
                     autoCapitalize="none"
                     autoCorrect="off"
                     spellCheck={false}
-                    className="w-full rounded-xl bg-zinc-50 border border-zinc-200 pl-10 pr-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:border-[#E23744] focus:outline-none transition"
+                    className="w-full rounded-xl bg-zinc-50 border border-zinc-200 pl-10 pr-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:border-[#FF2E43] focus:outline-none transition"
                     placeholder="name@company.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -173,7 +173,7 @@ export function AuthScreen({
                     id="auth-password"
                     type={showPassword ? 'text' : 'password'}
                     autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'}
-                    className="w-full rounded-xl bg-zinc-50 border border-zinc-200 pl-10 pr-10 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:border-[#E23744] focus:outline-none transition"
+                    className="w-full rounded-xl bg-zinc-50 border border-zinc-200 pl-10 pr-10 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:border-[#FF2E43] focus:outline-none transition"
                     placeholder="Minimum 6 characters"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -204,7 +204,7 @@ export function AuthScreen({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 rounded-xl bg-[#E23744] hover:bg-[#C92A37] disabled:opacity-60 text-white font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2 mt-1"
+                className="w-full py-3 rounded-xl bg-[#FF2E43] hover:bg-[#E11D33] disabled:opacity-60 text-white font-semibold transition cursor-pointer inline-flex items-center justify-center gap-2 mt-1"
               >
                 {loading ? (
                   <>
@@ -233,7 +233,7 @@ export function AuthScreen({
                   setAuthMode(authMode === 'login' ? 'signup' : 'login');
                   setError('');
                 }}
-                className="font-semibold text-[#E23744] hover:underline cursor-pointer"
+                className="font-semibold text-[#FF2E43] hover:underline cursor-pointer"
               >
                 {authMode === 'login' ? 'Create Account' : 'Sign In'}
               </button>

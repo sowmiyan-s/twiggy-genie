@@ -47,7 +47,7 @@ export function Header({
   const navItemClass = (active: boolean) =>
     `px-3 py-1.5 rounded-lg text-sm font-medium inline-flex items-center gap-1.5 transition cursor-pointer ${
       active
-        ? 'bg-[#FEF2F2] text-[#E23744] font-semibold'
+        ? 'bg-[#FFF1F2] text-[#FF2E43] font-semibold'
         : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100'
     }`;
 
@@ -61,7 +61,7 @@ export function Header({
           className="flex items-center gap-2.5 shrink-0 cursor-pointer"
         >
           <img src="/logo.png" alt="Twiggy Genie" className="h-10 w-10 object-contain" />
-          <span className="font-bold text-lg tracking-tight text-zinc-900">Twiggy Genie</span>
+          <span className="font-display font-extrabold text-xl tracking-tight text-zinc-900">Twiggy Genie</span>
         </button>
 
         <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-1">
@@ -85,7 +85,7 @@ export function Header({
             <Package className="w-4 h-4" />
             Orders
             {activeOrdersCount > 0 && (
-              <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-[#E23744] text-white text-xs font-semibold leading-none tabular-nums">
+              <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-[#FF2E43] text-white text-xs font-semibold leading-none tabular-nums">
                 {activeOrdersCount}
               </span>
             )}
@@ -112,7 +112,7 @@ export function Header({
             title={`Delivering to ${profile.address}`}
             className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 hover:bg-zinc-50 text-sm transition cursor-pointer max-w-[200px]"
           >
-            <MapPin className="w-4 h-4 text-[#E23744] shrink-0" />
+            <MapPin className="w-4 h-4 text-[#FF2E43] shrink-0" />
             <span className="font-medium text-zinc-900 truncate">{profile.city}</span>
           </button>
         )}
@@ -131,7 +131,7 @@ export function Header({
             aria-haspopup="menu"
             className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-50 text-sm font-medium text-zinc-900 cursor-pointer"
           >
-            <span className="h-6 w-6 rounded-full bg-[#FEF2F2] text-[#E23744] flex items-center justify-center">
+            <span className="h-6 w-6 rounded-full bg-[#FFF1F2] text-[#FF2E43] flex items-center justify-center">
               <User className="w-4 h-4" />
             </span>
             <span className="hidden sm:inline max-w-[110px] truncate">
@@ -180,7 +180,7 @@ export function Header({
                   }}
                   className="w-full px-3 py-2 rounded-lg text-left text-zinc-700 hover:bg-zinc-100 flex items-center gap-2.5 cursor-pointer"
                 >
-                  <Plug className="w-4 h-4 text-[#E23744]" />
+                  <Plug className="w-4 h-4 text-[#FF2E43]" />
                   Connect AI Tools (MCP)
                 </button>
 

@@ -172,3 +172,16 @@ PLACED (0%) ──► ACCEPTED (10%) ──► PREPARING (25%) ──► OUT_FOR
   - `NotificationCenter`: Real-time notifications from order SSE events.
 - **Orders Page (`/orders`, [orders/page.tsx](apps/web/src/app/orders/page.tsx))**: `OrdersView` with live progress bars, order timelines, cancellation, and support ticket submission.
 - **Admin Console (`/admin`, [admin/page.tsx](apps/web/src/app/admin/page.tsx))**: `AdminDispatchPanel` (live order queue, simulator toggle, manual stage controls), `AdminSupportQueue`, and `AdminGenieChat`.
+
+---
+
+## 11. Architecture Trade-offs
+
+| Decision | Chosen Approach | Alternative Considered | Rationale & Trade-off |
+|---|---|---|---|
+| **MCP Transport** | Stateless Streamable HTTP (`enableJsonResponse: true`) per request | Stateful long-lived SSE / WebSocket sessions | Works reliably behind Vercel serverless functions without sticky-session routing, at the cost of re-resolving auth context from the database per request. |
+| **Auth Tokens** | Opaque `twg_` tokens stored in the `Token` table | Stateless signed JWTs | Enables instant token revocation, per-user isolation across MCP/OAuth/REST, and clean `POST /api/eval/token` test user provisioning, trading off one DB lookup per authenticated request. |
+| **Safety Enforcement** | Deterministic TypeScript guardrails (`@twiggy/shared`) in API & MCP handlers | System-prompt-only LLM instructions | Guarantees zero-trust enforcement of diet, allergen aliases, closed kitchens, budget caps, and two-step checkout even if an LLM hallucinates or encounters prompt injection in restaurant descriptions. |
+| **Checkout Confirmation** | Short-lived, single-use `confirmation_id` tied to `cartHash` | Direct `place_order` without preview | Prevents accidental or stale-cart orders and enforces the `> ₹2,000` high-value gate, requiring two tool calls (`preview_order` → `place_order`). |
+| **Local Eval Database** | Isolated SQLite database (`scripts/local-evaluation.mjs`) | Running evals against main PostgreSQL | Keeps automated LLM evaluation runs fast, repeatable, and non-destructive to development/production data, while sharing the same Prisma data access layer. |
+| **Payments & Delivery** | Simulated UPI/Card modal & ETA-paced order simulator | External payment gateway & courier webhooks | Delivers a realistic end-to-end ordering and live SSE tracking experience without third-party merchant keys, easily swappable behind `commerce.ts` and `simulator.ts`. |

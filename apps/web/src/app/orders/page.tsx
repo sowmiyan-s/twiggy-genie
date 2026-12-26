@@ -254,7 +254,7 @@ export default function OrdersPage() {
                 setPendingCartAction(null);
                 await action();
               }}
-              className="px-2.5 py-1 rounded-lg bg-[#E23744] text-white font-semibold cursor-pointer"
+              className="px-2.5 py-1 rounded-lg bg-[#FF2E43] text-white font-semibold cursor-pointer"
             >
               Replace Cart
             </button>

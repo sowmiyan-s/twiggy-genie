@@ -48,55 +48,110 @@ export default function AdminPage() {
 
   if (!token || !profile || profile.role !== 'ADMIN') {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-[#F6F7F8] p-6">
-        <div className="w-full max-w-sm rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm space-y-4">
-          <div className="flex items-center gap-2 text-zinc-900 font-bold text-lg">
-            <Truck className="w-5 h-5 text-[#E23744]" />
-            <span>Twiggy Admin Dispatch</span>
+      <main className="relative min-h-dvh w-full overflow-hidden bg-[#8B111C] flex items-center justify-center p-5 sm:p-8 lg:p-14">
+        {/* Full-bleed vibrant chili background matching main login */}
+        <div className="absolute inset-0">
+          <img
+            src="/login-bg.jpg"
+            alt="Fresh red chilies background"
+            fetchPriority="high"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-r from-rose-950/30 via-transparent to-transparent"
+          />
+        </div>
+
+        {/* Top-left brand mark */}
+        <div className="absolute top-6 left-6 sm:top-8 sm:left-10 z-20 flex items-center gap-3">
+          <div className="h-11 w-11 rounded-xl bg-white p-1.5 shadow-xs flex items-center justify-center">
+            <img src="/logo.png" alt="Twiggy Genie" className="h-full w-full object-contain" />
           </div>
-          {profile && profile.role !== 'ADMIN' && (
-            <div className="text-xs p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 flex items-center gap-2">
-              <ShieldAlert className="w-4 h-4 shrink-0" />
-              <span>Signed in as {profile.email} (USER). Admin role required.</span>
+          <span className="font-display font-extrabold text-2xl tracking-tight text-white">
+            Twiggy Genie
+          </span>
+        </div>
+
+        <div className="relative z-10 w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center pt-12 lg:pt-0">
+          <section className="hidden lg:block lg:col-span-7 pr-8 space-y-5 text-white">
+            <h1 className="font-display text-5xl xl:text-6xl font-extrabold leading-[1.04] tracking-tight text-balance">
+              Command dispatch,{' '}
+              <span className="text-amber-300 italic">live</span>{' '}
+              in real time.
+            </h1>
+            <p className="text-lg text-white/95 max-w-md leading-relaxed">
+              Monitor active orders, coordinate kitchen prep, and assist customers across every city.
+            </p>
+          </section>
+
+          <section className="lg:col-span-5 flex justify-center lg:justify-end">
+            <div className="w-full max-w-[400px] rounded-3xl bg-white/95 backdrop-blur-sm border border-white/60 p-7 sm:p-9 shadow-md text-zinc-900 space-y-4">
+              <div className="flex justify-center">
+                <div className="h-16 w-16 rounded-2xl bg-[#FFF1F2] flex items-center justify-center">
+                  <img src="/logo.png" alt="Twiggy Genie" className="h-12 w-12 object-contain" />
+                </div>
+              </div>
+              <div className="text-center">
+                <span className="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#FFF1F2] text-[#FF2E43] border border-[#FECDD3] mb-2">
+                  Admin Dispatch
+                </span>
+                <h2 className="font-display text-2xl font-extrabold tracking-tight text-zinc-900">
+                  Twiggy Admin Portal
+                </h2>
+                <p className="text-sm text-zinc-500 mt-1">Sign in with your administrator account</p>
+              </div>
+              {profile && profile.role !== 'ADMIN' && (
+                <div className="text-xs p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 flex items-center gap-2">
+                  <ShieldAlert className="w-4 h-4 shrink-0" />
+                  <span>Signed in as {profile.email} (USER). Admin role required.</span>
+                </div>
+              )}
+              <form onSubmit={handleLogin} className="space-y-3 text-sm">
+                <input
+                  type="email"
+                  placeholder="Admin Email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full rounded-xl bg-zinc-50 border border-zinc-200 px-3.5 py-2.5 focus:outline-none focus:border-[#FF2E43]"
+                  required
+                />
+                <input
+                  type="password"
+                  placeholder="Password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full rounded-xl bg-zinc-50 border border-zinc-200 px-3.5 py-2.5 focus:outline-none focus:border-[#FF2E43]"
+                  required
+                />
+                {error && <p className="text-xs text-red-700">{error}</p>}
+                <button
+                  type="submit"
+                  className="w-full py-3 rounded-xl bg-[#FF2E43] hover:bg-[#E11D33] text-white font-semibold transition cursor-pointer"
+                >
+                  Sign in as Admin
+                </button>
+              </form>
             </div>
-          )}
-          <form onSubmit={handleLogin} className="space-y-3 text-sm">
-            <input
-              type="email"
-              placeholder="Admin Email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-xl bg-zinc-50 border border-zinc-200 px-3.5 py-2.5"
-              required
-            />
-            <input
-              type="password"
-              placeholder="Password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-xl bg-zinc-50 border border-zinc-200 px-3.5 py-2.5"
-              required
-            />
-            {error && <p className="text-xs text-red-700">{error}</p>}
-            <button
-              type="submit"
-              className="w-full py-2.5 rounded-xl bg-[#E23744] text-white font-semibold cursor-pointer"
-            >
-              Sign in as Admin
-            </button>
-          </form>
+          </section>
         </div>
       </main>
     );
   }
 
   return (
-    <div className="h-dvh flex flex-col bg-[#F6F7F8]">
-      <header className="h-14 border-b border-zinc-200 bg-white px-6 flex items-center justify-between">
-        <span className="font-bold text-zinc-900 flex items-center gap-2">
-          <Truck className="w-4 h-4 text-[#E23744]" /> Twiggy Admin Dispatch
-        </span>
-        <span className="text-xs text-zinc-500">{profile.email}</span>
+    <div className="h-dvh flex flex-col bg-[var(--bg-app)]">
+      <header className="h-16 shrink-0 border-b border-zinc-200 bg-white px-6 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <img src="/logo.png" alt="Twiggy Genie" className="h-10 w-10 object-contain" />
+          <span className="font-display font-extrabold text-lg tracking-tight text-zinc-900">
+            Twiggy Genie
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-[#FFF1F2] text-[#FF2E43] border border-[#FECDD3]">
+            <Truck className="w-3.5 h-3.5" /> Admin Dispatch
+          </span>
+        </div>
+        <span className="text-xs font-medium text-zinc-500">{profile.email}</span>
       </header>
       <main className="flex-1 min-h-0 overflow-hidden">
         <AdminDispatchPanel token={token} />

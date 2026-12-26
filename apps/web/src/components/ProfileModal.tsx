@@ -147,7 +147,7 @@ export function ProfileModal({
       {/* Header */}
       <div className="px-6 py-5 border-b border-zinc-100 bg-gradient-to-r from-orange-50/70 via-white to-white flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="h-11 w-11 rounded-2xl bg-[#E23744] text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-xs">
+          <div className="h-11 w-11 rounded-2xl bg-[#FF2E43] text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-xs">
             {initials || <User className="w-5 h-5" />}
           </div>
           <div className="min-w-0">
@@ -177,26 +177,26 @@ export function ProfileModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label htmlFor="prof-name" className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-700">
-                <User className="w-3.5 h-3.5 text-[#E23744]" /> Full Name
+                <User className="w-3.5 h-3.5 text-[#FF2E43]" /> Full Name
               </label>
               <input
                 id="prof-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Your name"
-                className="w-full mt-1.5 rounded-xl bg-zinc-50 border border-zinc-200 px-3 py-2 text-sm text-zinc-900 focus:bg-white focus:border-[#E23744] outline-none transition"
+                className="w-full mt-1.5 rounded-xl bg-zinc-50 border border-zinc-200 px-3 py-2 text-sm text-zinc-900 focus:bg-white focus:border-[#FF2E43] outline-none transition"
                 required
               />
             </div>
             <div>
               <label htmlFor="prof-city" className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-700">
-                <MapPin className="w-3.5 h-3.5 text-[#E23744]" /> City
+                <MapPin className="w-3.5 h-3.5 text-[#FF2E43]" /> City
               </label>
               <select
                 id="prof-city"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                className="w-full mt-1.5 rounded-xl bg-zinc-50 border border-zinc-200 px-3 py-2 text-sm text-zinc-900 focus:bg-white focus:border-[#E23744] outline-none transition cursor-pointer"
+                className="w-full mt-1.5 rounded-xl bg-zinc-50 border border-zinc-200 px-3 py-2 text-sm text-zinc-900 focus:bg-white focus:border-[#FF2E43] outline-none transition cursor-pointer"
               >
                 {CITIES.map((c) => (
                   <option key={c} value={c}>
@@ -216,7 +216,7 @@ export function ProfileModal({
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               placeholder="Street, area, landmark"
-              className="w-full mt-1.5 rounded-xl bg-zinc-50 border border-zinc-200 px-3 py-2 text-sm text-zinc-900 focus:bg-white focus:border-[#E23744] outline-none transition"
+              className="w-full mt-1.5 rounded-xl bg-zinc-50 border border-zinc-200 px-3 py-2 text-sm text-zinc-900 focus:bg-white focus:border-[#FF2E43] outline-none transition"
               required
             />
           </div>
@@ -225,7 +225,7 @@ export function ProfileModal({
         {/* Diet Selector Cards */}
         <div>
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-700 mb-2">
-            <Utensils className="w-3.5 h-3.5 text-[#E23744]" /> Dietary Preference
+            <Utensils className="w-3.5 h-3.5 text-[#FF2E43]" /> Dietary Preference
           </span>
           <div className="grid grid-cols-2 gap-2">
             {DIET_OPTIONS.map((opt) => {
@@ -238,7 +238,7 @@ export function ProfileModal({
                   aria-pressed={selected}
                   className={`p-3 rounded-2xl border text-left transition cursor-pointer ${
                     selected
-                      ? 'border-[#E23744] bg-[#FEF2F2]/60 ring-1 ring-[#E23744]/25'
+                      ? 'border-[#FF2E43] bg-[#FFF1F2]/60 ring-1 ring-[#FF2E43]/25'
                       : 'border-zinc-200 bg-white hover:border-zinc-300 hover:bg-zinc-50/70'
                   }`}
                 >
@@ -247,7 +247,7 @@ export function ProfileModal({
                       <span className={`h-2 w-2 rounded-full ${opt.dot}`} />
                       {opt.label}
                     </span>
-                    {selected && <Check className="w-3.5 h-3.5 text-[#E23744]" />}
+                    {selected && <Check className="w-3.5 h-3.5 text-[#FF2E43]" />}
                   </div>
                   <p className="text-[11px] text-zinc-500 mt-0.5">{opt.desc}</p>
                 </button>
@@ -305,7 +305,7 @@ export function ProfileModal({
                 }
               }}
               placeholder="Add custom ingredient (e.g. mushroom)"
-              className="flex-1 rounded-xl bg-zinc-50 border border-zinc-200 px-3 py-2 text-xs text-zinc-900 focus:bg-white focus:border-[#E23744] outline-none transition"
+              className="flex-1 rounded-xl bg-zinc-50 border border-zinc-200 px-3 py-2 text-xs text-zinc-900 focus:bg-white focus:border-[#FF2E43] outline-none transition"
             />
             <button
               type="button"
@@ -334,7 +334,7 @@ export function ProfileModal({
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#E23744] hover:bg-[#C92A37] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer shadow-xs transition"
+            className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#FF2E43] hover:bg-[#E11D33] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer shadow-xs transition"
           >
             {saving ? (
               <>

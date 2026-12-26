@@ -160,7 +160,7 @@ export function ChatPanel({
           <div className="flex items-center gap-2 min-w-0">
             {!compact && <span className="hidden md:inline text-zinc-500 font-medium">Genie Order Assistant</span>}
             {!compact && (
-              <button type="button" onClick={onExplore} className="rounded-lg px-2 py-1.5 text-[#E23744] font-semibold hover:bg-[#FEF2F2] cursor-pointer">Explore Menu</button>
+              <button type="button" onClick={onExplore} className="rounded-lg px-2 py-1.5 text-[#FF2E43] font-semibold hover:bg-[#FFF1F2] cursor-pointer">Explore Menu</button>
             )}
             {threads.length > 0 && onSelectThread && (
               <div className={`flex items-center gap-1.5 min-w-0 ${compact ? '' : 'xl:hidden'}`}>
@@ -211,7 +211,7 @@ export function ChatPanel({
         {favoriteError && <p role="alert" className="text-sm text-red-700">{favoriteError}</p>}
         {messages.length === 0 && (
           <div className={`max-w-xl mx-auto text-center space-y-3 ${compact ? 'mt-3' : 'mt-8 sm:mt-14 space-y-4'}`}>
-            <div className={`${compact ? 'h-14 w-14' : 'h-16 w-16'} inline-flex rounded-2xl bg-[#FEF2F2] border border-red-200 items-center justify-center`}>
+            <div className={`${compact ? 'h-14 w-14' : 'h-16 w-16'} inline-flex rounded-2xl bg-[#FFF1F2] border border-red-200 items-center justify-center`}>
               <img src="/logo.png" alt="Twiggy Genie" className={`${compact ? 'h-10 w-10' : 'h-12 w-12'} object-contain`} />
             </div>
             <h2 className={`${compact ? 'text-lg' : 'text-2xl'} font-bold tracking-tight text-zinc-900`}>
@@ -222,7 +222,7 @@ export function ChatPanel({
               the best dishes near you and confirm before placing your order.
             </p>
             {!compact && (
-              <button type="button" onClick={onExplore} className="rounded-xl bg-[#E23744] px-4 py-3 text-sm font-semibold text-white cursor-pointer">Explore Menu</button>
+              <button type="button" onClick={onExplore} className="rounded-xl bg-[#FF2E43] px-4 py-3 text-sm font-semibold text-white cursor-pointer">Explore Menu</button>
             )}
             <div className="flex flex-wrap justify-center gap-2">
               {[
@@ -231,7 +231,7 @@ export function ChatPanel({
                 'Top-rated South Indian combos',
                 'Suggest a sweet dessert',
               ].map((prompt) => (
-                <button key={prompt} type="button" onClick={() => onSend(prompt)} className="rounded-xl border border-zinc-200 bg-white hover:border-red-300 hover:bg-[#FEF2F2] px-3 py-2 text-xs text-zinc-700 transition cursor-pointer">{prompt}</button>
+                <button key={prompt} type="button" onClick={() => onSend(prompt)} className="rounded-xl border border-zinc-200 bg-white hover:border-red-300 hover:bg-[#FFF1F2] px-3 py-2 text-xs text-zinc-700 transition cursor-pointer">{prompt}</button>
               ))}
             </div>
           </div>
@@ -292,7 +292,7 @@ export function ChatPanel({
                 className={`h-7 w-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 border ${
                   isUser
                     ? 'bg-zinc-800 border-zinc-800 text-white'
-                    : 'bg-[#FEF2F2] border-red-200 text-[#E23744]'
+                    : 'bg-[#FFF1F2] border-red-200 text-[#FF2E43]'
                 }`}
               >
                 {isUser ? <User className="w-3.5 h-3.5" /> : <Flame className="w-3.5 h-3.5" />}
@@ -418,7 +418,7 @@ export function ChatPanel({
         )}
         <form
           onSubmit={handleSubmit}
-          className="max-w-3xl mx-auto rounded-full bg-white border border-zinc-200 shadow-md shadow-zinc-200/60 px-2 py-1.5 flex items-center gap-2 focus-within:border-[#E23744] transition"
+          className="max-w-3xl mx-auto rounded-full bg-white border border-zinc-200 shadow-md shadow-zinc-200/60 px-2 py-1.5 flex items-center gap-2 focus-within:border-[#FF2E43] transition"
         >
           <button
             type="button"
@@ -446,7 +446,7 @@ export function ChatPanel({
             type="submit"
             disabled={isStreaming || !input.trim()}
             aria-label="Send message"
-            className="h-9 w-9 rounded-full bg-[#E23744] hover:bg-[#C92A37] disabled:bg-zinc-200 disabled:text-zinc-400 text-white flex items-center justify-center transition cursor-pointer shrink-0"
+            className="h-9 w-9 rounded-full bg-[#FF2E43] hover:bg-[#E11D33] disabled:bg-zinc-200 disabled:text-zinc-400 text-white flex items-center justify-center transition cursor-pointer shrink-0"
           >
             <ArrowUp className="w-4 h-4" />
           </button>
@@ -497,7 +497,7 @@ function PreviewActions({ confirmationId, highValue, expiresAt, onConfirm, onRef
       <div className="flex gap-2">
         <button type="button" disabled={busy} onClick={() => setClosed(true)} className="rounded-xl bg-zinc-100 px-4 py-2 text-sm font-medium">Close review</button>
         {(expired || error) && <button type="button" disabled={busy} onClick={() => void onRefresh()} className="rounded-xl bg-zinc-100 px-4 py-2 text-sm font-medium">Refresh review</button>}
-        <button type="button" disabled={busy || expired || (highValue && !ack)} onClick={() => void place()} className="rounded-xl bg-[#E23744] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy ? 'Placing...' : 'Place order'}</button>
+        <button type="button" disabled={busy || expired || (highValue && !ack)} onClick={() => void place()} className="rounded-xl bg-[#FF2E43] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy ? 'Placing...' : 'Place order'}</button>
       </div>
       <p className="text-xs text-zinc-600">You can also confirm your order in chat.</p>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
@@ -526,7 +526,7 @@ function InChatInsightsCard({
           <p className="text-[11px] text-zinc-500">Orders</p>
           <p className="text-base font-bold text-zinc-900 tabular-nums">{data.orderCount ?? 0}</p>
         </div>
-        <div className="rounded-xl bg-[#FEF2F2] border border-red-100 p-2.5">
+        <div className="rounded-xl bg-[#FFF1F2] border border-red-100 p-2.5">
           <p className="text-[11px] text-[#B91C28]">Order Value</p>
           <p className="text-base font-bold text-zinc-900 tabular-nums">
             ₹{(data.orderValue ?? 0).toLocaleString('en-IN')}
@@ -550,7 +550,7 @@ function InChatInsightsCard({
                 key={dish.name}
                 className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-1 text-xs text-zinc-800"
               >
-                <strong className="text-[#E23744]">{dish.quantity}×</strong> {dish.name}
+                <strong className="text-[#FF2E43]">{dish.quantity}×</strong> {dish.name}
               </span>
             ))}
           </div>

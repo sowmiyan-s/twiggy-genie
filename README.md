@@ -12,10 +12,13 @@
   <a href="#ui-screenshots">Screenshots</a> •
   <a href="#why-twiggy-genie">Why Twiggy Genie</a> •
   <a href="#core-features">Core Features</a> •
+  <a href="#feature-status">Feature Status</a> •
+  <a href="#test-logins">Test Logins</a> •
   <a href="#project-structure">Project Structure</a> •
   <a href="#quick-start">Quick Start</a> •
   <a href="#mcp-integration">MCP Integration</a> •
   <a href="#testing--evaluations">Testing & Evals</a> •
+  <a href="#ai-usage-log">AI Usage Log</a> •
   <a href="ARCHITECTURE.md">Architecture Deep Dive</a>
 </p>
 
@@ -260,7 +263,59 @@ npm run eval:local
 
 ---
 
+## Feature Status
+
+| Area | Status | Notes |
+|---|---|---|
+| **Auth & Onboarding (`/`, `/api/auth/*`)** | Implemented | Email/password signup & login, city/diet/allergen profile onboarding |
+| **Genie Streaming AI Agent (`/api/chat/stream`)** | Implemented | Multi-provider fallback (`GEMINI_API_KEY` → `GROQ_API_KEY` → `OPENROUTER_API_KEY`), inline tool traces & dish/order cards |
+| **Deterministic Safety Guardrails (`@twiggy/shared`)** | Implemented | `veg`/`jain`/`eggetarian`/`nonveg` filtering, allergen alias blocking, closed-kitchen checks, budget checks, prompt-injection sanitization |
+| **Remote MCP Server (`/mcp`, `/oauth/*`)** | Implemented | Streamable HTTP transport, 13 typed tools, `twiggy://profile` resource, OAuth 2.1 + PKCE & Dynamic Client Registration |
+| **Automated Eval Contract (`POST /api/eval/token`)** | Implemented | Creates isolated user with requested `diet`, `allergens`, `city`, `budget` and returns MCP bearer `twg_` token |
+| **Cart, Two-Step Checkout & Simulated Pay** | Implemented (Simulated Payment) | `preview_order` → `confirmation_id` → `place_order`, `> ₹2,000` high-value gate, simulated UPI/Card payment modal |
+| **Live Order Tracking & Admin Console (`/orders`, `/admin`)** | Implemented (Simulated Logistics) | ETA-paced lifecycle simulator (`PLACED` → `DELIVERED`), real-time SSE streams, manual dispatch overrides & support queue |
+
+---
+
+## Test Logins
+
+| Role | Access | Credentials / How to Obtain |
+|---|---|---|
+| **Admin (`/admin`)** | Dispatch queue, simulator toggle, support tickets, Admin Genie | Seeded by `npm run seed`: `admin@gmail.com` / `admin` |
+| **Customer (`/`)** | Genie chat, Explore menus, Cart, Orders, Profile | Click **Create Account** on `/` (or `POST /api/auth/signup`) to register a fresh user with any city & dietary profile |
+| **Automated Eval / MCP Bearer** | `/mcp` & `/api/*` | Call `POST /api/eval/token` with `{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}` |
+
+---
+
 ## Deployment
 
 - **Vercel (`vercel.json`)**: Builds the monorepo (`npm run build`), serves `apps/web/.next`, and rewrites `/api/*`, `/mcp`, `/mcp/*`, `/.well-known/*`, and `/oauth/*` to the Express serverless function at [api/index.ts](api/index.ts).
 - **Render (`render.yaml`)**: Deploys `apps/server` as a standalone Node web service (`npm run start --workspace=apps/server`).
+
+---
+
+## AI Usage Log
+
+Chronological step-by-step log of prompts, AI-assisted outputs, and verification across the build:
+
+1. **Step 1 — Monorepo, Database Schema & Safety Guardrails**
+   - **Prompt**: Scaffold the full-stack Twiggy Genie monorepo (`apps/web`, `apps/server`, `packages/shared`) with Prisma schema, seed script for the 120-restaurant / 3,000-dish dataset, and deterministic diet/allergen/budget/prompt-injection guardrails.
+   - **Output & Verification**: Created 12-model `schema.prisma`, `seed.ts`, and `@twiggy/shared` guardrails; verified with `packages/shared` Vitest unit tests.
+2. **Step 2 — Commerce API, Genie Streaming Agent & Remote MCP Server**
+   - **Prompt**: Implement the Express commerce API, Vercel AI SDK streaming Genie agent (with multi-provider fallback), Streamable HTTP `/mcp` server (13 tools + `twiggy://profile`), OAuth 2.1 + PKCE + CIMD (`/oauth/*`), and `POST /api/eval/token`.
+   - **Output & Verification**: Built `apps/server/src/agent/`, `apps/server/src/mcp/`, and `apps/server/src/services/`; verified against `evals/run-evals.ts` and `npm test --workspace=apps/server`.
+3. **Step 3 — Next.js 15 Web App, Explore Drawer, Live Orders & Admin Dispatch**
+   - **Prompt**: Build the customer workspace (`/`), Explore drawer + AI chat popup, simulated payment modal, live SSE order tracking (`/orders`), and Admin dispatch/support console (`/admin`).
+   - **Output & Verification**: Implemented App Router pages and components in `apps/web/src/`; verified with `tsc --noEmit` and `npm run smoke:web`.
+4. **Step 4 — Brand Logo Replacement & Asset Placement**
+   - **Prompt**: Replace the old flame-cloche logo across all areas with the new Twiggy mascot logo (`1.png` / `2.png`) and move assets to their proper locations.
+   - **Output & Verification**: Cropped and exported `apps/web/public/logo.png` (`512×512` transparent) and `apps/web/src/app/icon.png` (`64×64` white-backed favicon), updated `Header`, `AuthScreen`, and `ChatPanel`, and removed temporary source files.
+5. **Step 5 — Distinct Restaurant/Shop vs. Dish Photos**
+   - **Prompt**: Use separate shop/restaurant photos for restaurants and accurate food photos for dishes, fixing duplicate/wrong fallbacks (e.g., chapathi showing for idli).
+   - **Output & Verification**: Replaced rate-limited Wikimedia redirects in `packages/shared/src/dishImages.ts` with 17 direct Unsplash shop photos and 36 direct Unsplash/Pexels dish photos; verified `0` overlap across all 120 restaurants and 3,000 dishes.
+6. **Step 6 — Vibrant Login Poster Redesign & Unified App/OAuth/Admin Theming**
+   - **Prompt**: Set the uploaded chili photo as the single static login background, remove the old slideshow, brighten text, reduce shadows, enlarge logo icons, apply a stylish poster display font (`Syne`), and unify the same vibrant theming across the OAuth 2.1 page and Admin panel.
+   - **Output & Verification**: Added `/login-bg.jpg`, loaded `Syne` in `layout.tsx`, updated `globals.css` (`#FF2E43` palette), redesigned `apps/server/src/mcp/oauth.ts` and `apps/web/src/app/admin/page.tsx`, and verified `apps/web` and `oauth.ts` with `tsc --noEmit`.
+7. **Step 7 — Submission Readiness Audit & Documentation**
+   - **Prompt**: Audit the repository against the submission checklist and fill in missing documentation (`Test Logins`, `Feature Status`, `AI Usage Log`, and `ARCHITECTURE.md` trade-offs).
+   - **Output & Verification**: Verified required endpoints, MCP tool names, and clean git history (no secrets), and updated `README.md` and `ARCHITECTURE.md`.

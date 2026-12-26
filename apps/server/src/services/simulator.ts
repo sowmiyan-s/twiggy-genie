@@ -50,19 +50,29 @@ export async function setAutoSimulationEnabled(enabled: boolean): Promise<boolea
   return autoSimulationEnabled;
 }
 
+/**
+ * Fast simulated delivery cadence so AI agents and testers can observe the full
+ * lifecycle without waiting 20+ real minutes.
+ * Default: 4,000 ms per stage (ACCEPTED @ 4s, PREPARING @ 8s, OUT_FOR_DELIVERY @ 12s, DELIVERED @ 16s).
+ * Override with ORDER_SIMULATION_STEP_MS in the environment if needed.
+ */
+const DEFAULT_SIMULATION_STEP_MS = (() => {
+  const parsed = Number(process.env.ORDER_SIMULATION_STEP_MS);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 4_000;
+})();
+
 export function getStageOffsetMs(
   stage: OrderStage,
-  etaMinutes: number,
+  _etaMinutes: number,
   stepDelayMsOverride?: number,
 ): number {
   const stageIdx = ALL_STAGES.indexOf(stage);
   if (stageIdx <= 0) return 0;
-  if (stepDelayMsOverride !== undefined && stepDelayMsOverride > 0) {
-    return stageIdx * stepDelayMsOverride;
-  }
-  const totalMs = Math.max(1, etaMinutes) * 60_000;
-  const fraction = STAGE_FRACTIONS[stage as Exclude<OrderStage, 'PLACED'>];
-  return Math.round(totalMs * fraction);
+  const stepMs =
+    stepDelayMsOverride !== undefined && stepDelayMsOverride > 0
+      ? stepDelayMsOverride
+      : DEFAULT_SIMULATION_STEP_MS;
+  return stageIdx * stepMs;
 }
 
 async function advanceOrderIfDue(
