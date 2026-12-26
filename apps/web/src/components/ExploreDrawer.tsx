@@ -182,45 +182,47 @@ export function ExploreDrawer({
             <ArrowLeft className="w-3.5 h-3.5" /> Back to restaurants
           </button>
 
-          <div className="relative overflow-hidden rounded-3xl border border-zinc-200/80 shadow-sm h-40 sm:h-48">
-            <img
-              src={getRestaurantImageUrl(selected.name, selected.cuisine, selected.id)}
-              alt={selected.name}
-              onError={(e) => {
-                e.currentTarget.src = FALLBACK_RESTAURANT_IMAGE_URL;
-              }}
-              className="h-full w-full object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/10" />
-            <div className="absolute top-3.5 right-3.5 flex items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-zinc-900 shadow-xs backdrop-blur-xs">
-                <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" /> {selected.rating}
-              </span>
-              <span
-                className={`text-[10px] px-2.5 py-1 rounded-full font-bold tracking-wide shadow-xs ${
-                  selected.is_open
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-red-600 text-white'
-                }`}
-              >
-                {selected.is_open ? 'OPEN' : 'CLOSED'}
-              </span>
+          <section aria-label={`${selected.name} restaurant details`} className="overflow-hidden rounded-3xl border border-zinc-200/80 bg-white shadow-sm">
+            <div className="relative h-40 sm:h-48 bg-zinc-100">
+              <img
+                src={getRestaurantImageUrl(selected.name, selected.cuisine, selected.id)}
+                alt={`${selected.name} restaurant`}
+                onError={(e) => {
+                  e.currentTarget.src = FALLBACK_RESTAURANT_IMAGE_URL;
+                }}
+                className="h-full w-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/45 to-transparent" />
+              <div className="absolute top-3.5 right-3.5 flex items-center gap-2">
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-zinc-900 shadow-xs backdrop-blur-xs">
+                  <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" /> {selected.rating}
+                </span>
+                <span
+                  className={`text-[10px] px-2.5 py-1 rounded-full font-bold tracking-wide shadow-xs ${
+                    selected.is_open
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-red-600 text-white'
+                  }`}
+                >
+                  {selected.is_open ? 'OPEN' : 'CLOSED'}
+                </span>
+              </div>
             </div>
-            <div className="absolute bottom-3.5 left-4 right-4 text-white">
-              <h3 className="font-bold text-lg sm:text-xl tracking-tight drop-shadow-xs">
+            <div className="px-4 py-3.5 sm:px-5">
+              <h2 className="text-lg sm:text-xl font-bold tracking-tight text-zinc-900">
                 {selected.name}
-              </h3>
-              <p className="text-xs text-white/90 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              </h2>
+              <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-600">
                 <span>{selected.cuisine}</span>
-                <span>·</span>
+                <span aria-hidden="true">·</span>
                 <span>{selected.city}</span>
-                <span>·</span>
+                <span aria-hidden="true">·</span>
                 <span className="inline-flex items-center gap-1">
-                  <Clock className="w-3 h-3" /> {selected.eta_minutes} mins
+                  <Clock className="h-3 w-3" /> {selected.eta_minutes} mins
                 </span>
               </p>
             </div>
-          </div>
+          </section>
 
           {!selected.is_open && (
             <div

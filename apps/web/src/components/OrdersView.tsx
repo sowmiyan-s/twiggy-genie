@@ -279,10 +279,10 @@ export function OrdersView({
                     type="button"
                     aria-expanded={isExpanded}
                     onClick={() => setExpandedId(isExpanded ? null : order.id)}
-                    className="w-full text-left p-5 sm:p-6 flex items-center justify-between gap-4 cursor-pointer"
+                    className="w-full text-left p-3.5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 cursor-pointer"
                   >
-                    <div className="flex items-center gap-4 min-w-0">
-                      <div className="relative h-16 w-16 sm:h-20 sm:w-20 rounded-2xl overflow-hidden bg-zinc-100 shrink-0 border border-zinc-200/70">
+                    <div className="flex items-center gap-3 sm:gap-4 min-w-0 w-full">
+                      <div className="relative h-14 w-14 sm:h-20 sm:w-20 rounded-2xl overflow-hidden bg-zinc-100 shrink-0 border border-zinc-200/70">
                         <img
                           src={
                             leadItem?.image_url ||
@@ -324,7 +324,7 @@ export function OrdersView({
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-4 shrink-0">
+                    <div className="flex items-center justify-between sm:justify-start gap-3 sm:gap-4 shrink-0 w-full sm:w-auto pl-[4.25rem] sm:pl-0">
                       <div className="text-right space-y-1.5">
                         <p className="font-extrabold text-base sm:text-xl text-zinc-900 tabular-nums">
                           ₹{order.total_amount}

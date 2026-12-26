@@ -106,6 +106,29 @@ export async function seedDatabase(client: PrismaClient = prisma) {
     },
   });
 
+  const demoPasswordHash = await bcrypt.hash('TwiggyDemo2026!', 10);
+  await client.user.upsert({
+    where: { email: 'demo@twiggy.app' },
+    update: {
+      passwordHash: demoPasswordHash,
+      name: 'Twiggy Demo Customer',
+      role: 'USER',
+    },
+    create: {
+      email: 'demo@twiggy.app',
+      passwordHash: demoPasswordHash,
+      name: 'Twiggy Demo Customer',
+      city: 'Bengaluru',
+      address: 'Indiranagar, Bengaluru',
+      diet: 'veg',
+      allergens: JSON.stringify(['peanut']),
+      defaultBudget: 800,
+      role: 'USER',
+      lat: 12.9716,
+      lng: 77.5946,
+    },
+  });
+
   const restaurantCount = await client.restaurant.count();
   const dishCount = await client.dish.count();
   return { restaurantCount, dishCount };

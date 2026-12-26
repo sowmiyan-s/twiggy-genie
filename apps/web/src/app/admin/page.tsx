@@ -64,11 +64,11 @@ export default function AdminPage() {
         </div>
 
         {/* Top-left brand mark */}
-        <div className="absolute top-6 left-6 sm:top-8 sm:left-10 z-20 flex items-center gap-3">
+        <div className="absolute top-4 left-4 sm:top-8 sm:left-10 z-20 flex items-center gap-2.5 sm:gap-3 pr-4">
           <div className="h-11 w-11 rounded-xl bg-white p-1.5 shadow-xs flex items-center justify-center">
             <img src="/logo.png" alt="Twiggy Genie" className="h-full w-full object-contain" />
           </div>
-          <span className="font-display font-extrabold text-2xl tracking-tight text-white">
+          <span className="font-display font-extrabold text-lg sm:text-2xl tracking-tight text-white">
             Twiggy Genie
           </span>
         </div>
@@ -141,17 +141,17 @@ export default function AdminPage() {
 
   return (
     <div className="h-dvh flex flex-col bg-[var(--bg-app)]">
-      <header className="h-16 shrink-0 border-b border-zinc-200 bg-white px-6 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <img src="/logo.png" alt="Twiggy Genie" className="h-10 w-10 object-contain" />
-          <span className="font-display font-extrabold text-lg tracking-tight text-zinc-900">
-            Twiggy Genie
+      <header className="min-h-16 shrink-0 border-b border-zinc-200 bg-white px-3 sm:px-6 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <img src="/logo.png" alt="Twiggy Genie" className="h-8 w-8 sm:h-10 sm:w-10 object-contain shrink-0" />
+          <span className="font-display font-extrabold text-base sm:text-lg tracking-tight text-zinc-900 whitespace-nowrap">
+            Twiggy<span className="hidden sm:inline"> Genie</span>
           </span>
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-[#FFF1F2] text-[#FF2E43] border border-[#FECDD3]">
+          <span className="inline-flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-xs font-semibold px-2 sm:px-2.5 py-1 rounded-full bg-[#FFF1F2] text-[#FF2E43] border border-[#FECDD3] whitespace-nowrap">
             <Truck className="w-3.5 h-3.5" /> Admin Dispatch
           </span>
         </div>
-        <span className="text-xs font-medium text-zinc-500">{profile.email}</span>
+        <span className="text-xs font-medium text-zinc-500 max-w-full truncate sm:max-w-xs">{profile.email}</span>
       </header>
       <main className="flex-1 min-h-0 overflow-hidden">
         <AdminDispatchPanel token={token} />

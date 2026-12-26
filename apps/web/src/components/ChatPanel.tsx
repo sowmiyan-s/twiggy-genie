@@ -9,6 +9,7 @@ import { InChatDishCards } from './InChatDishCards';
 import { extractDishesFromTraces } from '@/lib/dishRecommendations';
 import { InChatOrderCard } from './InChatOrderCard';
 import { twiggyApi } from '@/lib/api';
+import { stripInternalToolDump } from '@/lib/chatToolContext';
 
 interface ChatPanelProps {
   token: string;
@@ -239,6 +240,7 @@ export function ChatPanel({
 
         {messages.map((m, idx) => {
           const isUser = m.role === 'user';
+          const visibleContent = isUser ? m.content : stripInternalToolDump(m.content);
           const hasRecommendations = !isUser && !isStreaming && !!m.toolCalls?.some(
             (t) => !t.isError && (t.name === 'search_restaurants' || t.name === 'get_menu'),
           ) && !m.toolCalls.some((t) => ['add_to_cart', 'update_cart_item', 'preview_order', 'place_order'].includes(t.name))
@@ -314,11 +316,11 @@ export function ChatPanel({
                   className={`rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                     isUser
                       ? 'bg-zinc-800 text-white shadow-xs rounded-tr-sm'
-                      : 'bg-white border border-zinc-200 text-zinc-900 shadow-xs rounded-tl-sm w-full'
+                    : 'bg-white border border-zinc-200 text-zinc-900 shadow-xs rounded-tl-sm w-full min-w-0 break-words'
                   }`}
                 >
                   {isUser ? (
-                    m.content
+                    visibleContent
                   ) : hasPreview && previewResult?.confirmation_id ? (
                     <div className="space-y-2">
                       <h3 className="font-bold">Review your order</h3>
@@ -333,9 +335,9 @@ export function ChatPanel({
                       <p>Estimated delivery · {previewResult.eta_minutes} minutes</p>
                     </div>
                   ) : hasRecommendations ? (
-                    m.content ? <MarkdownText content={m.content} /> : <>Choose a quantity and add a dish, or tell me which one you want.</>
-                  ) : m.content ? (
-                    <MarkdownText content={m.content} />
+                    visibleContent ? <MarkdownText content={visibleContent} /> : <>Choose a quantity and add a dish, or tell me which one you want.</>
+                  ) : visibleContent ? (
+                    <MarkdownText content={visibleContent} />
                   ) : isStreaming && idx === messages.length - 1 ? (
                     <span className="text-zinc-500">Finding the best options…</span>
                   ) : (
@@ -351,7 +353,7 @@ export function ChatPanel({
                   )}
                   <InChatDishCards
                     traces={m.toolCalls}
-                    assistantText={m.content}
+                    assistantText={visibleContent}
                     cart={cart}
                     onAddDish={onAddDish}
                     onUpdateQty={onUpdateQty}
@@ -379,11 +381,11 @@ export function ChatPanel({
                   />
                 )}
 
-                {!isUser && m.content && (
+                {!isUser && visibleContent && (
                   <div className="mt-1 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                     <button
                       type="button"
-                      onClick={() => copyMessage(m.content, idx)}
+                      onClick={() => copyMessage(visibleContent, idx)}
                       className="inline-flex items-center gap-1 text-[11px] text-zinc-500 hover:text-zinc-900 cursor-pointer"
                     >
                       {copiedIdx === idx ? (
@@ -410,7 +412,7 @@ export function ChatPanel({
       </div>
 
       {/* Floating Pill Composer */}
-      <div className="p-3 sm:p-4 bg-gradient-to-t from-[#FAFAFA] via-[#FAFAFA]/90 to-transparent">
+      <div className="px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:p-4 bg-gradient-to-t from-[#FAFAFA] via-[#FAFAFA]/90 to-transparent">
         {voiceNotice && (
           <p className="max-w-3xl mx-auto mb-2 text-center text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-full py-1 px-3">
             {voiceNotice}

@@ -19,6 +19,7 @@ import { ChatPanel } from '@/components/ChatPanel';
 import { ChatThreadsSidebar } from '@/components/ChatThreadsSidebar';
 import { CartPanel } from '@/components/CartPanel';
 import { extractDishesFromTraces } from '@/lib/dishRecommendations';
+import { formatOrderPreviewContext, formatRecentToolContext, stripInternalToolDump } from '@/lib/chatToolContext';
 import { ExploreDrawer } from '@/components/ExploreDrawer';
 import { ExploreChatPopup } from '@/components/ExploreChatPopup';
 import { ProfileModal } from '@/components/ProfileModal';
@@ -336,13 +337,16 @@ export default function GeniePage() {
               ? `\nVisible dish cards in order:\n${visible.map((d, i) => `${i + 1}. ${d.name} (dish ${d.id}), ${d.restaurantName}, ₹${d.price}${d.etaMinutes ? `, ${d.etaMinutes} min` : ''}`).join('\n')}`
               : '';
             const preview = m.toolCalls?.find((t) => t.name === 'preview_order' && !t.isError);
-            const previewContext = preview ? `\nDisplayed order preview: ${JSON.stringify(preview.result)}` : '';
+            const previewContext = preview ? `\n${formatOrderPreviewContext(preview.result)}` : '';
             const recentTools = index >= nextMessages.length - 3 ? (m.toolCalls ?? []).filter((t) =>
               ['order_insights', 'list_orders', 'track_order', 'view_cart', 'add_to_cart', 'update_cart_item',
                 'place_order', 'admin_orders', 'admin_update_status', 'request_order_help'].includes(t.name),
-            ).map((t) => ({ name: t.name, result: t.result, isError: t.isError })) : [];
-            const toolContext = recentTools.length ? `\nRecent tool results: ${JSON.stringify(recentTools).slice(0, 4000)}` : '';
-            return { role: m.role, content: m.content + context + previewContext + toolContext };
+            ) : [];
+            const cleanHistory = m.role === 'assistant' ? stripInternalToolDump(m.content) : m.content;
+            const toolContext = recentTools.length
+              ? `\nRecent tool results:\n${formatRecentToolContext(recentTools)}\nUse these as facts and answer naturally. Do not repeat this context verbatim.`
+              : '';
+            return { role: m.role, content: cleanHistory + context + previewContext + toolContext };
           }),
         }),
       });
@@ -581,12 +585,12 @@ export default function GeniePage() {
       {bannerError && (
         <div
           role="alert"
-          className="shrink-0 bg-red-50 border-b border-red-200 px-4 py-2 text-xs text-red-800 flex items-center justify-between gap-3"
+          className="shrink-0 bg-red-50 border-b border-red-200 px-3 sm:px-4 py-2 text-xs text-red-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
         >
-          <span className="flex items-center gap-2">
+          <span className="flex items-start gap-2 min-w-0 break-words">
             <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {bannerError}
           </span>
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-3 self-end sm:self-auto shrink-0">
             {retryAction && (
               <button
                 type="button"
@@ -614,10 +618,10 @@ export default function GeniePage() {
       {pendingCartAction && (
         <div
           role="alert"
-          className="shrink-0 bg-amber-50 border-b border-amber-200 px-4 py-2.5 text-xs text-amber-900 flex items-center justify-between gap-3"
+          className="shrink-0 bg-amber-50 border-b border-amber-200 px-3 sm:px-4 py-2.5 text-xs text-amber-900 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
         >
-          <span>{pendingCartAction.message}</span>
-          <div className="flex items-center gap-2 shrink-0">
+          <span className="min-w-0 break-words">{pendingCartAction.message}</span>
+          <div className="flex flex-wrap items-center gap-2 self-end sm:self-auto shrink-0">
             <button
               type="button"
               onClick={() => setPendingCartAction(null)}
@@ -648,7 +652,7 @@ export default function GeniePage() {
             setActiveView('chat');
             setMobileTab('main');
           }}
-          className={`py-2.5 font-semibold ${mobileTab === 'main' && activeView === 'chat' ? 'text-[#FF2E43] border-b-2 border-[#FF2E43]' : 'text-zinc-500'}`}
+          className={`min-h-11 py-3 font-semibold ${mobileTab === 'main' && activeView === 'chat' ? 'text-[#FF2E43] border-b-2 border-[#FF2E43]' : 'text-zinc-500'}`}
         >
           Chat
         </button>
@@ -658,20 +662,20 @@ export default function GeniePage() {
             setActiveView('explore');
             setMobileTab('main');
           }}
-          className={`py-2.5 font-semibold ${mobileTab === 'main' && activeView === 'explore' ? 'text-[#FF2E43] border-b-2 border-[#FF2E43]' : 'text-zinc-500'}`}
+          className={`min-h-11 py-3 font-semibold ${mobileTab === 'main' && activeView === 'explore' ? 'text-[#FF2E43] border-b-2 border-[#FF2E43]' : 'text-zinc-500'}`}
         >
           Explore
         </button>
         <Link
           href="/orders"
-          className="py-2.5 font-semibold text-center text-zinc-500 hover:text-[#FF2E43]"
+          className="min-h-11 py-3 font-semibold text-center text-zinc-500 hover:text-[#FF2E43]"
         >
           Orders {activeOrders.length > 0 ? `(${activeOrders.length})` : ''}
         </Link>
         <button
           type="button"
           onClick={() => setMobileTab('cart')}
-          className={`py-2.5 font-semibold ${mobileTab === 'cart' ? 'text-[#FF2E43] border-b-2 border-[#FF2E43]' : 'text-zinc-500'}`}
+          className={`min-h-11 py-3 font-semibold ${mobileTab === 'cart' ? 'text-[#FF2E43] border-b-2 border-[#FF2E43]' : 'text-zinc-500'}`}
         >
           Cart ({cart?.items.length ?? 0})
         </button>

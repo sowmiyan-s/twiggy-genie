@@ -194,14 +194,14 @@ export function AdminDispatchPanel({ token }: { token: string }) {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <button
             type="button"
             disabled={autoSimulation === null || togglingSim}
             onClick={handleToggleSimulation}
             role="switch"
             aria-checked={Boolean(autoSimulation)}
-            className={`px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 transition cursor-pointer ${
+            className={`px-3 py-2 sm:px-3.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 transition cursor-pointer max-w-full ${
               autoSimulation
                 ? 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
                 : 'bg-amber-50 border-amber-200 text-amber-900 hover:bg-amber-100'
@@ -218,8 +218,9 @@ export function AdminDispatchPanel({ token }: { token: string }) {
                 }`}
               />
             </span>
-            <span>
-              Delivery Simulation:{' '}
+            <span className="truncate">
+              <span className="hidden sm:inline">Delivery Simulation: </span>
+              <span className="sm:hidden">Simulation: </span>
               {autoSimulation === null ? '…' : autoSimulation ? 'ON (ETA-paced)' : 'OFF (Manual)'}
             </span>
           </button>

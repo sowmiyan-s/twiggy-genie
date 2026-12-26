@@ -6,6 +6,7 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "seed": "tsx prisma/seed.ts",
+    "seed:demo": "tsx prisma/seed-demo-user.ts",
     "test": "vitest run"
   },
   "dependencies": {

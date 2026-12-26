@@ -141,16 +141,16 @@ export function McpConnectModal({
       onClick={(e) => {
         if (e.target === dialogRef.current) onClose();
       }}
-      className="m-auto w-full max-w-2xl rounded-3xl border border-zinc-200 bg-white text-zinc-900 p-0 shadow-2xl overflow-hidden"
+      className="m-auto w-[min(94vw,672px)] max-h-[90dvh] flex flex-col rounded-2xl sm:rounded-3xl border border-zinc-200 bg-white text-zinc-900 p-0 shadow-2xl overflow-hidden"
     >
       {/* Top Header */}
-      <div className="px-6 py-5 border-b border-zinc-100 bg-gradient-to-r from-orange-50/70 via-white to-white flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+      <div className="shrink-0 px-4 sm:px-6 py-4 sm:py-5 border-b border-zinc-100 bg-gradient-to-r from-orange-50/70 via-white to-white flex items-start sm:items-center justify-between gap-3">
+        <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0">
           <div className="h-10 w-10 rounded-2xl bg-[var(--accent-primary,#FF2E43)] text-white flex items-center justify-center shadow-sm">
             <Plug className="w-5 h-5" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h2 id="mcp-modal-title" className="text-base sm:text-lg font-bold tracking-tight">
                 Connect AI Agents
               </h2>
@@ -173,7 +173,7 @@ export function McpConnectModal({
         </button>
       </div>
 
-      <div className="p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+      <div className="flex-1 min-h-0 p-4 sm:p-6 space-y-5 overflow-y-auto overscroll-contain">
         {isLocalhost && (
           <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
             <strong>Localhost detected:</strong> Cloud AI agents (ChatGPT, Claude Web, Zapier) require a public HTTPS URL (your deployed Vercel URL or a <code>cloudflared</code> / <code>ngrok</code> tunnel).

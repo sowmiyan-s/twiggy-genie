@@ -217,9 +217,9 @@ export default function OrdersPage() {
       {bannerError && (
         <div
           role="alert"
-          className="shrink-0 bg-red-50 border-b border-red-200 px-4 py-2 text-xs text-red-800 flex items-center justify-between"
+          className="shrink-0 bg-red-50 border-b border-red-200 px-3 sm:px-4 py-2 text-xs text-red-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
         >
-          <span className="flex items-center gap-2">
+          <span className="flex items-start gap-2 min-w-0 break-words">
             <AlertCircle className="w-3.5 h-3.5 shrink-0" /> {bannerError}
           </span>
           <button
@@ -235,10 +235,10 @@ export default function OrdersPage() {
       {pendingCartAction && (
         <div
           role="alert"
-          className="shrink-0 bg-amber-50 border-b border-amber-200 px-4 py-2.5 text-xs text-amber-900 flex items-center justify-between gap-3"
+          className="shrink-0 bg-amber-50 border-b border-amber-200 px-3 sm:px-4 py-2.5 text-xs text-amber-900 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
         >
-          <span>{pendingCartAction.message}</span>
-          <div className="flex items-center gap-2 shrink-0">
+          <span className="min-w-0 break-words">{pendingCartAction.message}</span>
+          <div className="flex flex-wrap items-center gap-2 self-end sm:self-auto shrink-0">
             <button
               type="button"
               onClick={() => setPendingCartAction(null)}

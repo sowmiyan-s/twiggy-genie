@@ -281,7 +281,8 @@ npm run eval:local
 
 | Role | Access | Credentials / How to Obtain |
 |---|---|---|
-| **Admin (`/admin`)** | Dispatch queue, simulator toggle, support tickets, Admin Genie | Seeded by `npm run seed`: `admin@gmail.com` / `admin` |
+| **Demo customer (`/`)** | Genie chat, Explore menus, Cart, Orders, Profile | Seeded by `npm run seed:demo` (or `npm run seed`): `demo@twiggy.app` / `TwiggyDemo2026!` |
+| **Admin (`/admin`)** | Dispatch queue, simulator toggle, support tickets, Admin Genie | Sign in with an admin account provisioned for your deployment. The demo customer account does not have admin access. |
 | **Customer (`/`)** | Genie chat, Explore menus, Cart, Orders, Profile | Click **Create Account** on `/` (or `POST /api/auth/signup`) to register a fresh user with any city & dietary profile |
 | **Automated Eval / MCP Bearer** | `/mcp` & `/api/*` | Call `POST /api/eval/token` with `{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}` |
 

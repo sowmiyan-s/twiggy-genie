@@ -51,16 +51,18 @@ export function Header({
     }`;
 
   return (
-    <header className="h-16 shrink-0 border-b border-zinc-200 px-4 sm:px-6 flex items-center justify-between bg-white z-20 gap-3">
+    <header className="h-14 sm:h-16 shrink-0 border-b border-zinc-200 px-3 sm:px-6 flex items-center justify-between bg-white z-20 gap-2 sm:gap-3">
       {/* Left: Brand + Primary Navigation */}
-      <div className="flex items-center gap-4 sm:gap-6 min-w-0">
+      <div className="flex items-center gap-2 sm:gap-6 min-w-0">
         <button
           type="button"
           onClick={() => onChangeView('chat')}
-          className="flex items-center gap-2.5 shrink-0 cursor-pointer"
+          className="flex items-center gap-1.5 sm:gap-2.5 shrink-0 cursor-pointer"
         >
-          <img src="/logo.png" alt="Twiggy Genie" className="h-10 w-10 object-contain" />
-          <span className="font-display font-extrabold text-xl tracking-tight text-zinc-900">Twiggy Genie</span>
+          <img src="/logo.png" alt="Twiggy Genie" className="h-8 w-8 sm:h-10 sm:w-10 object-contain" />
+          <span className="font-display font-extrabold text-base sm:text-xl tracking-tight text-zinc-900 whitespace-nowrap">
+            Twiggy<span className="hidden sm:inline"> Genie</span>
+          </span>
         </button>
 
         <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-1">
@@ -93,7 +95,7 @@ export function Header({
       </div>
 
       {/* Right: City + Notifications + Account */}
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex items-center gap-1 sm:gap-2 shrink-0">
         {profile && (
           <button
             type="button"
@@ -118,7 +120,7 @@ export function Header({
             onClick={() => setMenuOpen((v) => !v)}
             aria-expanded={menuOpen}
             aria-haspopup="menu"
-            className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-50 text-sm font-medium text-zinc-900 cursor-pointer"
+            className="inline-flex items-center gap-1 sm:gap-2 px-1.5 sm:px-2.5 py-1.5 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-50 text-sm font-medium text-zinc-900 cursor-pointer"
           >
             <span className="h-6 w-6 rounded-full bg-[#FFF1F2] text-[#FF2E43] flex items-center justify-center">
               <User className="w-4 h-4" />

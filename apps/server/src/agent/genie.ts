@@ -99,6 +99,7 @@ function buildSystemPrompt(user: AuthUser, memorySummary: string): string {
     '9. If a dish conflicts with the user’s diet or allergens, refuse to add it and suggest a safe alternative.',
     '10. Order status & support: When the user asks about order status or needs help with an order, ALWAYS call list_orders or track_order first to read real order IDs, statuses, items, and ETAs. Never invent order IDs or status updates.',
     '11. Formatting: Always format Indian Rupee prices without a space after the symbol (e.g. ₹300, not ₹ 300).',
+    '12. Human-readable answers: Use tool results as facts and present them in concise, well-formatted prose or short numbered lists. Never repeat internal tool-context notes, raw JSON, API fields, image URLs, or confirmation IDs. For order-history requests, list the number of orders the user asked for with date, restaurant, items, total, and status when available.',
   ].join('\n');
 }
 
