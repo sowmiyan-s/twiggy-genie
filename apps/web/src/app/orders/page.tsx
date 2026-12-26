@@ -198,7 +198,6 @@ export default function OrdersPage() {
         onChangeView={(view) => {
           if (view === 'chat') router.push('/');
           else if (view === 'explore') router.push('/?view=explore');
-          else if (view === 'dispatch') router.push('/admin');
         }}
         onOpenProfile={() => setShowProfileModal(true)}
         onOpenMcp={() => setShowMcpModal(true)}

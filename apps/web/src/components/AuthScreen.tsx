@@ -53,6 +53,9 @@ export function AuthScreen({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Authentication failed');
+      if (authMode === 'login' && data.user?.role === 'ADMIN') {
+        throw new Error('Admin accounts must sign in at the Admin Portal (/admin).');
+      }
       onAuthenticated(data.token, { isNewAccount: authMode === 'signup' });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Authentication failed');

@@ -14,7 +14,7 @@ export default function AdminPage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    const saved = localStorage.getItem('twiggy_token');
+    const saved = localStorage.getItem('twiggy_admin_token');
     if (saved) setToken(saved);
   }, []);
 
@@ -39,7 +39,7 @@ export default function AdminPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Login failed');
-      localStorage.setItem('twiggy_token', data.token);
+      localStorage.setItem('twiggy_admin_token', data.token);
       setToken(data.token);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed');

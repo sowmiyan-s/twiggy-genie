@@ -11,7 +11,6 @@ import {
   Plug,
   SlidersHorizontal,
   Store,
-  Truck,
   User,
 } from 'lucide-react';
 import type { AppNotification, UserProfile } from '@/types/twiggy';
@@ -19,8 +18,8 @@ import { NotificationCenter } from './NotificationCenter';
 
 interface HeaderProps {
   profile: UserProfile | null;
-  activeView: 'chat' | 'explore' | 'orders' | 'dispatch';
-  onChangeView: (view: 'chat' | 'explore' | 'orders' | 'dispatch') => void;
+  activeView: 'chat' | 'explore' | 'orders';
+  onChangeView: (view: 'chat' | 'explore' | 'orders') => void;
   activeOrdersCount?: number;
   onOpenProfile: () => void;
   onOpenMcp: () => void;
@@ -90,16 +89,6 @@ export function Header({
               </span>
             )}
           </Link>
-          {profile?.role === 'ADMIN' && (
-            <button
-              type="button"
-              onClick={() => onChangeView('dispatch')}
-              className={navItemClass(activeView === 'dispatch')}
-            >
-              <Truck className="w-4 h-4" />
-              Dispatch
-            </button>
-          )}
         </nav>
       </div>
 

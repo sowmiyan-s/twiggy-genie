@@ -21,7 +21,6 @@ import { CartPanel } from '@/components/CartPanel';
 import { extractDishesFromTraces } from '@/lib/dishRecommendations';
 import { ExploreDrawer } from '@/components/ExploreDrawer';
 import { ExploreChatPopup } from '@/components/ExploreChatPopup';
-import { AdminDispatchPanel } from '@/components/AdminDispatchPanel';
 import { ProfileModal } from '@/components/ProfileModal';
 import { McpConnectModal } from '@/components/McpConnectModal';
 
@@ -45,7 +44,7 @@ export default function GeniePage() {
   const orderThreadMapRef = useRef<Record<string, string>>({});
   const threadsRef = useRef<ChatThread[]>([]);
   const placingOrderRef = useRef(false);
-  const [activeView, setActiveView] = useState<'chat' | 'explore' | 'orders' | 'dispatch'>('chat');
+  const [activeView, setActiveView] = useState<'chat' | 'explore' | 'orders'>('chat');
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [isOnboardingProfile, setIsOnboardingProfile] = useState(false);
   const [showMcpModal, setShowMcpModal] = useState(false);
@@ -676,12 +675,6 @@ export default function GeniePage() {
         >
           Cart ({cart?.items.length ?? 0})
         </button>
-        {profile?.role === 'ADMIN' && (
-          <button type="button" onClick={() => { setActiveView('dispatch'); setMobileTab('main'); }}
-            className={`py-2.5 font-semibold ${mobileTab === 'main' && activeView === 'dispatch' ? 'text-[#FF2E43] border-b-2 border-orange-700' : 'text-zinc-500'}`}>
-            Dispatch
-          </button>
-        )}
       </div>
 
       {/* Main Workspace */}
@@ -722,8 +715,6 @@ export default function GeniePage() {
                   }
                 }}
               />
-            ) : activeView === 'dispatch' && profile?.role === 'ADMIN' ? (
-              <AdminDispatchPanel token={token} />
             ) : (
               <ChatPanel
                 token={token}
