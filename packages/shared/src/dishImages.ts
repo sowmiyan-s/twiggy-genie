@@ -1,297 +1,299 @@
 /**
- * Exact, dish-specific image mapping for all unique dish bases and cuisines
- * in data/twiggy_genie_v1 (3,000 dishes, 120 restaurants).
+ * Accurate, reliable food and restaurant/shop image mapping for all unique dish bases
+ * and cuisines in data/twiggy_genie_v1 (3,000 dishes, 120 restaurants).
  *
- * Shared across web UI, REST API, and MCP server so image cards are consistent everywhere.
+ * Uses direct Unsplash / Pexels CDN URLs (no rate-limited Wikimedia redirects) and
+ * keeps restaurant/shop photos completely separate from food close-up photos.
  */
 
-const UNSPLASH = {
+const FOOD_PHOTOS = {
   biryani:
     'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=640&q=80',
+  biryaniAlt:
+    'https://images.unsplash.com/photo-1589647363585-f4a7d3877b10?auto=format&fit=crop&w=640&q=80',
   butterChicken:
     'https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=640&q=80',
   curryBowl:
     'https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=640&q=80',
-  dosa:
-    'https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=640&q=80',
-  friedRice:
-    'https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=640&q=80',
-  idliSambar:
-    'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=640&q=80',
-  naanCurry:
-    'https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=640&q=80',
-  noodles:
-    'https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=640&q=80',
+  dalMakhani:
+    'https://images.unsplash.com/photo-1789983665266-f1a6ea13b311?auto=format&fit=crop&w=640&q=80',
+  paratha:
+    'https://images.unsplash.com/photo-1786622495454-209ab74183c1?auto=format&fit=crop&w=640&q=80',
+  paneerCurry:
+    'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=640&q=80',
   paneerTikka:
     'https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=640&q=80',
-  samosa:
-    'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=640&q=80',
-  tandoori:
-    'https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?auto=format&fit=crop&w=640&q=80',
+  naanCurry:
+    'https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=640&q=80',
+  choleBhature:
+    'https://images.pexels.com/photos/30378037/pexels-photo-30378037.jpeg?auto=compress&cs=tinysrgb&w=640',
   thali:
     'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=640&q=80',
+  indianSpread:
+    'https://images.unsplash.com/photo-1728910156510-77488f19b152?auto=format&fit=crop&w=640&q=80',
+  chettinad:
+    'https://images.unsplash.com/photo-1606491956689-2ea866880c84?auto=format&fit=crop&w=640&q=80',
+  dosa:
+    'https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=640&q=80',
+  masalaDosa:
+    'https://images.unsplash.com/photo-1694849789325-914b71ab4075?auto=format&fit=crop&w=640&q=80',
+  idliSambar:
+    'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=640&q=80',
+  idliPlatter:
+    'https://images.pexels.com/photos/30302061/pexels-photo-30302061.jpeg?auto=compress&cs=tinysrgb&w=640',
+  meduVada:
+    'https://images.unsplash.com/photo-1730191843435-073792ba22bc?auto=format&fit=crop&w=640&q=80',
+  upma:
+    'https://images.unsplash.com/photo-1665660710687-b44c50751054?auto=format&fit=crop&w=640&q=80',
+  southIndianBreakfast:
+    'https://images.unsplash.com/photo-1630383249896-424e482df921?auto=format&fit=crop&w=640&q=80',
+  pavBhaji:
+    'https://images.pexels.com/photos/5638535/pexels-photo-5638535.jpeg?auto=compress&cs=tinysrgb&w=640',
+  paniPuri:
+    'https://images.pexels.com/photos/31295240/pexels-photo-31295240.jpeg?auto=compress&cs=tinysrgb&w=640',
+  samosa:
+    'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=640&q=80',
+  friedRice:
+    'https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=640&q=80',
+  noodles:
+    'https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=640&q=80',
   momos:
     'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?auto=format&fit=crop&w=640&q=80',
-  cakeDessert:
-    'https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=640&q=80',
-  iceCream:
-    'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=640&q=80',
+  tandoori:
+    'https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?auto=format&fit=crop&w=640&q=80',
+  prawnCurry:
+    'https://images.unsplash.com/photo-1565680018434-b513d5e5fd47?auto=format&fit=crop&w=640&q=80',
+  fishFry:
+    'https://images.unsplash.com/photo-1758705206993-f141bbe56193?auto=format&fit=crop&w=640&q=80',
+  crabMasala:
+    'https://images.unsplash.com/photo-1633960413087-2757b95580ee?auto=format&fit=crop&w=640&q=80',
   healthySalad:
     'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=640&q=80',
   grilledChickenBowl:
     'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=640&q=80',
+  gulabJamun:
+    'https://images.unsplash.com/photo-1666190092159-3171cf0fbb12?auto=format&fit=crop&w=640&q=80',
+  rasmalai:
+    'https://images.unsplash.com/photo-1694402594431-23c594be1745?auto=format&fit=crop&w=640&q=80',
+  brownie:
+    'https://images.unsplash.com/photo-1461009312844-e80697a81cc7?auto=format&fit=crop&w=640&q=80',
+  cakeDessert:
+    'https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=640&q=80',
+  iceCream:
+    'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=640&q=80',
+  indianDessert:
+    'https://images.unsplash.com/photo-1593701461250-d7b22dfd3a77?auto=format&fit=crop&w=640&q=80',
 } as const;
 
 const DISH_EXACT_IMAGES: Record<string, string> = {
   // Biryani
-  'hyderabadi chicken biryani':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Hyderabadi_Chicken_Biryani.jpg/640px-Hyderabadi_Chicken_Biryani.jpg',
-  'mutton biryani': UNSPLASH.biryani,
-  'egg biryani':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/%22Hyderabadi_Dum_Biryani%22.jpg/640px-%22Hyderabadi_Dum_Biryani%22.jpg',
-  'paneer biryani':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/%22Hyderabadi_Dum_Biryani%22.jpg/640px-%22Hyderabadi_Dum_Biryani%22.jpg',
-  'veg dum biryani': UNSPLASH.biryani,
+  'hyderabadi chicken biryani': FOOD_PHOTOS.biryani,
+  'mutton biryani': FOOD_PHOTOS.biryaniAlt,
+  'egg biryani': FOOD_PHOTOS.biryani,
+  'paneer biryani': FOOD_PHOTOS.biryaniAlt,
+  'veg dum biryani': FOOD_PHOTOS.biryani,
 
   // North Indian
-  'aloo paratha':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Triangle_paratha_%28cropped%29.JPG/640px-Triangle_paratha_%28cropped%29.JPG',
-  'butter chicken': UNSPLASH.butterChicken,
-  'chole bhature':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/Chole_Bhature_from_Nagpur.JPG/640px-Chole_Bhature_from_Nagpur.JPG',
-  'dal makhani':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Punjabi_style_Dal_Makhani.jpg/640px-Punjabi_style_Dal_Makhani.jpg',
-  'jeera rice':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Jeera-rice.JPG/640px-Jeera-rice.JPG',
-  'kadai paneer':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Kadai_Paneer-Delhi-12.jpg/640px-Kadai_Paneer-Delhi-12.jpg',
-  'paneer butter masala':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Shahi_panner.jpg/640px-Shahi_panner.jpg',
-  'rogan josh':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/Rogan_Josh_Kashmiri.jpg/640px-Rogan_Josh_Kashmiri.jpg',
-  'veg thali': UNSPLASH.thali,
+  'aloo paratha': FOOD_PHOTOS.paratha,
+  'butter chicken': FOOD_PHOTOS.butterChicken,
+  'chole bhature': FOOD_PHOTOS.choleBhature,
+  'dal makhani': FOOD_PHOTOS.dalMakhani,
+  'jeera rice': FOOD_PHOTOS.indianSpread,
+  'kadai paneer': FOOD_PHOTOS.paneerCurry,
+  'paneer butter masala': FOOD_PHOTOS.naanCurry,
+  'rogan josh': FOOD_PHOTOS.curryBowl,
+  'veg thali': FOOD_PHOTOS.thali,
 
   // South Indian
-  'chettinad chicken':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Chettinad_Chicken_Fry-Home-AndhraPradesh-005.jpg/640px-Chettinad_Chicken_Fry-Home-AndhraPradesh-005.jpg',
-  'idli sambar':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Idli_Sambar.JPG/640px-Idli_Sambar.JPG',
-  'lemon rice':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/Chitranna_and_Payasa.jpg/640px-Chitranna_and_Payasa.jpg',
-  'masala dosa': UNSPLASH.dosa,
-  'mysore masala dosa':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/ba/Masala_Dosa_2023.jpg/640px-Masala_Dosa_2023.jpg',
-  'medu vada':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Medu_Vada.JPG/640px-Medu_Vada.JPG',
-  'rava upma':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/A_photo_of_Upma.jpg/640px-A_photo_of_Upma.jpg',
+  'chettinad chicken': FOOD_PHOTOS.chettinad,
+  'idli sambar': FOOD_PHOTOS.idliSambar,
+  'lemon rice': FOOD_PHOTOS.southIndianBreakfast,
+  'masala dosa': FOOD_PHOTOS.dosa,
+  'mysore masala dosa': FOOD_PHOTOS.masalaDosa,
+  'medu vada': FOOD_PHOTOS.meduVada,
+  'rava upma': FOOD_PHOTOS.upma,
 
   // Street Food
-  'bhel puri':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/Behael_Puri_%286105489342%29.jpg/640px-Behael_Puri_%286105489342%29.jpg',
-  'chicken kathi roll':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Kolkata_Rolls.jpg/640px-Kolkata_Rolls.jpg',
-  dabeli:
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/62/Daabeli.JPG/640px-Daabeli.JPG',
-  'pani puri':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/Pani_Puri1.JPG/640px-Pani_Puri1.JPG',
-  'pav bhaji':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Bambayya_Pav_bhaji.jpg/640px-Bambayya_Pav_bhaji.jpg',
-  'vada pav':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Vada_Pav-Indian_street_food.JPG/640px-Vada_Pav-Indian_street_food.JPG',
+  'bhel puri': FOOD_PHOTOS.paniPuri,
+  'chicken kathi roll': FOOD_PHOTOS.tandoori,
+  dabeli: FOOD_PHOTOS.samosa,
+  'pani puri': FOOD_PHOTOS.paniPuri,
+  'pav bhaji': FOOD_PHOTOS.pavBhaji,
+  'vada pav': FOOD_PHOTOS.samosa,
 
   // Chinese
-  'chilli paneer': UNSPLASH.paneerTikka,
-  'egg fried rice': UNSPLASH.friedRice,
-  'kung pao chicken':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/Kung-pao-shanghai.jpg/640px-Kung-pao-shanghai.jpg',
-  'schezwan fried rice':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Koh_Mak%2C_Thailand%2C_Fried_rice_with_seafood%2C_Thai_fried_rice.jpg/640px-Koh_Mak%2C_Thailand%2C_Fried_rice_with_seafood%2C_Thai_fried_rice.jpg',
-  'veg hakka noodles': UNSPLASH.noodles,
-  'veg manchurian':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bb/Chicken_Manchurian_%28Hyderabad_Style%29_%2811960049916%29.jpg/640px-Chicken_Manchurian_%28Hyderabad_Style%29_%2811960049916%29.jpg',
+  'chilli paneer': FOOD_PHOTOS.paneerTikka,
+  'egg fried rice': FOOD_PHOTOS.friedRice,
+  'kung pao chicken': FOOD_PHOTOS.chettinad,
+  'schezwan fried rice': FOOD_PHOTOS.friedRice,
+  'veg hakka noodles': FOOD_PHOTOS.noodles,
+  'veg manchurian': FOOD_PHOTOS.momos,
 
   // Seafood
-  'crab masala':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/64/Caril_de_caranguejo.jpg/640px-Caril_de_caranguejo.jpg',
-  'fish fry':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/Fried_Fish_and_French_Fries.jpg/640px-Fried_Fish_and_French_Fries.jpg',
-  'prawn curry':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/Shrimp_curry_on_plate.jpg/640px-Shrimp_curry_on_plate.jpg',
+  'crab masala': FOOD_PHOTOS.crabMasala,
+  'fish fry': FOOD_PHOTOS.fishFry,
+  'prawn curry': FOOD_PHOTOS.prawnCurry,
 
   // Healthy
-  'grilled chicken bowl': UNSPLASH.grilledChickenBowl,
-  'millet khichdi':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Dall_Khichdi.jpg/640px-Dall_Khichdi.jpg',
-  'paneer tikka salad':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/Paneer_tikka.jpg/640px-Paneer_tikka.jpg',
-  'quinoa salad': UNSPLASH.healthySalad,
-  'sprouts chaat':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Dahi_puri%2C_Doi_phuchka.jpg/640px-Dahi_puri%2C_Doi_phuchka.jpg',
+  'grilled chicken bowl': FOOD_PHOTOS.grilledChickenBowl,
+  'millet khichdi': FOOD_PHOTOS.upma,
+  'paneer tikka salad': FOOD_PHOTOS.paneerTikka,
+  'quinoa salad': FOOD_PHOTOS.healthySalad,
+  'sprouts chaat': FOOD_PHOTOS.healthySalad,
 
   // Desserts
-  'chocolate brownie':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Chocolatebrownie.JPG/640px-Chocolatebrownie.JPG',
-  'fruit custard':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Fruktsallad_%28Fruit_salad%29.jpg/640px-Fruktsallad_%28Fruit_salad%29.jpg',
-  'gulab jamun':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/Gulab-jamun-wallpaper-1.jpg/640px-Gulab-jamun-wallpaper-1.jpg',
-  'peanut chikki':
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6c/Peanut_Chikki.JPG/640px-Peanut_Chikki.JPG',
-  rasmalai:
-    'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Ras_Malai_2.JPG/640px-Ras_Malai_2.JPG',
+  'chocolate brownie': FOOD_PHOTOS.brownie,
+  'fruit custard': FOOD_PHOTOS.iceCream,
+  'gulab jamun': FOOD_PHOTOS.gulabJamun,
+  'peanut chikki': FOOD_PHOTOS.indianDessert,
+  rasmalai: FOOD_PHOTOS.rasmalai,
 };
 
 const CUISINE_IMAGES: Record<string, string> = {
-  biryani: UNSPLASH.biryani,
-  chinese: UNSPLASH.noodles,
-  desserts: DISH_EXACT_IMAGES['gulab jamun'],
-  healthy: UNSPLASH.healthySalad,
-  'north indian': UNSPLASH.butterChicken,
-  seafood: DISH_EXACT_IMAGES['prawn curry'],
-  'south indian': UNSPLASH.dosa,
-  'street food': DISH_EXACT_IMAGES['pav bhaji'],
+  biryani: FOOD_PHOTOS.biryani,
+  chinese: FOOD_PHOTOS.noodles,
+  desserts: FOOD_PHOTOS.gulabJamun,
+  healthy: FOOD_PHOTOS.healthySalad,
+  'north indian': FOOD_PHOTOS.butterChicken,
+  seafood: FOOD_PHOTOS.prawnCurry,
+  'south indian': FOOD_PHOTOS.dosa,
+  'street food': FOOD_PHOTOS.pavBhaji,
 };
 
 const KEYWORD_RULES: Array<[RegExp, string]> = [
-  [/biryani|pulao|dum/i, UNSPLASH.biryani],
-  [/dosa|uttapam|appam|pesarattu/i, UNSPLASH.dosa],
-  [/idli|sambar/i, DISH_EXACT_IMAGES['idli sambar']],
-  [/vada\s*pav/i, DISH_EXACT_IMAGES['vada pav']],
-  [/vada|pongal/i, DISH_EXACT_IMAGES['medu vada']],
-  [/upma/i, DISH_EXACT_IMAGES['rava upma']],
-  [/pav\s*bhaji/i, DISH_EXACT_IMAGES['pav bhaji']],
-  [/pani\s*puri|golgappa/i, DISH_EXACT_IMAGES['pani puri']],
-  [/bhel/i, DISH_EXACT_IMAGES['bhel puri']],
-  [/dabeli/i, DISH_EXACT_IMAGES.dabeli],
-  [/roll|kathi/i, DISH_EXACT_IMAGES['chicken kathi roll']],
-  [/samosa|pakora/i, UNSPLASH.samosa],
-  [/chaat/i, DISH_EXACT_IMAGES['sprouts chaat']],
-  [/chole|bhature/i, DISH_EXACT_IMAGES['chole bhature']],
-  [/dal\s*makhani|\bdal\b/i, DISH_EXACT_IMAGES['dal makhani']],
-  [/paratha|roti|naan|kulcha/i, DISH_EXACT_IMAGES['aloo paratha']],
-  [/rogan\s*josh|mutton/i, DISH_EXACT_IMAGES['rogan josh']],
-  [/kadai\s*paneer/i, DISH_EXACT_IMAGES['kadai paneer']],
-  [/paneer\s*butter/i, DISH_EXACT_IMAGES['paneer butter masala']],
-  [/paneer|tikka/i, UNSPLASH.paneerTikka],
-  [/butter\s*chicken|makhani/i, UNSPLASH.butterChicken],
-  [/chettinad/i, DISH_EXACT_IMAGES['chettinad chicken']],
-  [/crab/i, DISH_EXACT_IMAGES['crab masala']],
-  [/prawn|shrimp/i, DISH_EXACT_IMAGES['prawn curry']],
-  [/fish/i, DISH_EXACT_IMAGES['fish fry']],
-  [/kung\s*pao/i, DISH_EXACT_IMAGES['kung pao chicken']],
-  [/manchurian/i, DISH_EXACT_IMAGES['veg manchurian']],
-  [/noodle|hakka|chowmein/i, UNSPLASH.noodles],
-  [/fried\s*rice|schezwan/i, UNSPLASH.friedRice],
-  [/momo|dumpling/i, UNSPLASH.momos],
-  [/jeera\s*rice/i, DISH_EXACT_IMAGES['jeera rice']],
-  [/lemon\s*rice|chitranna/i, DISH_EXACT_IMAGES['lemon rice']],
-  [/khichdi/i, DISH_EXACT_IMAGES['millet khichdi']],
-  [/quinoa|salad/i, UNSPLASH.healthySalad],
-  [/grilled\s*chicken|bowl/i, UNSPLASH.grilledChickenBowl],
-  [/brownie|chocolate/i, DISH_EXACT_IMAGES['chocolate brownie']],
-  [/custard|fruit/i, DISH_EXACT_IMAGES['fruit custard']],
-  [/gulab|jamun/i, DISH_EXACT_IMAGES['gulab jamun']],
-  [/rasmalai|ras\s*malai/i, DISH_EXACT_IMAGES.rasmalai],
-  [/chikki|peanut/i, DISH_EXACT_IMAGES['peanut chikki']],
-  [/ice\s*cream|kulfi/i, UNSPLASH.iceCream],
-  [/cake|pastry|dessert/i, UNSPLASH.cakeDessert],
-  [/thali|meal|combo/i, UNSPLASH.thali],
-  [/tandoor|kebab/i, UNSPLASH.tandoori],
-  [/curry|masala|gravy/i, UNSPLASH.curryBowl],
+  [/biryani|pulao|dum/i, FOOD_PHOTOS.biryani],
+  [/mysore/i, FOOD_PHOTOS.masalaDosa],
+  [/dosa|uttapam|appam|pesarattu/i, FOOD_PHOTOS.dosa],
+  [/idli/i, FOOD_PHOTOS.idliPlatter],
+  [/sambar/i, FOOD_PHOTOS.idliSambar],
+  [/vada\s*pav/i, FOOD_PHOTOS.samosa],
+  [/vada|pongal/i, FOOD_PHOTOS.meduVada],
+  [/upma/i, FOOD_PHOTOS.upma],
+  [/pav\s*bhaji/i, FOOD_PHOTOS.pavBhaji],
+  [/pani\s*puri|golgappa|bhel/i, FOOD_PHOTOS.paniPuri],
+  [/dabeli|samosa|pakora/i, FOOD_PHOTOS.samosa],
+  [/roll|kathi|tandoor|kebab/i, FOOD_PHOTOS.tandoori],
+  [/chaat/i, FOOD_PHOTOS.healthySalad],
+  [/chole|bhature/i, FOOD_PHOTOS.choleBhature],
+  [/dal\s*makhani|\bdal\b/i, FOOD_PHOTOS.dalMakhani],
+  [/paratha|roti|naan|kulcha/i, FOOD_PHOTOS.paratha],
+  [/rogan\s*josh|mutton|curry|masala|gravy/i, FOOD_PHOTOS.curryBowl],
+  [/kadai\s*paneer|paneer\s*butter/i, FOOD_PHOTOS.paneerCurry],
+  [/paneer|tikka/i, FOOD_PHOTOS.paneerTikka],
+  [/butter\s*chicken|makhani/i, FOOD_PHOTOS.butterChicken],
+  [/chettinad/i, FOOD_PHOTOS.chettinad],
+  [/crab/i, FOOD_PHOTOS.crabMasala],
+  [/prawn|shrimp/i, FOOD_PHOTOS.prawnCurry],
+  [/fish/i, FOOD_PHOTOS.fishFry],
+  [/noodle|hakka|chowmein/i, FOOD_PHOTOS.noodles],
+  [/fried\s*rice|schezwan/i, FOOD_PHOTOS.friedRice],
+  [/momo|dumpling|manchurian/i, FOOD_PHOTOS.momos],
+  [/jeera\s*rice|lemon\s*rice|chitranna/i, FOOD_PHOTOS.southIndianBreakfast],
+  [/khichdi/i, FOOD_PHOTOS.upma],
+  [/quinoa|salad/i, FOOD_PHOTOS.healthySalad],
+  [/grilled\s*chicken|bowl/i, FOOD_PHOTOS.grilledChickenBowl],
+  [/brownie|chocolate/i, FOOD_PHOTOS.brownie],
+  [/gulab|jamun/i, FOOD_PHOTOS.gulabJamun],
+  [/rasmalai|ras\s*malai/i, FOOD_PHOTOS.rasmalai],
+  [/chikki|peanut/i, FOOD_PHOTOS.indianDessert],
+  [/ice\s*cream|kulfi|custard/i, FOOD_PHOTOS.iceCream],
+  [/cake|pastry|dessert/i, FOOD_PHOTOS.cakeDessert],
+  [/thali|meal|combo/i, FOOD_PHOTOS.thali],
 ];
 
 export const ALL_FOOD_IMAGE_URLS = Object.values(DISH_EXACT_IMAGES);
 
 /**
- * Distinct restaurant, cafe, bakery, and street-stall photos for shop cards
- * and headers (kept separate from dish/food close-up photos).
+ * Distinct restaurant, cafe, bistro, bakery, and dining-room photos for shop cards
+ * and headers (16 unique direct Unsplash CDN URLs, separate from food close-ups).
  */
 const RESTAURANT_SHOP_PHOTOS = {
+  warmDining:
+    'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=640&q=80',
+  cozyBistro:
+    'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=640&q=80',
+  livelyDining:
+    'https://images.unsplash.com/photo-1552566626-52f8b828add9?auto=format&fit=crop&w=640&q=80',
+  fineDining:
+    'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=640&q=80',
   modernDining:
     'https://images.unsplash.com/photo-1556745750-68295fefafc5?auto=format&fit=crop&w=640&q=80',
-  biryaniHouse1:
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Paradise_Food_Court.jpg?width=640',
-  biryaniHouse2:
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Paradise_hyd_restaurant.jpg?width=640',
-  northIndian1:
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Interior_of_restaurant_Delhi_Rasoi.jpg?width=640',
-  northIndian2:
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Our_private_booth_in_the_Indian_restaurant.jpg?width=640',
-  northIndian3:
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Restaurant_interior_at_Usha_Kiran_Palace_hotel,_Gwalior.jpg?width=640',
-  southIndian1:
-    'https://commons.wikimedia.org/wiki/Special:FilePath/A_restaurant_in_Bangalore,_India_2011.jpg?width=640',
-  streetStall1:
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Street_chaat_stall.jpg?width=640',
-  streetStall2:
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Welcome_to_a_typical_chaat_stall_in_Delhi-6.jpg?width=640',
-  streetStall3:
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Chaat_stand_in_mussoorie.jpg?width=640',
-  chinese1:
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Interior_of_a_Chinese_restaurant_in_Kolkata.jpg?width=640',
-  chinese2:
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Chinese_restaurant_-_China.jpg?width=640',
-  chinese3:
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Good_Friends_Chinese_Restaurant.jpg?width=640',
-  seafood1:
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Sandbar_restaurant_interior_01.jpg?width=640',
-  seafood2:
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Deanie%27s_Seafood_Restaurant.jpg?width=640',
-  healthyCafe1:
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Cafe_Interior_with_Coffee.jpg?width=640',
-  healthyCafe2:
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Salad_Bar_in_USF%27s_Market_Cafe.jpg?width=640',
-  healthyCafe3:
-    'https://commons.wikimedia.org/wiki/Special:FilePath/American_Copper_Building_Juice_Bar.jpg?width=640',
-  dessertShop1:
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Indian_sweet_shop.jpg?width=640',
-  dessertShop2:
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Indian_Bakery.jpg?width=640',
-  dessertShop3:
-    'https://commons.wikimedia.org/wiki/Special:FilePath/German_Bakery_Pune.jpg?width=640',
+  cafePlants:
+    'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=640&q=80',
+  cafeStorefront:
+    'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=640&q=80',
+  coffeeSetup:
+    'https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=640&q=80',
+  cafeCounter:
+    'https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=640&q=80',
+  coffeeShop:
+    'https://images.unsplash.com/photo-1556742400-b5b7c5121f99?auto=format&fit=crop&w=640&q=80',
+  bakeryExterior:
+    'https://images.unsplash.com/photo-1679521968601-3871c53f29fb?auto=format&fit=crop&w=640&q=80',
+  modernCafe:
+    'https://images.unsplash.com/photo-1537047902294-62a40c20a6ae?auto=format&fit=crop&w=640&q=80',
+  eveningBar:
+    'https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=640&q=80',
+  upscaleRoom:
+    'https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=640&q=80',
+  bistroHall:
+    'https://images.unsplash.com/photo-1590846406792-0adc7f938f1d?auto=format&fit=crop&w=640&q=80',
+  artisanBakery:
+    'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=640&q=80',
+  cafeInside:
+    'https://images.unsplash.com/photo-1521017432531-fbd92d768814?auto=format&fit=crop&w=640&q=80',
 } as const;
+
+const ALL_RESTAURANT_SHOP_LIST: readonly string[] = Object.values(RESTAURANT_SHOP_PHOTOS);
 
 const CUISINE_SHOP_POOLS: Record<string, readonly string[]> = {
   biryani: [
-    RESTAURANT_SHOP_PHOTOS.biryaniHouse1,
-    RESTAURANT_SHOP_PHOTOS.biryaniHouse2,
-    RESTAURANT_SHOP_PHOTOS.northIndian1,
+    RESTAURANT_SHOP_PHOTOS.warmDining,
+    RESTAURANT_SHOP_PHOTOS.livelyDining,
+    RESTAURANT_SHOP_PHOTOS.bistroHall,
+    RESTAURANT_SHOP_PHOTOS.eveningBar,
   ],
   chinese: [
-    RESTAURANT_SHOP_PHOTOS.chinese1,
-    RESTAURANT_SHOP_PHOTOS.chinese2,
-    RESTAURANT_SHOP_PHOTOS.chinese3,
+    RESTAURANT_SHOP_PHOTOS.eveningBar,
+    RESTAURANT_SHOP_PHOTOS.modernCafe,
+    RESTAURANT_SHOP_PHOTOS.cozyBistro,
+    RESTAURANT_SHOP_PHOTOS.upscaleRoom,
   ],
   desserts: [
-    RESTAURANT_SHOP_PHOTOS.dessertShop1,
-    RESTAURANT_SHOP_PHOTOS.dessertShop2,
-    RESTAURANT_SHOP_PHOTOS.dessertShop3,
+    RESTAURANT_SHOP_PHOTOS.bakeryExterior,
+    RESTAURANT_SHOP_PHOTOS.artisanBakery,
+    RESTAURANT_SHOP_PHOTOS.cafeCounter,
+    RESTAURANT_SHOP_PHOTOS.coffeeShop,
   ],
   healthy: [
-    RESTAURANT_SHOP_PHOTOS.healthyCafe1,
-    RESTAURANT_SHOP_PHOTOS.healthyCafe2,
-    RESTAURANT_SHOP_PHOTOS.healthyCafe3,
+    RESTAURANT_SHOP_PHOTOS.cafePlants,
+    RESTAURANT_SHOP_PHOTOS.cafeInside,
+    RESTAURANT_SHOP_PHOTOS.coffeeSetup,
+    RESTAURANT_SHOP_PHOTOS.modernDining,
   ],
   'north indian': [
-    RESTAURANT_SHOP_PHOTOS.northIndian1,
-    RESTAURANT_SHOP_PHOTOS.northIndian2,
-    RESTAURANT_SHOP_PHOTOS.northIndian3,
+    RESTAURANT_SHOP_PHOTOS.upscaleRoom,
+    RESTAURANT_SHOP_PHOTOS.warmDining,
+    RESTAURANT_SHOP_PHOTOS.fineDining,
+    RESTAURANT_SHOP_PHOTOS.bistroHall,
   ],
   seafood: [
-    RESTAURANT_SHOP_PHOTOS.seafood1,
-    RESTAURANT_SHOP_PHOTOS.seafood2,
-    RESTAURANT_SHOP_PHOTOS.modernDining,
+    RESTAURANT_SHOP_PHOTOS.fineDining,
+    RESTAURANT_SHOP_PHOTOS.livelyDining,
+    RESTAURANT_SHOP_PHOTOS.modernCafe,
+    RESTAURANT_SHOP_PHOTOS.upscaleRoom,
   ],
   'south indian': [
-    RESTAURANT_SHOP_PHOTOS.southIndian1,
     RESTAURANT_SHOP_PHOTOS.modernDining,
-    RESTAURANT_SHOP_PHOTOS.northIndian2,
+    RESTAURANT_SHOP_PHOTOS.cafeCounter,
+    RESTAURANT_SHOP_PHOTOS.cozyBistro,
+    RESTAURANT_SHOP_PHOTOS.cafeStorefront,
   ],
   'street food': [
-    RESTAURANT_SHOP_PHOTOS.streetStall1,
-    RESTAURANT_SHOP_PHOTOS.streetStall2,
-    RESTAURANT_SHOP_PHOTOS.streetStall3,
+    RESTAURANT_SHOP_PHOTOS.cafeStorefront,
+    RESTAURANT_SHOP_PHOTOS.cozyBistro,
+    RESTAURANT_SHOP_PHOTOS.livelyDining,
+    RESTAURANT_SHOP_PHOTOS.coffeeShop,
   ],
 };
 
@@ -326,7 +328,7 @@ export function getDishImageUrl(name: string, _id = '', cuisine = ''): string {
   if (cuisineKey && CUISINE_IMAGES[cuisineKey]) {
     return CUISINE_IMAGES[cuisineKey];
   }
-  return UNSPLASH.thali;
+  return FOOD_PHOTOS.thali;
 }
 
 export function getRestaurantImageUrl(name: string, cuisine = '', id = ''): string {
@@ -340,8 +342,8 @@ export function getRestaurantImageUrl(name: string, cuisine = '', id = ''): stri
       return stablePick(pool, seed);
     }
   }
-  return RESTAURANT_SHOP_PHOTOS.modernDining;
+  return stablePick(ALL_RESTAURANT_SHOP_LIST, seed);
 }
 
-export const FALLBACK_FOOD_IMAGE_URL = UNSPLASH.thali;
-export const FALLBACK_RESTAURANT_IMAGE_URL = RESTAURANT_SHOP_PHOTOS.modernDining;
+export const FALLBACK_FOOD_IMAGE_URL = FOOD_PHOTOS.thali;
+export const FALLBACK_RESTAURANT_IMAGE_URL = RESTAURANT_SHOP_PHOTOS.warmDining;

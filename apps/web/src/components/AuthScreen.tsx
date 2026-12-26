@@ -82,16 +82,16 @@ export function AuthScreen({
         <div className="h-11 w-11 rounded-xl bg-white p-1.5 shadow-xs flex items-center justify-center">
           <img src="/logo.png" alt="Twiggy Genie" className="h-full w-full object-contain" />
         </div>
-        <span className="font-bold text-xl tracking-tight text-white">Twiggy Genie</span>
+        <span className="font-display font-extrabold text-2xl tracking-tight text-white">Twiggy Genie</span>
       </div>
 
       {/* Content layout: left editorial copy + right floating card */}
       <div className="relative z-10 w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center pt-12 lg:pt-0">
         {/* Left editorial hero headline */}
         <section className="hidden lg:block lg:col-span-7 pr-8 space-y-5 text-white">
-          <h1 className="text-5xl xl:text-6xl font-bold leading-[1.08] tracking-tight text-balance">
+          <h1 className="font-display text-5xl xl:text-6xl font-extrabold leading-[1.04] tracking-tight text-balance">
             Bold flavours,{' '}
-            <span className="text-amber-300">delivered</span>{' '}
+            <span className="text-amber-300 italic">delivered</span>{' '}
             fresh.
           </h1>
           <p className="text-lg text-white/95 max-w-md leading-relaxed">
