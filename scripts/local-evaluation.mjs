@@ -14,8 +14,9 @@ const schema = source.replace(/provider\s*=\s*"postgresql"/, 'provider = "sqlite
   .replace(/^\s*(binaryTargets|directUrl)\s*=.*$/gm, '');
 const schemaPath = path.join(generated, 'local-schema.prisma');
 const marker = path.join(generated, 'local-schema-source.txt');
-const env = { ...process.env, DATABASE_URL: 'file:./local-evaluation.db', TWIGGY_LOCAL_TEST: '1', EVAL_BASE_URL: '' };
-const databaseFile = path.join(generated, 'local-evaluation.db');
+const databaseName = `local-evaluation-${process.pid}-${Date.now()}.db`;
+const env = { ...process.env, DATABASE_URL: `file:./${databaseName}`, TWIGGY_LOCAL_TEST: '1', EVAL_BASE_URL: '' };
+const databaseFile = path.join(generated, databaseName);
 if (!fs.existsSync(databaseFile)) fs.closeSync(fs.openSync(databaseFile, 'w'));
 function run(file, args, cwd = root) {
   const result = spawnSync(process.execPath, [file, ...args], { cwd, env, stdio: 'inherit' });
@@ -51,7 +52,8 @@ try {
 } finally { await db.$disconnect(); }
 const args = process.argv.slice(2);
 if (args[0] === '--eval') run(require.resolve('tsx/cli'), ['evals/run-evals.ts', ...args.slice(1)]);
-else run(require.resolve('vitest/vitest.mjs'), ['run', ...(args.length ? args : [
+else run(require.resolve('vitest/vitest.mjs'), ['run', '--pool=threads', '--poolOptions.threads.singleThread', ...(args.length ? args : [
   'src/commerceDiscovery.test.ts', 'src/orderFlow.test.ts', 'src/orderConfirmation.test.ts',
   'src/foodCheckout.test.ts', 'src/orderInsights.test.ts', 'src/favoritesSupport.test.ts',
+  'src/mcp.stress.test.ts',
 ])], path.join(root, 'apps/server'));

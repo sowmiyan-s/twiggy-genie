@@ -1,33 +1,40 @@
 {
-  "fingerprint": "42ef78ac04ba8730b5fed34aa338e339523f9a8ed3679149298088c2c286d6a0",
+  "fingerprint": "5ebc296715544e9de6384a0d8090f17db6e704fa225d2eb80f7639d13dc1b7f9",
   "summary": {
-    "date": "2026-12-24T16:05:09.268Z",
-    "attempted": 1,
-    "evaluated": 0,
+    "date": "2026-12-26T13:38:39.217Z",
+    "attempted": 2,
+    "evaluated": 1,
     "meetsMinimum": false,
-    "passed": 0,
+    "passed": 1,
     "constraintViolations": 1,
-    "averageToolCalls": 2,
-    "averageLatencyMs": 8291,
-    "p95LatencyMs": 8291,
+    "averageToolCalls": 2.5,
+    "averageLatencyMs": 5043,
+    "p95LatencyMs": 6930,
     "estimatedCostUsd": null,
     "excludedSpecialCases": 1
   },
   "usage": {
-    "inputTokens": 0,
-    "outputTokens": 0,
-    "reported": false
+    "inputTokens": 10715,
+    "outputTokens": 767,
+    "reported": true
   },
   "results": [
     {
       "id": 1,
+      "pass": true,
+      "reasons": [],
+      "toolCalls": 4,
+      "latencyMs": 6930
+    },
+    {
+      "id": 2,
       "pass": false,
       "reasons": [
         "Model unavailable",
         "No preview before confirmation"
       ],
-      "toolCalls": 2,
-      "latencyMs": 8291
+      "toolCalls": 1,
+      "latencyMs": 3155
     }
   ]
 }
