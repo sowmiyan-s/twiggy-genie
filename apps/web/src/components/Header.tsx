@@ -60,8 +60,8 @@ export function Header({
           onClick={() => onChangeView('chat')}
           className="flex items-center gap-2.5 shrink-0 cursor-pointer"
         >
-          <img src="/logo.png" alt="Twiggy Genie" className="h-8 w-8 object-contain" />
-          <span className="font-bold text-base tracking-tight text-zinc-900">Twiggy Genie</span>
+          <img src="/logo.png" alt="Twiggy Genie" className="h-10 w-10 object-contain" />
+          <span className="font-bold text-lg tracking-tight text-zinc-900">Twiggy Genie</span>
         </button>
 
         <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-1">

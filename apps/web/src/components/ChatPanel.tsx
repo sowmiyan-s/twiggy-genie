@@ -211,8 +211,8 @@ export function ChatPanel({
         {favoriteError && <p role="alert" className="text-sm text-red-700">{favoriteError}</p>}
         {messages.length === 0 && (
           <div className={`max-w-xl mx-auto text-center space-y-3 ${compact ? 'mt-3' : 'mt-8 sm:mt-14 space-y-4'}`}>
-            <div className={`${compact ? 'h-11 w-11' : 'h-14 w-14'} inline-flex rounded-2xl bg-[#FEF2F2] border border-red-200 items-center justify-center shadow-xs`}>
-              <img src="/logo.png" alt="Twiggy Genie" className={`${compact ? 'h-7 w-7' : 'h-9 w-9'} object-contain`} />
+            <div className={`${compact ? 'h-14 w-14' : 'h-16 w-16'} inline-flex rounded-2xl bg-[#FEF2F2] border border-red-200 items-center justify-center`}>
+              <img src="/logo.png" alt="Twiggy Genie" className={`${compact ? 'h-10 w-10' : 'h-12 w-12'} object-contain`} />
             </div>
             <h2 className={`${compact ? 'text-lg' : 'text-2xl'} font-bold tracking-tight text-zinc-900`}>
               What would you like to order?

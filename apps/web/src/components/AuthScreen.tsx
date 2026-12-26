@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ConciergeBell,
   Eye,
@@ -14,45 +14,11 @@ import {
 } from 'lucide-react';
 import { API_URL } from '@/lib/api';
 
-const SLIDES = [
-  {
-    id: 'south-indian',
-    headlineStart: 'Crisp dosas and',
-    highlight: 'regional',
-    headlineEnd: 'classics.',
-    subline: 'Reliable delivery times from neighbourhood favourites.',
-    image:
-      'https://images.unsplash.com/photo-1630383249896-424e482df921?auto=format&fit=crop&w=1600&q=85',
-    alt: 'Crispy masala dosa served with chutneys and sambar',
-  },
-  {
-    id: 'royal-thali',
-    headlineStart: 'Freshly cooked',
-    highlight: 'comfort',
-    headlineEnd: 'meals.',
-    subline: 'Curated kitchens across six cities with dietary care built in.',
-    image:
-      'https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=1600&q=85',
-    alt: 'North Indian curry spread with naan',
-  },
-  {
-    id: 'biryani-craft',
-    headlineStart: 'Aromatic biryani,',
-    highlight: 'delivered',
-    headlineEnd: 'hot.',
-    subline: 'Every dish checked against your diet and allergies before you order.',
-    image:
-      'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=1600&q=85',
-    alt: 'Fragrant Hyderabadi biryani served fresh',
-  },
-] as const;
-
 export function AuthScreen({
   onAuthenticated,
 }: {
   onAuthenticated: (token: string, options?: { isNewAccount?: boolean }) => void;
 }) {
-  const [activeSlide, setActiveSlide] = useState(0);
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -60,20 +26,6 @@ export function AuthScreen({
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return;
-
-    const timer = setInterval(() => {
-      setActiveSlide((prev) => (prev + 1) % SLIDES.length);
-    }, 5500);
-    return () => clearInterval(timer);
-  }, []);
-
-  const currentSlide = SLIDES[activeSlide];
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -110,32 +62,27 @@ export function AuthScreen({
   }
 
   return (
-    <main className="relative min-h-dvh w-full overflow-hidden bg-zinc-950 flex items-center justify-center p-5 sm:p-8 lg:p-14">
-      {/* Full-bleed atmospheric food background */}
+    <main className="relative min-h-dvh w-full overflow-hidden bg-[#8B111C] flex items-center justify-center p-5 sm:p-8 lg:p-14">
+      {/* Full-bleed vibrant chili background */}
       <div className="absolute inset-0">
-        {SLIDES.map((slide, idx) => (
-          <img
-            key={slide.id}
-            src={slide.image}
-            alt={slide.alt}
-            fetchPriority={idx === 0 ? 'high' : 'auto'}
-            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${
-              idx === activeSlide ? 'opacity-100' : 'opacity-0'
-            }`}
-          />
-        ))}
+        <img
+          src="/login-bg.jpg"
+          alt="Fresh red chilies background"
+          fetchPriority="high"
+          className="absolute inset-0 h-full w-full object-cover"
+        />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-zinc-950/90 via-zinc-950/55 to-zinc-950/35"
+          className="absolute inset-0 bg-gradient-to-r from-rose-950/30 via-transparent to-transparent"
         />
       </div>
 
       {/* Top-left brand mark */}
-      <div className="absolute top-6 left-6 sm:top-8 sm:left-10 z-20 flex items-center gap-2.5">
-        <div className="h-9 w-9 rounded-xl bg-white p-1 shadow-sm flex items-center justify-center">
+      <div className="absolute top-6 left-6 sm:top-8 sm:left-10 z-20 flex items-center gap-3">
+        <div className="h-11 w-11 rounded-xl bg-white p-1.5 shadow-xs flex items-center justify-center">
           <img src="/logo.png" alt="Twiggy Genie" className="h-full w-full object-contain" />
         </div>
-        <span className="font-bold text-lg tracking-tight text-white">Twiggy Genie</span>
+        <span className="font-bold text-xl tracking-tight text-white">Twiggy Genie</span>
       </div>
 
       {/* Content layout: left editorial copy + right floating card */}
@@ -143,38 +90,22 @@ export function AuthScreen({
         {/* Left editorial hero headline */}
         <section className="hidden lg:block lg:col-span-7 pr-8 space-y-5 text-white">
           <h1 className="text-5xl xl:text-6xl font-bold leading-[1.08] tracking-tight text-balance">
-            {currentSlide.headlineStart}{' '}
-            <span className="text-[#E23744]">{currentSlide.highlight}</span>{' '}
-            {currentSlide.headlineEnd}
+            Bold flavours,{' '}
+            <span className="text-amber-300">delivered</span>{' '}
+            fresh.
           </h1>
-          <p className="text-lg text-zinc-200 max-w-md leading-relaxed">
-            {currentSlide.subline}
+          <p className="text-lg text-white/95 max-w-md leading-relaxed">
+            Curated kitchens across six cities with dietary care and live tracking built in.
           </p>
-
-          <div className="flex items-center gap-2 pt-2" role="tablist" aria-label="Featured dishes">
-            {SLIDES.map((slide, idx) => (
-              <button
-                key={slide.id}
-                type="button"
-                role="tab"
-                aria-selected={idx === activeSlide}
-                aria-label={`Slide ${idx + 1}`}
-                onClick={() => setActiveSlide(idx)}
-                className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
-                  idx === activeSlide ? 'w-8 bg-[#E23744]' : 'w-2.5 bg-white/45 hover:bg-white/75'
-                }`}
-              />
-            ))}
-          </div>
         </section>
 
         {/* Right floating auth card */}
         <section className="lg:col-span-5 flex justify-center lg:justify-end">
-          <div className="w-full max-w-[400px] rounded-3xl bg-white p-7 sm:p-9 shadow-2xl text-zinc-900">
+          <div className="w-full max-w-[400px] rounded-3xl bg-white/95 backdrop-blur-sm border border-white/60 p-7 sm:p-9 shadow-md text-zinc-900">
             {/* Centered logo badge */}
             <div className="flex justify-center mb-4">
-              <div className="h-14 w-14 rounded-2xl bg-[#FEF2F2] flex items-center justify-center">
-                <img src="/logo.png" alt="Twiggy Genie" className="h-9 w-9 object-contain" />
+              <div className="h-16 w-16 rounded-2xl bg-[#FEF2F2] flex items-center justify-center">
+                <img src="/logo.png" alt="Twiggy Genie" className="h-12 w-12 object-contain" />
               </div>
             </div>
 
