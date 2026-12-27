@@ -101,9 +101,9 @@ export function Header({
             type="button"
             onClick={onOpenProfile}
             title={`Delivering to ${profile.address}`}
-            className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 hover:bg-zinc-50 text-sm transition cursor-pointer max-w-[200px]"
+            className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg border border-zinc-200 hover:bg-zinc-50 text-xs sm:text-sm transition cursor-pointer max-w-[115px] sm:max-w-[200px]"
           >
-            <MapPin className="w-4 h-4 text-[#FF2E43] shrink-0" />
+            <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FF2E43] shrink-0" />
             <span className="font-medium text-zinc-900 truncate">{profile.city}</span>
           </button>
         )}

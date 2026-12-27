@@ -32,7 +32,7 @@ const FOOD_PHOTOS = {
   indianSpread:
     'https://images.unsplash.com/photo-1728910156510-77488f19b152?auto=format&fit=crop&w=640&q=80',
   chettinad:
-    'https://images.unsplash.com/photo-1606491956689-2ea866880c84?auto=format&fit=crop&w=640&q=80',
+    'https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=640&q=80',
   dosa:
     'https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=640&q=80',
   masalaDosa:
@@ -205,43 +205,33 @@ export const ALL_FOOD_IMAGE_URLS = Object.values(DISH_EXACT_IMAGES);
 
 /**
  * Distinct restaurant, cafe, bistro, bakery, and dining-room photos for shop cards
- * and headers (16 unique direct Unsplash CDN URLs, separate from food close-ups).
+ * and headers (16:9 landscape-cropped Unsplash CDN URLs, separate from food close-ups).
  */
 const RESTAURANT_SHOP_PHOTOS = {
   warmDining:
-    'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=640&q=80',
+    'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=640&h=360&q=80',
   cozyBistro:
-    'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=640&q=80',
-  livelyDining:
-    'https://images.unsplash.com/photo-1552566626-52f8b828add9?auto=format&fit=crop&w=640&q=80',
+    'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=640&h=360&q=80',
   fineDining:
-    'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=640&q=80',
-  modernDining:
-    'https://images.unsplash.com/photo-1556745750-68295fefafc5?auto=format&fit=crop&w=640&q=80',
-  cafePlants:
-    'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=640&q=80',
-  cafeStorefront:
-    'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=640&q=80',
+    'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=640&h=360&q=80',
   coffeeSetup:
-    'https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=640&q=80',
+    'https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=640&h=360&q=80',
   cafeCounter:
-    'https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=640&q=80',
-  coffeeShop:
-    'https://images.unsplash.com/photo-1556742400-b5b7c5121f99?auto=format&fit=crop&w=640&q=80',
+    'https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=640&h=360&q=80',
   bakeryExterior:
-    'https://images.unsplash.com/photo-1679521968601-3871c53f29fb?auto=format&fit=crop&w=640&q=80',
+    'https://images.unsplash.com/photo-1679521968601-3871c53f29fb?auto=format&fit=crop&w=640&h=360&q=80',
   modernCafe:
-    'https://images.unsplash.com/photo-1537047902294-62a40c20a6ae?auto=format&fit=crop&w=640&q=80',
+    'https://images.unsplash.com/photo-1537047902294-62a40c20a6ae?auto=format&fit=crop&w=640&h=360&q=80',
   eveningBar:
-    'https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=640&q=80',
+    'https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=640&h=360&q=80',
   upscaleRoom:
-    'https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=640&q=80',
+    'https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=640&h=360&q=80',
   bistroHall:
-    'https://images.unsplash.com/photo-1590846406792-0adc7f938f1d?auto=format&fit=crop&w=640&q=80',
+    'https://images.unsplash.com/photo-1590846406792-0adc7f938f1d?auto=format&fit=crop&w=640&h=360&q=80',
   artisanBakery:
-    'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=640&q=80',
+    'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=640&h=360&q=80',
   cafeInside:
-    'https://images.unsplash.com/photo-1521017432531-fbd92d768814?auto=format&fit=crop&w=640&q=80',
+    'https://images.unsplash.com/photo-1521017432531-fbd92d768814?auto=format&fit=crop&w=640&h=360&q=80',
 } as const;
 
 const ALL_RESTAURANT_SHOP_LIST: readonly string[] = Object.values(RESTAURANT_SHOP_PHOTOS);
@@ -249,51 +239,67 @@ const ALL_RESTAURANT_SHOP_LIST: readonly string[] = Object.values(RESTAURANT_SHO
 const CUISINE_SHOP_POOLS: Record<string, readonly string[]> = {
   biryani: [
     RESTAURANT_SHOP_PHOTOS.warmDining,
-    RESTAURANT_SHOP_PHOTOS.livelyDining,
     RESTAURANT_SHOP_PHOTOS.bistroHall,
     RESTAURANT_SHOP_PHOTOS.eveningBar,
+    RESTAURANT_SHOP_PHOTOS.upscaleRoom,
+    RESTAURANT_SHOP_PHOTOS.fineDining,
+    RESTAURANT_SHOP_PHOTOS.cozyBistro,
   ],
   chinese: [
     RESTAURANT_SHOP_PHOTOS.eveningBar,
     RESTAURANT_SHOP_PHOTOS.modernCafe,
     RESTAURANT_SHOP_PHOTOS.cozyBistro,
     RESTAURANT_SHOP_PHOTOS.upscaleRoom,
+    RESTAURANT_SHOP_PHOTOS.warmDining,
+    RESTAURANT_SHOP_PHOTOS.bistroHall,
   ],
   desserts: [
     RESTAURANT_SHOP_PHOTOS.bakeryExterior,
     RESTAURANT_SHOP_PHOTOS.artisanBakery,
     RESTAURANT_SHOP_PHOTOS.cafeCounter,
-    RESTAURANT_SHOP_PHOTOS.coffeeShop,
+    RESTAURANT_SHOP_PHOTOS.coffeeSetup,
+    RESTAURANT_SHOP_PHOTOS.cafeInside,
+    RESTAURANT_SHOP_PHOTOS.modernCafe,
   ],
   healthy: [
-    RESTAURANT_SHOP_PHOTOS.cafePlants,
     RESTAURANT_SHOP_PHOTOS.cafeInside,
     RESTAURANT_SHOP_PHOTOS.coffeeSetup,
-    RESTAURANT_SHOP_PHOTOS.modernDining,
+    RESTAURANT_SHOP_PHOTOS.cafeCounter,
+    RESTAURANT_SHOP_PHOTOS.modernCafe,
+    RESTAURANT_SHOP_PHOTOS.artisanBakery,
+    RESTAURANT_SHOP_PHOTOS.cozyBistro,
   ],
   'north indian': [
     RESTAURANT_SHOP_PHOTOS.upscaleRoom,
     RESTAURANT_SHOP_PHOTOS.warmDining,
     RESTAURANT_SHOP_PHOTOS.fineDining,
     RESTAURANT_SHOP_PHOTOS.bistroHall,
+    RESTAURANT_SHOP_PHOTOS.eveningBar,
+    RESTAURANT_SHOP_PHOTOS.cozyBistro,
   ],
   seafood: [
     RESTAURANT_SHOP_PHOTOS.fineDining,
-    RESTAURANT_SHOP_PHOTOS.livelyDining,
     RESTAURANT_SHOP_PHOTOS.modernCafe,
     RESTAURANT_SHOP_PHOTOS.upscaleRoom,
+    RESTAURANT_SHOP_PHOTOS.warmDining,
+    RESTAURANT_SHOP_PHOTOS.bistroHall,
+    RESTAURANT_SHOP_PHOTOS.eveningBar,
   ],
   'south indian': [
-    RESTAURANT_SHOP_PHOTOS.modernDining,
     RESTAURANT_SHOP_PHOTOS.cafeCounter,
     RESTAURANT_SHOP_PHOTOS.cozyBistro,
-    RESTAURANT_SHOP_PHOTOS.cafeStorefront,
+    RESTAURANT_SHOP_PHOTOS.warmDining,
+    RESTAURANT_SHOP_PHOTOS.cafeInside,
+    RESTAURANT_SHOP_PHOTOS.bistroHall,
+    RESTAURANT_SHOP_PHOTOS.modernCafe,
   ],
   'street food': [
-    RESTAURANT_SHOP_PHOTOS.cafeStorefront,
     RESTAURANT_SHOP_PHOTOS.cozyBistro,
-    RESTAURANT_SHOP_PHOTOS.livelyDining,
-    RESTAURANT_SHOP_PHOTOS.coffeeShop,
+    RESTAURANT_SHOP_PHOTOS.cafeCounter,
+    RESTAURANT_SHOP_PHOTOS.bakeryExterior,
+    RESTAURANT_SHOP_PHOTOS.modernCafe,
+    RESTAURANT_SHOP_PHOTOS.coffeeSetup,
+    RESTAURANT_SHOP_PHOTOS.bistroHall,
   ],
 };
 

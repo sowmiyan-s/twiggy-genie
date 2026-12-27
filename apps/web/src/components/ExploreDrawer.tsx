@@ -182,7 +182,7 @@ export function ExploreDrawer({
             <ArrowLeft className="w-3.5 h-3.5" /> Back to restaurants
           </button>
 
-          <section aria-label={`${selected.name} restaurant details`} className="overflow-hidden rounded-3xl border border-zinc-200/80 bg-white shadow-sm">
+          <section aria-label={`${selected.name} restaurant details`} className="shrink-0 overflow-hidden rounded-3xl border border-zinc-200/80 bg-white shadow-sm">
             <div className="relative h-40 sm:h-48 bg-zinc-100">
               <img
                 src={getRestaurantImageUrl(selected.name, selected.cuisine, selected.id)}
@@ -295,9 +295,6 @@ export function ExploreDrawer({
                       <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/45 to-transparent" />
                       <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-0.5 rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-semibold text-zinc-800 shadow-xs backdrop-blur-xs">
                         <Flame className="w-3 h-3 text-[#FF2E43]" /> {d.spice_level}/5
-                      </span>
-                      <span className="absolute bottom-2.5 left-2.5 rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-bold text-zinc-900 shadow-xs backdrop-blur-xs">
-                        ₹{d.price}
                       </span>
                     </div>
                     <div className="p-3.5 pb-0">
@@ -486,7 +483,7 @@ export function ExploreDrawer({
                           <select
                             value={selectedCity}
                             onChange={(e) => setSelectedCity(e.target.value)}
-                            className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 focus:bg-white focus:outline-none focus:border-[#FF2E43]"
+                            className="w-full rounded-xl border border-zinc-200 bg-zinc-50 pl-3 pr-8 py-2 text-xs text-zinc-900 focus:bg-white focus:outline-none focus:border-[#FF2E43]"
                           >
                             {CITIES.map((c) => (
                               <option key={c} value={c}>{c}</option>
@@ -499,7 +496,7 @@ export function ExploreDrawer({
                           <select
                             value={minRating}
                             onChange={(e) => setMinRating(Number(e.target.value))}
-                            className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 focus:bg-white focus:outline-none focus:border-[#FF2E43]"
+                            className="w-full rounded-xl border border-zinc-200 bg-zinc-50 pl-3 pr-8 py-2 text-xs text-zinc-900 focus:bg-white focus:outline-none focus:border-[#FF2E43]"
                           >
                             <option value={0}>Any rating</option>
                             <option value={3.5}>3.5★ &amp; up</option>
@@ -513,7 +510,7 @@ export function ExploreDrawer({
                           <select
                             value={maxEta}
                             onChange={(e) => setMaxEta(Number(e.target.value))}
-                            className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 focus:bg-white focus:outline-none focus:border-[#FF2E43]"
+                            className="w-full rounded-xl border border-zinc-200 bg-zinc-50 pl-3 pr-8 py-2 text-xs text-zinc-900 focus:bg-white focus:outline-none focus:border-[#FF2E43]"
                           >
                             <option value={0}>Any delivery time</option>
                             <option value={30}>Within 30 min</option>
@@ -535,7 +532,7 @@ export function ExploreDrawer({
                               const num = Number(e.target.value);
                               setMaxPrice(Number.isFinite(num) && num > 0 ? num : 0);
                             }}
-                            className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 focus:bg-white focus:outline-none focus:border-[#FF2E43]"
+                            className="w-full rounded-xl border border-zinc-200 bg-zinc-50 pl-3 pr-8 py-2 text-xs text-zinc-900 focus:bg-white focus:outline-none focus:border-[#FF2E43]"
                           />
                         </div>
                       </div>
@@ -635,7 +632,18 @@ export function ExploreDrawer({
           {error ? (
             <p role="alert" className="text-sm text-red-700">{error}</p>
           ) : loading ? (
-            <p className="text-xs text-zinc-500">Loading restaurants…</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" aria-label="Loading restaurants">
+              {Array.from({ length: 6 }).map((_, idx) => (
+                <div key={idx} className="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white animate-pulse">
+                  <div className="aspect-[16/9] w-full bg-zinc-200" />
+                  <div className="p-3.5 space-y-2.5">
+                    <div className="h-4 w-2/3 rounded bg-zinc-200" />
+                    <div className="h-3 w-1/2 rounded bg-zinc-100" />
+                    <div className="h-3 w-1/3 rounded bg-zinc-100" />
+                  </div>
+                </div>
+              ))}
+            </div>
           ) : restaurants.filter((r) => !favoritesOnly || Object.values(favorites).includes(r.id)).length === 0 ? (
             <p className="text-sm text-zinc-600">No matching restaurants found. Try another search or clear your filters.</p>
           ) : (

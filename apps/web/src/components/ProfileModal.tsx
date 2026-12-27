@@ -154,7 +154,7 @@ export function ProfileModal({
             <h2 id="profile-modal-title" className="text-base sm:text-lg font-bold text-zinc-900 truncate">
               {isOnboarding ? 'Set Up Your Preferences' : 'Profile & Food Preferences'}
             </h2>
-            <p className="text-xs text-zinc-500 truncate">
+            <p className="text-xs text-zinc-500 leading-snug mt-0.5">
               {isOnboarding
                 ? 'Choose your location, diet, and allergens for safe recommendations.'
                 : profile?.email || 'Manage delivery and dietary preferences'}
@@ -181,6 +181,7 @@ export function ProfileModal({
               </label>
               <input
                 id="prof-name"
+                name="name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Your name"
@@ -194,9 +195,10 @@ export function ProfileModal({
               </label>
               <select
                 id="prof-city"
+                name="city"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                className="w-full mt-1.5 rounded-xl bg-zinc-50 border border-zinc-200 px-3 py-2 text-sm text-zinc-900 focus:bg-white focus:border-[#FF2E43] outline-none transition cursor-pointer"
+                className="w-full mt-1.5 rounded-xl bg-zinc-50 border border-zinc-200 pl-3 pr-8 py-2 text-sm text-zinc-900 focus:bg-white focus:border-[#FF2E43] outline-none transition cursor-pointer"
               >
                 {CITIES.map((c) => (
                   <option key={c} value={c}>
@@ -213,6 +215,7 @@ export function ProfileModal({
             </label>
             <input
               id="prof-address"
+              name="address"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               placeholder="Street, area, landmark"
@@ -224,9 +227,14 @@ export function ProfileModal({
 
         {/* Diet Selector Cards */}
         <div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-700 mb-2">
-            <Utensils className="w-3.5 h-3.5 text-[#FF2E43]" /> Dietary Preference
-          </span>
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-700">
+              <Utensils className="w-3.5 h-3.5 text-[#FF2E43]" /> Dietary Preference
+            </span>
+            {isOnboarding && (
+              <span className="text-[11px] text-zinc-500">Default: Pure Veg (changeable anytime)</span>
+            )}
+          </div>
           <div className="grid grid-cols-2 gap-2">
             {DIET_OPTIONS.map((opt) => {
               const selected = diet === opt.value;

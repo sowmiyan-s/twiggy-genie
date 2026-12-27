@@ -76,7 +76,7 @@ export function AuthScreen({
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-rose-950/30 via-transparent to-transparent"
+          className="absolute inset-0 bg-gradient-to-r from-rose-950/55 via-rose-950/20 to-transparent"
         />
       </div>
 
@@ -85,54 +85,53 @@ export function AuthScreen({
         <div className="h-11 w-11 rounded-xl bg-white p-1.5 shadow-xs flex items-center justify-center">
           <img src="/logo.png" alt="Twiggy Genie" className="h-full w-full object-contain" />
         </div>
-        <span className="font-display font-extrabold text-2xl tracking-tight text-white">Twiggy Genie</span>
+        <span className="font-display font-extrabold text-2xl tracking-tight text-white drop-shadow-xs">Twiggy Genie</span>
       </div>
 
       {/* Content layout: left editorial copy + right floating card */}
-      <div className="relative z-10 w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center pt-12 lg:pt-0">
+      <div className="relative z-10 w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 items-center pt-12 lg:pt-0">
         {/* Left editorial hero headline */}
         <section className="hidden lg:block lg:col-span-7 pr-8 space-y-5 text-white">
-          <h1 className="font-display text-5xl xl:text-6xl font-extrabold leading-[1.04] tracking-tight text-balance">
-            Bold flavours,{' '}
-            <span className="text-amber-300 italic">delivered</span>{' '}
-            fresh.
+          <h1 className="font-display text-5xl xl:text-6xl font-extrabold leading-[1.06] tracking-tight text-balance drop-shadow-xs">
+            Bold flavours, <span className="text-amber-300 italic">delivered</span> fresh.
           </h1>
-          <p className="text-lg text-white/95 max-w-md leading-relaxed">
+          <p className="text-lg text-white max-w-md leading-relaxed drop-shadow-xs">
             Curated kitchens across six cities with dietary care and live tracking built in.
           </p>
         </section>
 
         {/* Right floating auth card */}
         <section className="lg:col-span-5 flex justify-center lg:justify-end">
-          <div className="w-full max-w-[400px] rounded-3xl bg-white/95 backdrop-blur-sm border border-white/60 p-7 sm:p-9 shadow-md text-zinc-900">
+          <div className="w-full max-w-[400px] rounded-3xl bg-white/95 backdrop-blur-sm border border-white/60 p-6 sm:p-7 shadow-md text-zinc-900">
             {/* Centered logo badge */}
-            <div className="flex justify-center mb-4">
-              <div className="h-16 w-16 rounded-2xl bg-[#FFF1F2] flex items-center justify-center">
-                <img src="/logo.png" alt="Twiggy Genie" className="h-12 w-12 object-contain" />
+            <div className="flex justify-center mb-3">
+              <div className="h-14 w-14 rounded-2xl bg-[#FFF1F2] flex items-center justify-center">
+                <img src="/logo.png" alt="Twiggy Genie" className="h-10 w-10 object-contain" />
               </div>
             </div>
 
-            <div className="text-center mb-6">
+            <div className="text-center mb-5">
               <h2 id="auth-heading" className="text-2xl font-bold tracking-tight text-zinc-900">
                 {authMode === 'login' ? 'Welcome Back!' : 'Create Account'}
               </h2>
               <p className="text-sm text-zinc-500 mt-1">
                 {authMode === 'login'
                   ? 'Sign in to continue your food journey'
-                  : 'Order safely with your dietary preferences'}
+                  : 'Create your account to set city and dietary care'}
               </p>
             </div>
 
-            <form onSubmit={handleSubmit} aria-labelledby="auth-heading" className="space-y-4 text-sm">
+            <form onSubmit={handleSubmit} aria-labelledby="auth-heading" className="space-y-3.5 text-sm">
               {authMode === 'signup' && (
                 <div>
-                  <label htmlFor="auth-name" className="block text-sm font-medium text-zinc-700 mb-1.5">
+                  <label htmlFor="auth-name" className="block text-sm font-medium text-zinc-700 mb-1">
                     Full Name
                   </label>
                   <div className="relative">
                     <User className="w-4 h-4 text-zinc-400 absolute left-3.5 top-3" />
                     <input
                       id="auth-name"
+                      name="name"
                       autoComplete="name"
                       className="w-full rounded-xl bg-zinc-50 border border-zinc-200 pl-10 pr-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:border-[#FF2E43] focus:outline-none transition"
                       placeholder="Enter your name"
@@ -145,20 +144,21 @@ export function AuthScreen({
               )}
 
               <div>
-                <label htmlFor="auth-email" className="block text-sm font-medium text-zinc-700 mb-1.5">
+                <label htmlFor="auth-email" className="block text-sm font-medium text-zinc-700 mb-1">
                   Email Address
                 </label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-zinc-400 absolute left-3.5 top-3" />
                   <input
                     id="auth-email"
+                    name="email"
                     type="email"
                     autoComplete="email"
                     autoCapitalize="none"
                     autoCorrect="off"
                     spellCheck={false}
                     className="w-full rounded-xl bg-zinc-50 border border-zinc-200 pl-10 pr-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:border-[#FF2E43] focus:outline-none transition"
-                    placeholder="name@company.com"
+                    placeholder="you@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
@@ -167,13 +167,25 @@ export function AuthScreen({
               </div>
 
               <div>
-                <label htmlFor="auth-password" className="block text-sm font-medium text-zinc-700 mb-1.5">
-                  Password
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label htmlFor="auth-password" className="block text-sm font-medium text-zinc-700">
+                    Password
+                  </label>
+                  {authMode === 'login' && (
+                    <button
+                      type="button"
+                      onClick={() => setError('Tip: Create a new account anytime via "Create Account" below.')}
+                      className="text-xs font-medium text-[#FF2E43] hover:underline cursor-pointer"
+                    >
+                      Forgot password?
+                    </button>
+                  )}
+                </div>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-zinc-400 absolute left-3.5 top-3" />
                   <input
                     id="auth-password"
+                    name="password"
                     type={showPassword ? 'text' : 'password'}
                     autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'}
                     className="w-full rounded-xl bg-zinc-50 border border-zinc-200 pl-10 pr-10 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:border-[#FF2E43] focus:outline-none transition"

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
   Bot,
   CheckCircle2,
@@ -207,7 +208,7 @@ export function OrdersView({
             aria-label="Sort orders"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as SortOrder)}
-            className="px-4 py-2 rounded-full text-xs font-medium border border-zinc-200 bg-white text-zinc-700 cursor-pointer shadow-2xs"
+            className="pl-4 pr-8 py-2 rounded-full text-xs font-medium border border-zinc-200 bg-white text-zinc-700 cursor-pointer shadow-2xs"
           >
             <option value="newest">Newest first</option>
             <option value="oldest">Oldest first</option>
@@ -240,8 +241,22 @@ export function OrdersView({
         </div>
 
         {sorted.length === 0 ? (
-          <div className="rounded-3xl border border-zinc-200 bg-white p-14 text-center text-sm text-zinc-500 shadow-2xs">
-            No orders here yet.
+          <div className="rounded-3xl border border-zinc-200 bg-white p-10 sm:p-14 text-center space-y-4 shadow-2xs">
+            <p className="text-sm font-medium text-zinc-600">No orders here yet.</p>
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <Link
+                href="/?view=explore"
+                className="px-4 py-2 rounded-xl bg-[#FF2E43] hover:bg-[#E11D33] text-white text-xs font-semibold transition"
+              >
+                Explore Menu
+              </Link>
+              <Link
+                href="/"
+                className="px-4 py-2 rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-800 text-xs font-semibold transition"
+              >
+                Ask Genie
+              </Link>
+            </div>
           </div>
         ) : (
           <div className="space-y-4">
