@@ -139,7 +139,7 @@ function renderAuthorizePage(params: {
     .overlay {
       position: fixed;
       inset: 0;
-      background: linear-gradient(90deg, rgba(76, 5, 25, 0.32) 0%, rgba(0, 0, 0, 0.08) 55%, rgba(0, 0, 0, 0) 100%);
+      background: linear-gradient(90deg, rgba(76, 5, 25, 0.56) 0%, rgba(76, 5, 25, 0.22) 55%, rgba(0, 0, 0, 0) 100%);
       pointer-events: none;
     }
     .topbar {
@@ -181,7 +181,7 @@ function renderAuthorizePage(params: {
       align-items: center;
       padding-top: 56px;
     }
-    .hero { display: none; color: #FFFFFF; padding-right: 24px; }
+    .hero { display: none; color: #FFFFFF; padding-right: 24px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); }
     .hero h2 {
       font-family: "Outfit", "Plus Jakarta Sans", sans-serif;
       font-size: 56px;

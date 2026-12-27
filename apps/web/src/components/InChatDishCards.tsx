@@ -1,13 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Clock, Flame, Star, Minus, Plus, Heart } from 'lucide-react';
+import { Clock, Flame, Star, Minus, Plus, Heart, Loader2 } from 'lucide-react';
 import type { CartState, ToolCallTrace } from '@/types/twiggy';
 import { DietBadge } from './DietBadge';
 import { extractDishesFromTraces, type ExtractedDish } from '@/lib/dishRecommendations';
 import { FALLBACK_FOOD_IMAGE_URL, getDishImageUrl } from '@/lib/dishImages';
+import { formatAllergens } from '@/lib/formatters';
 
-export function InChatDishCards({ traces, assistantText, cart, onAddDish, onUpdateQty, onPreviewCart, favorites, onToggleFavorite }: {
+export function InChatDishCards({ traces, assistantText, cart, onAddDish, onUpdateQty, onPreviewCart, favorites, onToggleFavorite, compact = false }: {
   traces: ToolCallTrace[];
   assistantText?: string;
   cart: CartState | null;
@@ -16,17 +17,18 @@ export function InChatDishCards({ traces, assistantText, cart, onAddDish, onUpda
   onPreviewCart?: () => void;
   favorites: Record<string, string>;
   onToggleFavorite: (id: string, restaurantId: string) => Promise<void>;
+  compact?: boolean;
 }) {
   const dishes = extractDishesFromTraces(traces, assistantText);
   if (!dishes.length) return null;
   return (
-    <div className="mt-2.5 grid w-full max-w-2xl grid-cols-2 gap-2 sm:gap-2.5">
+    <div className={`mt-2.5 grid w-full max-w-2xl gap-2 sm:gap-2.5 ${compact ? 'grid-cols-1' : 'grid-cols-2'}`}>
       {dishes.map((dish, index) => (
         <DishCard key={dish.id} dish={dish} index={index} quantity={cart?.items.find((item) => item.dish_id === dish.id)?.quantity ?? 0}
           onAddDish={onAddDish} onUpdateQty={onUpdateQty} saved={Boolean(favorites[dish.id])} onToggleFavorite={onToggleFavorite} />
       ))}
       {Boolean(cart?.items.length) && onPreviewCart && (
-        <button type="button" onClick={onPreviewCart} className="col-span-2 rounded-xl bg-[#FF2E43] px-4 py-2.5 text-xs sm:text-sm font-semibold text-white">
+        <button type="button" onClick={onPreviewCart} className={`${compact ? '' : 'col-span-2'} rounded-xl bg-[#FF2E43] px-4 py-2.5 text-xs sm:text-sm font-semibold text-white cursor-pointer`}>
           Review cart &middot; &#8377;{cart?.total}
         </button>
       )}
@@ -81,7 +83,7 @@ function DishCard({ dish, index, quantity, onAddDish, onUpdateQty, saved, onTogg
           </div>
           <h3 className="font-semibold text-xs sm:text-sm leading-snug text-zinc-900 line-clamp-2">{index + 1}. {dish.name}</h3>
           <p className="text-[11px] sm:text-xs text-zinc-500 truncate">{dish.restaurantName}</p>
-          {dish.allergens.length > 0 && <p className="text-[11px] text-red-700 line-clamp-1">Contains: {dish.allergens.join(', ')}</p>}
+          {dish.allergens.length > 0 && <p className="text-[11px] text-red-700 line-clamp-1">Contains: {formatAllergens(dish.allergens)}</p>}
           <div className="flex flex-wrap gap-2 sm:gap-3 text-[11px] sm:text-xs text-zinc-600 pt-0.5">
             {dish.etaMinutes !== undefined && <span className="flex items-center gap-1"><Clock size={12} /> {dish.etaMinutes}m</span>}
             {dish.restaurantRating !== undefined && <span className="flex items-center gap-1"><Star size={12} className="fill-amber-400 text-amber-400" /> {dish.restaurantRating}</span>}
@@ -103,7 +105,9 @@ function DishCard({ dish, index, quantity, onAddDish, onUpdateQty, saved, onTogg
               <span className="text-xs sm:text-sm px-0.5">{selected}</span>
               <button type="button" aria-label={`Increase ${dish.name} quantity`} disabled={selected >= 20 || busy} onClick={() => setSelected(selected + 1)} className="p-1.5 sm:p-2 disabled:opacity-40"><Plus size={12} /></button>
             </div>
-            <button type="button" disabled={busy} onClick={() => void run(() => onAddDish(dish.id, dish.restaurantId, dish.restaurantName, selected))} className="flex-1 rounded-lg sm:rounded-xl bg-[#FF2E43] px-2.5 py-1.5 sm:px-3 sm:py-2 text-xs sm:text-sm font-semibold text-white disabled:opacity-50">{busy ? 'Adding...' : 'Add'}</button>
+            <button type="button" disabled={busy} onClick={() => void run(() => onAddDish(dish.id, dish.restaurantId, dish.restaurantName, selected))} className="flex-1 rounded-lg sm:rounded-xl bg-[#FF2E43] hover:bg-[#E11D33] active:scale-[0.98] transition px-2.5 py-1.5 sm:px-3 sm:py-2 text-xs sm:text-sm font-semibold text-white disabled:opacity-60 inline-flex items-center justify-center gap-1.5 cursor-pointer">
+              {busy ? <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Adding…</> : 'Add'}
+            </button>
           </div>
         )}
       </div>

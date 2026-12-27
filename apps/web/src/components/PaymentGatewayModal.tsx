@@ -50,7 +50,7 @@ export function PaymentGatewayModal({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [method, setMethod] = useState<PaymentMethod>('UPI');
   const [upiApp, setUpiApp] = useState('GPay');
-  const [upiId, setUpiId] = useState('sowmiyan@okaxis');
+  const [upiId, setUpiId] = useState('');
   const [selectedBank, setSelectedBank] = useState('HDFC Bank');
   const [stage, setStage] = useState<'select' | 'processing' | 'success'>('select');
   const [txnId, setTxnId] = useState('');

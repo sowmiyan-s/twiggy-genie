@@ -85,12 +85,14 @@ export function ExploreChatPopup({
         hasMobileCartBar ? 'bottom-20 lg:bottom-6' : 'bottom-4 sm:bottom-6'
       }`}
     >
-      <div className="shrink-0 flex items-center justify-between gap-2 px-4 py-2.5 bg-zinc-900 text-white">
+      <div className="shrink-0 flex items-center justify-between gap-2 px-4 py-2.5 bg-white border-b border-zinc-200 text-zinc-900">
         <div className="flex items-center gap-2 min-w-0">
-          <img src="/logo.png" alt="Twiggy Genie" className="h-5 w-5 object-contain rounded-sm" />
-          <span className="text-sm font-semibold truncate">Genie AI Chat</span>
+          <div className="h-7 w-7 rounded-lg bg-[#FFF1F2] p-1 flex items-center justify-center shrink-0">
+            <img src="/logo.png" alt="Twiggy Genie" className="h-full w-full object-contain" />
+          </div>
+          <span className="font-display text-sm font-bold truncate">Twiggy Genie</span>
           {isStreaming && (
-            <span className="text-[11px] text-emerald-300 font-medium animate-pulse">
+            <span className="text-[11px] text-[#FF2E43] font-medium animate-pulse">
               Thinking…
             </span>
           )}
@@ -104,7 +106,7 @@ export function ExploreChatPopup({
             }}
             title="Open full chat view"
             aria-label="Open full chat view"
-            className="p-1.5 rounded-lg text-zinc-300 hover:text-white hover:bg-white/10 transition cursor-pointer"
+            className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 transition cursor-pointer"
           >
             <Maximize2 className="w-4 h-4" />
           </button>
@@ -113,7 +115,7 @@ export function ExploreChatPopup({
             onClick={() => setOpen(false)}
             title="Minimize chat"
             aria-label="Close Genie AI Chat"
-            className="p-1.5 rounded-lg text-zinc-300 hover:text-white hover:bg-white/10 transition cursor-pointer"
+            className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 transition cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>

@@ -416,11 +416,11 @@ export function ChatPanel({
 
               <div className={`flex flex-col max-w-2xl w-full ${isUser ? 'items-end' : 'items-start'}`}>
                 {m.toolCalls && m.toolCalls.length > 0 && (
-                  <details className="mb-1.5 w-full text-xs text-zinc-500">
-                    <summary className="cursor-pointer py-0.5 hover:text-zinc-800">
-                      Checked {m.toolCalls.length} {m.toolCalls.length === 1 ? 'step' : 'steps'}
+                  <details className="mb-2 w-full text-xs text-zinc-600">
+                    <summary className="inline-flex items-center gap-1.5 cursor-pointer rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-zinc-700 hover:border-[#FF2E43]/40 hover:text-[#FF2E43] transition">
+                      Used {m.toolCalls.length} {m.toolCalls.length === 1 ? 'tool' : 'tools'} · View workflow
                     </summary>
-                    <div className="space-y-1.5 mt-1">
+                    <div className="space-y-1.5 mt-1.5">
                     {m.toolCalls.map((tc, tIdx) => (
                       <ToolCallCard key={tIdx} trace={tc} />
                     ))}
@@ -494,6 +494,7 @@ export function ChatPanel({
                     favorites={favorites}
                     onToggleFavorite={toggleFavorite}
                     onPreviewCart={() => void onReviewCart()}
+                    compact={compact}
                   />
                   </>
                 )}

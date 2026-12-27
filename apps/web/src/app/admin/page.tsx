@@ -59,7 +59,7 @@ export default function AdminPage() {
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-r from-rose-950/30 via-transparent to-transparent"
+            className="absolute inset-0 bg-gradient-to-r from-rose-950/55 via-rose-950/20 to-transparent"
           />
         </div>
 
@@ -75,12 +75,10 @@ export default function AdminPage() {
 
         <div className="relative z-10 w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center pt-12 lg:pt-0">
           <section className="hidden lg:block lg:col-span-7 pr-8 space-y-5 text-white">
-            <h1 className="font-display text-5xl xl:text-6xl font-extrabold leading-[1.04] tracking-tight text-balance">
-              Command dispatch,{' '}
-              <span className="text-amber-300 italic">live</span>{' '}
-              in real time.
+            <h1 className="font-display text-5xl xl:text-6xl font-extrabold leading-[1.06] tracking-tight text-balance drop-shadow-xs">
+              Command dispatch, <span className="text-amber-300 italic">live</span> in real time.
             </h1>
-            <p className="text-lg text-white/95 max-w-md leading-relaxed">
+            <p className="text-lg text-white max-w-md leading-relaxed drop-shadow-xs">
               Monitor active orders, coordinate kitchen prep, and assist customers across every city.
             </p>
           </section>

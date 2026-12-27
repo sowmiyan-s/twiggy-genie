@@ -19,6 +19,7 @@ import { ChatPanel } from '@/components/ChatPanel';
 import { ChatThreadsSidebar } from '@/components/ChatThreadsSidebar';
 import { CartPanel } from '@/components/CartPanel';
 import { extractDishesFromTraces } from '@/lib/dishRecommendations';
+import { formatAllergens } from '@/lib/formatters';
 import { formatOrderPreviewContext, formatRecentToolContext, stripInternalToolDump } from '@/lib/chatToolContext';
 import { ExploreDrawer } from '@/components/ExploreDrawer';
 import { ExploreChatPopup } from '@/components/ExploreChatPopup';
@@ -757,7 +758,7 @@ export default function GeniePage() {
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
                 <span className="font-semibold capitalize text-emerald-700">{profile.diet}</span>
                 {profile.allergens.length > 0 && (
-                  <span className="text-red-700 truncate">· No {profile.allergens.join(', ')}</span>
+                  <span className="text-red-700 truncate">· No {formatAllergens(profile.allergens)}</span>
                 )}
               </div>
               <button

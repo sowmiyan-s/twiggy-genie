@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Check, Clock, Flame, Heart, MapPin, Minus, Plus, Search, SlidersHorizontal, Star, X } from 'lucide-react';
+import { ArrowLeft, Check, Clock, Flame, Heart, Loader2, MapPin, Minus, Plus, Search, SlidersHorizontal, Star, X } from 'lucide-react';
 import { twiggyApi } from '@/lib/api';
 import type { CartState, DishItem, RestaurantItem } from '@/types/twiggy';
 import { DietBadge } from './DietBadge';
 import { CardSkeletonGrid } from './LoadingEffects';
+import { formatAllergens } from '@/lib/formatters';
 import {
   FALLBACK_FOOD_IMAGE_URL,
   FALLBACK_RESTAURANT_IMAGE_URL,
@@ -144,6 +145,7 @@ export function ExploreDrawer({
   }
 
   const [pendingSwitchDishId, setPendingSwitchDishId] = useState<string | null>(null);
+  const [addingDishId, setAddingDishId] = useState<string | null>(null);
 
   async function handleAdd(dishId: string, forceSwitch = false) {
     setError('');
@@ -158,13 +160,16 @@ export function ExploreDrawer({
       return;
     }
     setPendingSwitchDishId(null);
+    setAddingDishId(dishId);
     try {
       const updated = await twiggyApi.addCartItem(token, dishId, 1);
       onCartUpdated(updated);
       setAddedDishId(dishId);
       setTimeout(() => setAddedDishId(null), 1200);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Blocked by guardrail');
+      setError(e instanceof Error ? e.message : 'Unable to add dish');
+    } finally {
+      setAddingDishId(null);
     }
   }
 
@@ -321,7 +326,7 @@ export function ExploreDrawer({
                     <p className="text-xs sm:text-sm font-semibold text-zinc-900 mt-1 sm:mt-1.5 leading-snug line-clamp-2">{d.name}</p>
                     {d.allergens.length > 0 && (
                       <p className="text-[10px] sm:text-[11px] text-red-700 mt-0.5 line-clamp-1">
-                        Contains: {d.allergens.join(', ')}
+                        Contains: {formatAllergens(d.allergens)}
                       </p>
                     )}
                     {blockedByProfile && (
@@ -359,7 +364,7 @@ export function ExploreDrawer({
                     ) : (
                       <button
                         type="button"
-                        disabled={!selected.is_open || blockedByProfile}
+                        disabled={!selected.is_open || blockedByProfile || addingDishId === d.id}
                         onClick={() => handleAdd(d.id)}
                         className={`px-3 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition active:scale-[0.97] ${
                           isAdded
@@ -371,6 +376,10 @@ export function ExploreDrawer({
                           'Closed'
                         ) : blockedByProfile ? (
                           'Unavailable'
+                        ) : addingDishId === d.id ? (
+                          <>
+                            <Loader2 className="w-3 h-3 animate-spin" /> Adding…
+                          </>
                         ) : (
                           <>
                             {isAdded ? <Check className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
