@@ -253,12 +253,21 @@ export function ChatPanel({
             | undefined;
           const previewConfirmationId = previewResult?.confirmation_id;
           const isHighValue = Boolean(previewResult?.requires_high_value_confirmation);
+          const isPreviewPaid = Boolean(
+            m.toolCalls?.some((t) => t.name === 'place_order' && !t.isError) ||
+              messages.slice(idx + 1).some(
+                (later) =>
+                  Boolean(later.liveOrderId) ||
+                  Boolean(later.toolCalls?.some((t) => t.name === 'place_order' && !t.isError)),
+              ),
+          );
           const hasPreview =
             !isUser &&
             idx === messages.length - 1 &&
             !isStreaming &&
             Boolean(previewTrace) &&
-            !m.toolCalls?.some((t) => t.name === 'place_order' && !t.isError);
+            !isPreviewPaid &&
+            Boolean(cart?.items?.length);
 
           const insightsTrace = m.toolCalls?.find(
             (t) => t.name === 'order_insights' && !t.isError,
@@ -333,6 +342,22 @@ export function ChatPanel({
                       <p className="font-bold">Total ₹{previewResult.total}</p>
                       <p>Deliver to {address || 'your saved address'}</p>
                       <p>Estimated delivery · {previewResult.eta_minutes} minutes</p>
+                    </div>
+                  ) : previewResult?.confirmation_id && isPreviewPaid ? (
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="font-bold text-zinc-900">Order review</h3>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                          <Check className="w-3.5 h-3.5" /> Paid · Done
+                        </span>
+                      </div>
+                      <p className="font-semibold text-zinc-800">{previewResult.restaurant?.name}</p>
+                      {previewResult.items?.map((item) => (
+                        <div key={item.dish_id} className="flex justify-between gap-3 text-zinc-600">
+                          <span>{item.quantity} × {item.name}</span><span>₹{item.line_total}</span>
+                        </div>
+                      ))}
+                      <p className="font-bold text-zinc-900">Total ₹{previewResult.total}</p>
                     </div>
                   ) : hasRecommendations ? (
                     visibleContent ? <MarkdownText content={visibleContent} /> : <>Choose a quantity and add a dish, or tell me which one you want.</>

@@ -155,12 +155,17 @@ export default function GeniePage() {
         return;
       }
       let hasActiveOrder = false;
+      let shouldRefreshCart = false;
       try {
         const d = await twiggyApi.getOrders(token);
         if (cancelled) return;
         for (const o of d.orders) {
           const prevStatus = prevStatuses.get(o.id);
+          if (hasSeededStatuses && !prevStatus) {
+            shouldRefreshCart = true;
+          }
           if (hasSeededStatuses && prevStatus && prevStatus !== o.status) {
+            if (o.status === 'DELIVERED') shouldRefreshCart = true;
             const latestEvent = o.events?.[o.events.length - 1];
             const msgText =
               latestEvent?.message ?? `Order is now ${o.status.replace(/_/g, ' ').toLowerCase()}`;
@@ -173,6 +178,9 @@ export default function GeniePage() {
         }
         hasSeededStatuses = true;
         setOrders(d.orders);
+        if (shouldRefreshCart) {
+          void twiggyApi.getCart(token).then(setCart).catch(() => {});
+        }
       } catch {
         if (typeof navigator !== 'undefined' && !navigator.onLine) {
           setBannerError('You appear to be offline. Live order updates paused.');
@@ -282,7 +290,31 @@ export default function GeniePage() {
         liveOrderId: order.id,
       };
       setMessages((prev) => {
-        const next = [...prev, confirmMsg];
+        const updated = prev.map((m) =>
+          m.role === 'assistant' &&
+          m.toolCalls?.some((t) => t.name === 'preview_order' && !t.isError) &&
+          !m.toolCalls.some((t) => t.name === 'place_order' && !t.isError)
+            ? {
+                ...m,
+                toolCalls: [
+                  ...m.toolCalls,
+                  {
+                    name: 'place_order',
+                    args: {},
+                    result: {
+                      id: order.id,
+                      status: order.status,
+                      total_amount: order.total_amount,
+                      payment_status: order.payment_status ?? 'PAID',
+                    },
+                    isError: false,
+                    durationMs: 0,
+                  },
+                ],
+              }
+            : m,
+        );
+        const next = [...updated, confirmMsg];
         void persistThread(activeThreadIdRef.current, next);
         return next;
       });
@@ -393,6 +425,7 @@ export default function GeniePage() {
               if (placedId && threadId) {
                 orderThreadMapRef.current[placedId] = threadId;
               }
+              setCart(null);
             }
             const last = finalMessages[finalMessages.length - 1];
             if (last?.role === 'assistant') {
@@ -807,7 +840,20 @@ export default function GeniePage() {
                   highValueConfirmed,
                   payment,
                 );
-                setOrders((prev) => [order, ...prev]);
+                if (activeThreadIdRef.current) {
+                  orderThreadMapRef.current[order.id] = activeThreadIdRef.current;
+                }
+                const orderWithEvent: OrderState = {
+                  ...order,
+                  events: order.events ?? [
+                    {
+                      status: 'PLACED',
+                      message: 'Order placed and sent to restaurant',
+                      created_at: order.created_at ?? new Date().toISOString(),
+                    },
+                  ],
+                };
+                setOrders((prev) => [orderWithEvent, ...prev]);
                 setCart(null);
                 void twiggyApi.getCart(token).then(setCart).catch(() => {});
                 pushNotification(
@@ -815,14 +861,40 @@ export default function GeniePage() {
                   `${order.restaurant.name} · ₹${order.total_amount}`,
                   'order',
                 );
-                setMessages((prev) => [
-                  ...prev,
-                  {
-                    role: 'assistant',
-                    content: `Order placed at **${order.restaurant.name}** (₹${order.total_amount}). Live delivery tracking is active below.`,
-                    liveOrderId: order.id,
-                  },
-                ]);
+                const confirmMsg: ChatMessage = {
+                  role: 'assistant',
+                  content: `Order placed at **${order.restaurant.name}** (₹${order.total_amount}). Live delivery tracking is active below.`,
+                  liveOrderId: order.id,
+                };
+                setMessages((prev) => {
+                  const updated = prev.map((m) =>
+                    m.role === 'assistant' &&
+                    m.toolCalls?.some((t) => t.name === 'preview_order' && !t.isError) &&
+                    !m.toolCalls.some((t) => t.name === 'place_order' && !t.isError)
+                      ? {
+                          ...m,
+                          toolCalls: [
+                            ...m.toolCalls,
+                            {
+                              name: 'place_order',
+                              args: {},
+                              result: {
+                                id: order.id,
+                                status: order.status,
+                                total_amount: order.total_amount,
+                                payment_status: order.payment_status ?? 'PAID',
+                              },
+                              isError: false,
+                              durationMs: 0,
+                            },
+                          ],
+                        }
+                      : m,
+                  );
+                  const next = [...updated, confirmMsg];
+                  void persistThread(activeThreadIdRef.current, next);
+                  return next;
+                });
               } catch (err) {
                 const msg = err instanceof Error ? err.message : 'Checkout failed';
                 showError(msg);

@@ -81,12 +81,17 @@ export default function OrdersPage() {
         return;
       }
       let hasActiveOrder = false;
+      let shouldRefreshCart = false;
       try {
         const d = await twiggyApi.getOrders(token);
         if (cancelled) return;
         for (const o of d.orders) {
           const prevStatus = prevStatuses.get(o.id);
+          if (hasSeededStatuses && !prevStatus) {
+            shouldRefreshCart = true;
+          }
           if (hasSeededStatuses && prevStatus && prevStatus !== o.status) {
+            if (o.status === 'DELIVERED') shouldRefreshCart = true;
             const latestEvent = o.events?.[o.events.length - 1];
             const msgText =
               latestEvent?.message ?? `Order is now ${o.status.replace(/_/g, ' ').toLowerCase()}`;
@@ -99,6 +104,9 @@ export default function OrdersPage() {
         }
         hasSeededStatuses = true;
         setOrders(d.orders);
+        if (shouldRefreshCart) {
+          void twiggyApi.getCart(token).then(setCart).catch(() => {});
+        }
       } catch {
         // keep polling quietly
       }
