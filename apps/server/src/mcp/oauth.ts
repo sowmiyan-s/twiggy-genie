@@ -111,7 +111,7 @@ function renderAuthorizePage(params: {
   <link rel="icon" href="/logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; }
     body {
@@ -155,7 +155,7 @@ function renderAuthorizePage(params: {
     }
     .topbar-badge img { width: 100%; height: 100%; object-fit: contain; }
     .topbar-title {
-      font-family: "Syne", "Plus Jakarta Sans", sans-serif;
+      font-family: "Outfit", "Plus Jakarta Sans", sans-serif;
       font-weight: 800;
       font-size: 24px;
       letter-spacing: -0.02em;
@@ -174,7 +174,7 @@ function renderAuthorizePage(params: {
     }
     .hero { display: none; color: #FFFFFF; padding-right: 24px; }
     .hero h2 {
-      font-family: "Syne", "Plus Jakarta Sans", sans-serif;
+      font-family: "Outfit", "Plus Jakarta Sans", sans-serif;
       font-size: 56px;
       font-weight: 800;
       line-height: 1.04;
@@ -226,7 +226,7 @@ function renderAuthorizePage(params: {
       letter-spacing: 0.02em;
     }
     h1 {
-      font-family: "Syne", "Plus Jakarta Sans", sans-serif;
+      font-family: "Outfit", "Plus Jakarta Sans", sans-serif;
       font-size: 22px;
       margin: 0 0 6px;
       font-weight: 800;

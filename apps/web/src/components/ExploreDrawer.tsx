@@ -5,6 +5,7 @@ import { ArrowLeft, Check, Clock, Flame, Heart, MapPin, Minus, Plus, Search, Sli
 import { twiggyApi } from '@/lib/api';
 import type { CartState, DishItem, RestaurantItem } from '@/types/twiggy';
 import { DietBadge } from './DietBadge';
+import { CardSkeletonGrid } from './LoadingEffects';
 import {
   FALLBACK_FOOD_IMAGE_URL,
   FALLBACK_RESTAURANT_IMAGE_URL,
@@ -270,7 +271,9 @@ export function ExploreDrawer({
             </div>
           )}
 
-          {menuLoading && <p role="status" className="text-sm text-zinc-600">Loading menu…</p>}
+          {menuLoading ? (
+            <CardSkeletonGrid count={6} aspectClass="aspect-[4/3] sm:aspect-[16/10]" />
+          ) : (
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
             {dishes.map((d) => {
               const isAdded = addedDishId === d.id;
@@ -290,9 +293,20 @@ export function ExploreDrawer({
                         onError={(e) => {
                           e.currentTarget.src = FALLBACK_FOOD_IMAGE_URL;
                         }}
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        className={`h-full w-full object-cover transition-transform duration-300 ${
+                          !selected.is_open || blockedByProfile
+                            ? 'grayscale-[65%] opacity-75'
+                            : 'group-hover:scale-105'
+                        }`}
                       />
                       <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/40 to-transparent" />
+                      {(!selected.is_open || blockedByProfile) && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/15">
+                          <span className="rounded-full bg-zinc-950/75 px-2.5 py-1 text-[10px] sm:text-xs font-semibold text-white backdrop-blur-xs shadow-xs">
+                            {!selected.is_open ? 'Currently Closed' : 'Unavailable'}
+                          </span>
+                        </div>
+                      )}
                       <span className="absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 inline-flex items-center gap-0.5 rounded-full bg-white/95 px-1.5 py-0.5 sm:px-2 text-[10px] sm:text-[11px] font-semibold text-zinc-800 shadow-xs backdrop-blur-xs">
                         <Flame className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-[#FF2E43]" /> {d.spice_level}/5
                       </span>
@@ -311,8 +325,8 @@ export function ExploreDrawer({
                       </p>
                     )}
                     {blockedByProfile && (
-                      <p className="text-[10px] sm:text-[11px] text-amber-800 font-medium mt-0.5">
-                        Not compatible with your diet/allergen profile
+                      <p className="text-[10px] sm:text-[11px] text-zinc-500 font-medium mt-0.5">
+                        Not suited for your dietary preferences
                       </p>
                     )}
                     </div>
@@ -347,20 +361,22 @@ export function ExploreDrawer({
                         type="button"
                         disabled={!selected.is_open || blockedByProfile}
                         onClick={() => handleAdd(d.id)}
-                        className={`px-3 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition ${
+                        className={`px-3 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition active:scale-[0.97] ${
                           isAdded
                             ? 'bg-emerald-700 text-white'
-                            : 'bg-[#FF2E43] hover:bg-[#E11D33] disabled:bg-zinc-100 disabled:text-zinc-400 text-white'
+                            : 'bg-[#FF2E43] hover:bg-[#E11D33] disabled:bg-zinc-100 disabled:text-zinc-500 disabled:cursor-not-allowed text-white'
                         }`}
                       >
-                        {isAdded ? <Check className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
-                        {!selected.is_open
-                          ? 'Closed'
-                          : blockedByProfile
-                            ? 'Blocked'
-                            : isAdded
-                              ? 'Added'
-                              : 'Add'}
+                        {!selected.is_open ? (
+                          'Closed'
+                        ) : blockedByProfile ? (
+                          'Unavailable'
+                        ) : (
+                          <>
+                            {isAdded ? <Check className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
+                            {isAdded ? 'Added' : 'Add'}
+                          </>
+                        )}
                       </button>
                     )}
                   </div>
@@ -368,6 +384,7 @@ export function ExploreDrawer({
               );
             })}
           </div>
+          )}
         </>
       ) : (
         <>
@@ -632,17 +649,7 @@ export function ExploreDrawer({
           {error ? (
             <p role="alert" className="text-sm text-red-700">{error}</p>
           ) : loading ? (
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4" aria-label="Loading restaurants">
-              {Array.from({ length: 6 }).map((_, idx) => (
-                <div key={idx} className="overflow-hidden rounded-xl sm:rounded-2xl border border-zinc-200/80 bg-white animate-pulse">
-                  <div className="aspect-[16/10] sm:aspect-[16/9] w-full bg-zinc-200" />
-                  <div className="p-2.5 sm:p-3.5 space-y-2">
-                    <div className="h-3.5 w-2/3 rounded bg-zinc-200" />
-                    <div className="h-3 w-1/2 rounded bg-zinc-100" />
-                  </div>
-                </div>
-              ))}
-            </div>
+            <CardSkeletonGrid count={6} />
           ) : restaurants.filter((r) => !favoritesOnly || Object.values(favorites).includes(r.id)).length === 0 ? (
             <p className="text-sm text-zinc-600">No matching restaurants found. Try another search or clear your filters.</p>
           ) : (
@@ -671,9 +678,18 @@ export function ExploreDrawer({
                           onError={(e) => {
                             e.currentTarget.src = FALLBACK_RESTAURANT_IMAGE_URL;
                           }}
-                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          className={`h-full w-full object-cover transition-transform duration-300 ${
+                            r.is_open ? 'group-hover:scale-105' : 'grayscale-[70%] opacity-75'
+                          }`}
                         />
                         <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/55 to-transparent" />
+                        {!r.is_open && (
+                          <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+                            <span className="rounded-full bg-zinc-950/80 px-2.5 py-1 text-[10px] sm:text-xs font-semibold text-white backdrop-blur-xs shadow-xs">
+                              Currently Closed
+                            </span>
+                          </div>
+                        )}
                         <span
                           className={`absolute top-1.5 left-1.5 sm:top-2.5 sm:left-2.5 text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded-full font-bold tracking-wide shadow-xs ${
                             r.is_open ? 'bg-emerald-600 text-white' : 'bg-zinc-900/80 text-white'

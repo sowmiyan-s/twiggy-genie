@@ -1,9 +1,24 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUp, Check, Copy, Flame, Mic, MicOff, RotateCcw, Trash2, User } from 'lucide-react';
+import {
+  ArrowUp,
+  Check,
+  Copy,
+  MessageSquare,
+  Mic,
+  MicOff,
+  PanelLeft,
+  Plus,
+  RotateCcw,
+  SquarePen,
+  Trash2,
+  User,
+  X,
+} from 'lucide-react';
 import type { CartState, ChatMessage, ChatThread, OrderState } from '@/types/twiggy';
 import { ToolCallCard } from './ToolCallCard';
+import { TypingWave } from './LoadingEffects';
 import { MarkdownText } from './MarkdownText';
 import { InChatDishCards } from './InChatDishCards';
 import { extractDishesFromTraces } from '@/lib/dishRecommendations';
@@ -62,6 +77,7 @@ export function ChatPanel({
   const [listening, setListening] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState('');
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [favorites, setFavorites] = useState<Record<string, string>>({});
   const [favoriteError, setFavoriteError] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
@@ -153,86 +169,171 @@ export function ChatPanel({
     }
   }
 
+  const activeThreadTitle =
+    threads.find((t) => t.id === activeThreadId)?.title || 'New Order Chat';
+
   return (
-    <section className="flex flex-col h-full min-h-0 bg-dot-grid">
-      {(messages.length > 0 || threads.length > 1) && (
-        <div className="shrink-0 px-4 sm:px-6 py-2 border-b border-zinc-200/70 bg-white/80 backdrop-blur-xs">
-          <div className="max-w-3xl mx-auto w-full flex items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2 min-w-0">
-            {!compact && <span className="hidden md:inline text-zinc-500 font-medium">Genie Order Assistant</span>}
-            {!compact && (
-              <button type="button" onClick={onExplore} className="rounded-lg px-2 py-1.5 text-[#FF2E43] font-semibold hover:bg-[#FFF1F2] cursor-pointer">Explore Menu</button>
-            )}
-            {threads.length > 0 && onSelectThread && (
-              <div className={`flex items-center gap-1.5 min-w-0 ${compact ? '' : 'xl:hidden'}`}>
-                <label htmlFor="mobile-thread-select" className="sr-only">
-                  Switch chat thread
-                </label>
-                <select
-                  id="mobile-thread-select"
-                  value={activeThreadId ?? ''}
-                  onChange={(e) => {
-                    const found = threads.find((t) => t.id === e.target.value);
-                    if (found) onSelectThread(found);
-                  }}
-                  className="max-w-[160px] truncate rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs font-medium text-zinc-800"
-                >
-                  {threads.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.title}
-                    </option>
-                  ))}
-                </select>
-                {threads.length > 1 && activeThreadId && onDeleteThread && (
-                  <button
-                    type="button"
-                    onClick={() => onDeleteThread(activeThreadId)}
-                    aria-label="Delete current chat"
-                    className="p-1 text-zinc-400 hover:text-red-600 cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                )}
+    <section className="flex flex-col h-full min-h-0 bg-dot-grid relative">
+      {/* ChatGPT-style mobile slide-out sidebar drawer */}
+      {!compact && mobileSidebarOpen && (
+        <>
+          <div
+            className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] xl:hidden"
+            onClick={() => setMobileSidebarOpen(false)}
+            aria-hidden="true"
+          />
+          <aside
+            aria-label="Mobile chat history"
+            className="fixed inset-y-0 left-0 z-50 w-72 max-w-[82vw] bg-[#F8F9FA] border-r border-zinc-200 shadow-xl flex flex-col xl:hidden"
+          >
+            <div className="h-14 px-4 border-b border-zinc-200 bg-white flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <img src="/logo.png" alt="Twiggy Genie" className="h-7 w-7 object-contain shrink-0" />
+                <span className="font-display font-bold text-sm text-zinc-900 truncate">
+                  Chat History
+                </span>
               </div>
+              <button
+                type="button"
+                onClick={() => setMobileSidebarOpen(false)}
+                aria-label="Close chat history"
+                className="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3 border-b border-zinc-200/80">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileSidebarOpen(false);
+                  onResetChat();
+                }}
+                className="w-full py-2.5 px-3 rounded-xl bg-[#FF2E43] hover:bg-[#E11D33] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer shadow-xs"
+              >
+                <Plus className="w-4 h-4" /> New chat
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-2.5 space-y-1">
+              {threads.length === 0 ? (
+                <p className="text-xs text-zinc-500 px-3 py-4 text-center">No chats yet.</p>
+              ) : (
+                threads.map((t) => {
+                  const isActive = t.id === activeThreadId;
+                  return (
+                    <div
+                      key={t.id}
+                      className={`flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm transition ${
+                        isActive
+                          ? 'bg-white text-[#FF2E43] font-semibold border border-zinc-200 shadow-2xs'
+                          : 'text-zinc-700 hover:bg-white/80 border border-transparent'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (onSelectThread) onSelectThread(t);
+                          setMobileSidebarOpen(false);
+                        }}
+                        className="flex-1 min-w-0 flex items-center gap-2 text-left cursor-pointer"
+                      >
+                        <MessageSquare className="w-4 h-4 shrink-0" />
+                        <span className="min-w-0 flex-1 truncate text-xs sm:text-sm">
+                          {t.title}
+                        </span>
+                      </button>
+                      {threads.length > 1 && onDeleteThread && (
+                        <button
+                          type="button"
+                          onClick={() => onDeleteThread(t.id)}
+                          aria-label={`Delete ${t.title}`}
+                          className="p-1.5 rounded-lg text-zinc-400 hover:text-red-600 hover:bg-red-50 cursor-pointer shrink-0"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </aside>
+        </>
+      )}
+
+      {/* ChatGPT-style top sub-bar: sidebar toggle + title + new chat */}
+      <div className="shrink-0 px-3 sm:px-6 py-2 border-b border-zinc-200/70 bg-white/90 backdrop-blur-xs">
+        <div className="max-w-3xl mx-auto w-full flex items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            {!compact && (
+              <button
+                type="button"
+                onClick={() => setMobileSidebarOpen(true)}
+                aria-label="Open chat history"
+                className="xl:hidden p-1.5 rounded-lg text-zinc-700 hover:bg-zinc-100 cursor-pointer shrink-0 transition"
+              >
+                <PanelLeft className="w-4 h-4" />
+              </button>
             )}
+            {!compact && (
+              <button
+                type="button"
+                onClick={onExplore}
+                className="hidden sm:inline-flex shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[#FF2E43] font-semibold hover:bg-[#FFF1F2] cursor-pointer transition"
+              >
+                Explore Menu
+              </button>
+            )}
+            <span className="xl:hidden text-xs font-semibold text-zinc-800 truncate">
+              {activeThreadTitle}
+            </span>
           </div>
           <button
             type="button"
             onClick={onResetChat}
-            className={`${compact ? 'inline-flex' : 'xl:hidden inline-flex'} items-center gap-1 text-zinc-600 hover:text-zinc-900 font-medium cursor-pointer shrink-0`}
+            aria-label="New chat"
+            className={`${compact ? 'inline-flex' : 'xl:hidden inline-flex'} items-center gap-1.5 rounded-full bg-zinc-100 hover:bg-zinc-200 px-2.5 py-1.5 text-zinc-800 font-semibold whitespace-nowrap cursor-pointer shrink-0 transition`}
           >
-            <RotateCcw className="w-3 h-3" /> New Chat
+            {compact ? <RotateCcw className="w-3 h-3" /> : <SquarePen className="w-3.5 h-3.5" />}
+            <span>New Chat</span>
           </button>
-          </div>
         </div>
-      )}
+      </div>
 
-      <div className={`flex-1 overflow-y-auto ${compact ? 'p-3' : 'p-4 sm:p-6'}`}>
+      <div className={`flex-1 overflow-y-auto ${compact ? 'p-3' : 'px-3 py-4 sm:p-6'}`}>
         <div className={`max-w-3xl mx-auto w-full ${compact ? 'space-y-3.5' : 'space-y-5'}`}>
         {favoriteError && <p role="alert" className="text-sm text-red-700">{favoriteError}</p>}
         {messages.length === 0 && (
-          <div className={`max-w-xl mx-auto text-center space-y-3 ${compact ? 'mt-3' : 'mt-8 sm:mt-14 space-y-4'}`}>
-            <div className={`${compact ? 'h-14 w-14' : 'h-16 w-16'} inline-flex rounded-2xl bg-[#FFF1F2] border border-red-200 items-center justify-center`}>
-              <img src="/logo.png" alt="Twiggy Genie" className={`${compact ? 'h-10 w-10' : 'h-12 w-12'} object-contain`} />
+          <div className={`max-w-xl mx-auto text-center space-y-4 ${compact ? 'mt-3' : 'mt-6 sm:mt-14'}`}>
+            <div className={`${compact ? 'h-12 w-12' : 'h-14 w-14'} inline-flex rounded-2xl bg-[#FFF1F2] border border-red-200/80 items-center justify-center`}>
+              <img src="/logo.png" alt="Twiggy Genie" className={`${compact ? 'h-8 w-8' : 'h-10 w-10'} object-contain`} />
             </div>
-            <h2 className={`${compact ? 'text-lg' : 'text-2xl'} font-bold tracking-tight text-zinc-900`}>
-              What would you like to order?
-            </h2>
-            <p className={`${compact ? 'text-xs' : 'text-sm'} text-zinc-600`}>
-              Tell Genie what you&apos;re craving, your budget, or spice level — we&apos;ll find
-              the best dishes near you and confirm before placing your order.
-            </p>
-            {!compact && (
-              <button type="button" onClick={onExplore} className="rounded-xl bg-[#FF2E43] px-4 py-3 text-sm font-semibold text-white cursor-pointer">Explore Menu</button>
-            )}
-            <div className="flex flex-wrap justify-center gap-2">
+            <div className="space-y-1.5">
+              <h2 className={`${compact ? 'text-lg' : 'text-xl sm:text-2xl'} font-display font-bold tracking-tight text-zinc-900`}>
+                What would you like to order?
+              </h2>
+              <p className={`${compact ? 'text-xs' : 'text-xs sm:text-sm'} text-zinc-500 max-w-md mx-auto`}>
+                Tell Genie your cravings, budget, or spice level — we&apos;ll find safe dishes and confirm before ordering.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-left pt-1">
               {[
-                'Spicy biryani under ₹350',
-                'Change my delivery city to Mumbai',
-                'Top-rated South Indian combos',
-                'Suggest a sweet dessert',
-              ].map((prompt) => (
-                <button key={prompt} type="button" onClick={() => onSend(prompt)} className="rounded-xl border border-zinc-200 bg-white hover:border-red-300 hover:bg-[#FFF1F2] px-3 py-2 text-xs text-zinc-700 transition cursor-pointer">{prompt}</button>
+                { title: 'Spicy biryani under ₹350', sub: 'Find top-rated picks nearby' },
+                { title: 'Change my delivery city to Mumbai', sub: 'Switch your location anytime' },
+                { title: 'Top-rated South Indian combos', sub: 'Dosa, idli & filter coffee' },
+                { title: 'Suggest a sweet dessert', sub: 'Gulab jamun, brownies & more' },
+              ].map((item) => (
+                <button
+                  key={item.title}
+                  type="button"
+                  onClick={() => onSend(item.title)}
+                  className="rounded-2xl border border-zinc-200/90 bg-white hover:border-[#FF2E43]/40 hover:bg-[#FFF1F2]/40 px-3.5 py-2.5 transition cursor-pointer"
+                >
+                  <p className="text-xs font-semibold text-zinc-900">{item.title}</p>
+                  <p className="text-[11px] text-zinc-500 mt-0.5">{item.sub}</p>
+                </button>
               ))}
             </div>
           </div>
@@ -300,20 +401,26 @@ export function ChatPanel({
               className={`group flex items-start gap-2.5 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}
             >
               <div
-                className={`h-7 w-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 border ${
+                className={`h-7 w-7 rounded-full flex items-center justify-center shrink-0 mt-0.5 border overflow-hidden ${
                   isUser
-                    ? 'bg-zinc-800 border-zinc-800 text-white'
-                    : 'bg-[#FFF1F2] border-red-200 text-[#FF2E43]'
+                    ? 'bg-zinc-900 border-zinc-900 text-white'
+                    : 'bg-[#FFF1F2] border-red-200/80 p-1'
                 }`}
               >
-                {isUser ? <User className="w-3.5 h-3.5" /> : <Flame className="w-3.5 h-3.5" />}
+                {isUser ? (
+                  <User className="w-3.5 h-3.5" />
+                ) : (
+                  <img src="/logo.png" alt="Twiggy Genie" className="h-full w-full object-contain" />
+                )}
               </div>
 
               <div className={`flex flex-col max-w-2xl w-full ${isUser ? 'items-end' : 'items-start'}`}>
                 {m.toolCalls && m.toolCalls.length > 0 && (
-                  <details className="mb-2 w-full text-xs text-zinc-600">
-                    <summary className="cursor-pointer py-1">Activity · {m.toolCalls.length} steps</summary>
-                    <div className="space-y-1.5">
+                  <details className="mb-1.5 w-full text-xs text-zinc-500">
+                    <summary className="cursor-pointer py-0.5 hover:text-zinc-800">
+                      Checked {m.toolCalls.length} {m.toolCalls.length === 1 ? 'step' : 'steps'}
+                    </summary>
+                    <div className="space-y-1.5 mt-1">
                     {m.toolCalls.map((tc, tIdx) => (
                       <ToolCallCard key={tIdx} trace={tc} />
                     ))}
@@ -322,10 +429,12 @@ export function ChatPanel({
                 )}
 
                 <div
-                  className={`rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                  className={`text-sm leading-relaxed ${
                     isUser
-                      ? 'bg-zinc-800 text-white shadow-xs rounded-tr-sm'
-                    : 'bg-white border border-zinc-200 text-zinc-900 shadow-xs rounded-tl-sm w-full min-w-0 break-words'
+                      ? 'rounded-3xl bg-zinc-900 text-white px-4 py-2.5 max-w-[85%]'
+                      : hasPreview && previewResult?.confirmation_id
+                        ? 'rounded-2xl bg-white border border-zinc-200 px-4 py-3 text-zinc-900 shadow-xs w-full min-w-0 break-words'
+                        : 'py-0.5 text-zinc-900 w-full min-w-0 break-words'
                   }`}
                 >
                   {isUser ? (
@@ -364,7 +473,7 @@ export function ChatPanel({
                   ) : visibleContent ? (
                     <MarkdownText content={visibleContent} />
                   ) : isStreaming && idx === messages.length - 1 ? (
-                    <span className="text-zinc-500">Finding the best options…</span>
+                    <TypingWave label="Finding the best options" />
                   ) : (
                     ''
                   )}
@@ -466,7 +575,7 @@ export function ChatPanel({
             id="chat-input"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask Genie in English or Hinglish…"
+            placeholder="Message Twiggy Genie…"
             className="flex-1 bg-transparent px-2 py-1.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none"
           />
           <button

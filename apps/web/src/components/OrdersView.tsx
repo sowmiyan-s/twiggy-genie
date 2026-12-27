@@ -80,6 +80,7 @@ function downloadOrderSummary(order: OrderState) {
 export function OrdersView({
   token,
   orders,
+  loading = false,
   onCancel,
   onReorder,
   onAskGenie,
@@ -87,6 +88,7 @@ export function OrdersView({
 }: {
   token: string;
   orders: OrderState[];
+  loading?: boolean;
   onCancel: (orderId: string) => Promise<void>;
   onReorder: (restaurantId: string, restaurantName: string, items: CartItem[]) => Promise<void>;
   onAskGenie: (orderId: string, restaurantName: string) => void;
@@ -240,7 +242,26 @@ export function OrdersView({
           ))}
         </div>
 
-        {sorted.length === 0 ? (
+        {loading && orders.length === 0 ? (
+          <div className="space-y-3 sm:space-y-4" aria-label="Loading orders">
+            {Array.from({ length: 4 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="rounded-2xl sm:rounded-3xl border border-zinc-200/80 bg-white p-3.5 sm:p-6 flex items-center justify-between gap-4"
+              >
+                <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
+                  <div className="h-12 w-12 sm:h-20 sm:w-20 rounded-xl sm:rounded-2xl shrink-0 skeleton-shimmer" />
+                  <div className="space-y-2 flex-1 min-w-0">
+                    <div className="h-4 w-40 max-w-full rounded skeleton-shimmer" />
+                    <div className="h-3 w-56 max-w-full rounded skeleton-shimmer" />
+                    <div className="h-3 w-28 rounded skeleton-shimmer" />
+                  </div>
+                </div>
+                <div className="h-7 w-20 rounded-full shrink-0 skeleton-shimmer" />
+              </div>
+            ))}
+          </div>
+        ) : sorted.length === 0 ? (
           <div className="rounded-3xl border border-zinc-200 bg-white p-10 sm:p-14 text-center space-y-4 shadow-2xs">
             <p className="text-sm font-medium text-zinc-600">No orders here yet.</p>
             <div className="flex flex-wrap items-center justify-center gap-2.5">

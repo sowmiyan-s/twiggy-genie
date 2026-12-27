@@ -13,6 +13,7 @@ import type {
 } from '@/types/twiggy';
 import { AuthScreen } from '@/components/AuthScreen';
 import { Header } from '@/components/Header';
+import { MobileBottomNav } from '@/components/MobileBottomNav';
 import { OrdersView } from '@/components/OrdersView';
 import { ProfileModal } from '@/components/ProfileModal';
 import { McpConnectModal } from '@/components/McpConnectModal';
@@ -22,6 +23,7 @@ export default function OrdersPage() {
   const [token, setToken] = useState('');
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [orders, setOrders] = useState<OrderState[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(true);
   const [cart, setCart] = useState<CartState | null>(null);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [bannerError, setBannerError] = useState('');
@@ -63,11 +65,13 @@ export default function OrdersPage() {
         setToken('');
       });
 
+    setOrdersLoading(true);
     twiggyApi.getCart(token).then(setCart).catch(() => {});
     twiggyApi
       .getOrders(token)
       .then((d) => setOrders(d.orders))
-      .catch((err) => setBannerError(err instanceof Error ? err.message : 'Unable to load orders'));
+      .catch((err) => setBannerError(err instanceof Error ? err.message : 'Unable to load orders'))
+      .finally(() => setOrdersLoading(false));
 
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -273,6 +277,7 @@ export default function OrdersPage() {
         <OrdersView
           token={token}
           orders={orders}
+          loading={ordersLoading}
           onCancel={handleCancelOrder}
           onReorder={handleReorder}
           onAskGenie={(orderId, restaurantName) => {
@@ -285,6 +290,15 @@ export default function OrdersPage() {
           onAskAdmin={handleAskAdmin}
         />
       </main>
+
+      <MobileBottomNav
+        activeTab="orders"
+        cartCount={cart?.items.reduce((sum, i) => sum + i.quantity, 0) ?? 0}
+        activeOrdersCount={activeOrdersCount}
+        onSelectChat={() => router.push('/')}
+        onSelectExplore={() => router.push('/?view=explore')}
+        onSelectCart={() => router.push('/?tab=cart')}
+      />
 
       <ProfileModal
         open={showProfileModal}

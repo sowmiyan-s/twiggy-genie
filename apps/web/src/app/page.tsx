@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
 import { AlertCircle, ShieldCheck } from 'lucide-react';
 import { API_URL, twiggyApi } from '@/lib/api';
 import type {
@@ -15,6 +14,7 @@ import type {
 } from '@/types/twiggy';
 import { AuthScreen } from '@/components/AuthScreen';
 import { Header } from '@/components/Header';
+import { MobileBottomNav } from '@/components/MobileBottomNav';
 import { ChatPanel } from '@/components/ChatPanel';
 import { ChatThreadsSidebar } from '@/components/ChatThreadsSidebar';
 import { CartPanel } from '@/components/CartPanel';
@@ -677,43 +677,6 @@ export default function GeniePage() {
         </div>
       )}
 
-      {/* Mobile Navigation Bar (customer-only tabs) */}
-      <div className={`lg:hidden shrink-0 grid border-b border-zinc-200 bg-white text-xs ${profile?.role === 'ADMIN' ? 'grid-cols-5' : 'grid-cols-4'}`}>
-        <button
-          type="button"
-          onClick={() => {
-            setActiveView('chat');
-            setMobileTab('main');
-          }}
-          className={`min-h-11 py-3 font-semibold ${mobileTab === 'main' && activeView === 'chat' ? 'text-[#FF2E43] border-b-2 border-[#FF2E43]' : 'text-zinc-500'}`}
-        >
-          Chat
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setActiveView('explore');
-            setMobileTab('main');
-          }}
-          className={`min-h-11 py-3 font-semibold ${mobileTab === 'main' && activeView === 'explore' ? 'text-[#FF2E43] border-b-2 border-[#FF2E43]' : 'text-zinc-500'}`}
-        >
-          Explore
-        </button>
-        <Link
-          href="/orders"
-          className="min-h-11 py-3 font-semibold text-center text-zinc-500 hover:text-[#FF2E43]"
-        >
-          Orders {activeOrders.length > 0 ? `(${activeOrders.length})` : ''}
-        </Link>
-        <button
-          type="button"
-          onClick={() => setMobileTab('cart')}
-          className={`min-h-11 py-3 font-semibold ${mobileTab === 'cart' ? 'text-[#FF2E43] border-b-2 border-[#FF2E43]' : 'text-zinc-500'}`}
-        >
-          Cart ({cart?.items.length ?? 0})
-        </button>
-      </div>
-
       {/* Main Workspace */}
       <main className="flex-1 min-h-0 flex overflow-hidden">
         <div
@@ -907,12 +870,44 @@ export default function GeniePage() {
       </main>
 
       {mobileTab === 'main' && !!cart?.items.length && (
-        <div className="lg:hidden shrink-0 border-t border-zinc-200 bg-white px-4 py-2">
-          <button type="button" onClick={() => setMobileTab('cart')} className="w-full rounded-xl bg-[#FF2E43] text-white py-3 font-semibold text-sm">
-            View cart · ₹{cart.total}
+        <div className="lg:hidden shrink-0 border-t border-zinc-200 bg-white/95 backdrop-blur-sm px-3 py-2 animate-fade-up">
+          <button
+            type="button"
+            onClick={() => setMobileTab('cart')}
+            className="w-full rounded-xl bg-[#FF2E43] hover:bg-[#E11D33] active:scale-[0.98] transition text-white px-4 py-2.5 font-semibold text-xs sm:text-sm flex items-center justify-between shadow-sm cursor-pointer"
+          >
+            <span>
+              {cart.items.reduce((sum, i) => sum + i.quantity, 0)}{' '}
+              {cart.items.reduce((sum, i) => sum + i.quantity, 0) === 1 ? 'item' : 'items'}
+              {cart.restaurant?.name ? ` · ${cart.restaurant.name}` : ''}
+            </span>
+            <span>View Cart · ₹{cart.total} →</span>
           </button>
         </div>
       )}
+
+      <MobileBottomNav
+        activeTab={
+          mobileTab === 'cart'
+            ? 'cart'
+            : activeView === 'explore'
+              ? 'explore'
+              : activeView === 'orders'
+                ? 'orders'
+                : 'chat'
+        }
+        cartCount={cart?.items.reduce((sum, i) => sum + i.quantity, 0) ?? 0}
+        activeOrdersCount={activeOrders.length}
+        onSelectChat={() => {
+          setActiveView('chat');
+          setMobileTab('main');
+        }}
+        onSelectExplore={() => {
+          setActiveView('explore');
+          setMobileTab('main');
+        }}
+        onSelectCart={() => setMobileTab('cart')}
+      />
 
       {activeView === 'explore' && mobileTab === 'main' && (
         <ExploreChatPopup

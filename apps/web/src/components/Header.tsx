@@ -44,69 +44,114 @@ export function Header({
   const [menuOpen, setMenuOpen] = useState(false);
 
   const navItemClass = (active: boolean) =>
-    `px-3 py-1.5 rounded-lg text-sm font-medium inline-flex items-center gap-1.5 transition cursor-pointer ${
+    `px-4 py-1.5 rounded-full text-sm inline-flex items-center gap-2 transition cursor-pointer ${
       active
-        ? 'bg-[#FFF1F2] text-[#FF2E43] font-semibold'
-        : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100'
+        ? 'bg-white text-zinc-900 font-semibold shadow-xs'
+        : 'text-zinc-600 hover:text-zinc-900 font-medium'
     }`;
 
+  const initials = (profile?.name || 'U')
+    .split(/\s+/)
+    .map((p) => p[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+
   return (
-    <header className="h-14 sm:h-16 shrink-0 border-b border-zinc-200 px-3 sm:px-6 flex items-center justify-between bg-white z-20 gap-2 sm:gap-3">
-      {/* Left: Brand + Primary Navigation */}
-      <div className="flex items-center gap-2 sm:gap-6 min-w-0">
+    <header className="h-14 sm:h-16 shrink-0 border-b border-zinc-200/90 px-3 sm:px-6 flex items-center justify-between bg-white/95 backdrop-blur-sm z-20 gap-3">
+      {/* Left: Brand + Desktop Location Selector */}
+      <div className="flex items-center gap-3 sm:gap-4 min-w-0">
         <button
           type="button"
           onClick={() => onChangeView('chat')}
-          className="flex items-center gap-1.5 sm:gap-2.5 shrink-0 cursor-pointer"
+          className="flex items-center gap-2 sm:gap-2.5 shrink-0 cursor-pointer"
         >
-          <img src="/logo.png" alt="Twiggy Genie" className="h-8 w-8 sm:h-10 sm:w-10 object-contain" />
+          <img src="/logo.png" alt="Twiggy Genie" className="h-8 w-8 sm:h-9 sm:w-9 object-contain" />
           <span className="font-display font-extrabold text-base sm:text-xl tracking-tight text-zinc-900 whitespace-nowrap">
             Twiggy<span className="hidden sm:inline"> Genie</span>
           </span>
         </button>
 
-        <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => onChangeView('chat')}
-            className={navItemClass(activeView === 'chat')}
-          >
-            <MessageSquare className="w-4 h-4" />
-            Chat
-          </button>
-          <button
-            type="button"
-            onClick={() => onChangeView('explore')}
-            className={navItemClass(activeView === 'explore')}
-          >
-            <Store className="w-4 h-4" />
-            Explore
-          </button>
-          <Link href="/orders" className={navItemClass(activeView === 'orders')}>
-            <Package className="w-4 h-4" />
-            Orders
-            {activeOrdersCount > 0 && (
-              <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-[#FF2E43] text-white text-xs font-semibold leading-none tabular-nums">
-                {activeOrdersCount}
+        {profile && (
+          <>
+            <span className="hidden lg:block h-6 w-px bg-zinc-200 shrink-0" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={onOpenProfile}
+              title={`Delivering to ${profile.address}`}
+              className="hidden lg:inline-flex items-center gap-2 px-2.5 py-1 rounded-xl hover:bg-zinc-50 text-left transition cursor-pointer max-w-[210px]"
+            >
+              <span className="h-7 w-7 rounded-full bg-[#FFF1F2] text-[#FF2E43] flex items-center justify-center shrink-0">
+                <MapPin className="w-3.5 h-3.5" />
               </span>
-            )}
-          </Link>
-        </nav>
+              <span className="min-w-0 leading-tight">
+                <span className="block text-[10px] font-medium text-zinc-400 uppercase tracking-wider">
+                  Deliver to
+                </span>
+                <span className="block text-xs font-semibold text-zinc-900 truncate">
+                  {profile.city}
+                </span>
+              </span>
+              <ChevronDown className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+            </button>
+          </>
+        )}
       </div>
 
-      {/* Right: City + Notifications + Account */}
-      <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+      {/* Center: Segmented Navigation (Desktop) */}
+      <nav
+        aria-label="Primary navigation"
+        className="hidden lg:flex items-center gap-1 rounded-full bg-zinc-100/90 border border-zinc-200/70 p-1"
+      >
+        <button
+          type="button"
+          onClick={() => onChangeView('chat')}
+          className={navItemClass(activeView === 'chat')}
+        >
+          <MessageSquare className={`w-4 h-4 ${activeView === 'chat' ? 'text-[#FF2E43]' : ''}`} />
+          Chat
+        </button>
+        <button
+          type="button"
+          onClick={() => onChangeView('explore')}
+          className={navItemClass(activeView === 'explore')}
+        >
+          <Store className={`w-4 h-4 ${activeView === 'explore' ? 'text-[#FF2E43]' : ''}`} />
+          Explore
+        </button>
+        <Link href="/orders" className={navItemClass(activeView === 'orders')}>
+          <Package className={`w-4 h-4 ${activeView === 'orders' ? 'text-[#FF2E43]' : ''}`} />
+          Orders
+          {activeOrdersCount > 0 && (
+            <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-[#FF2E43] text-white text-[11px] font-semibold leading-none tabular-nums">
+              {activeOrdersCount}
+            </span>
+          )}
+        </Link>
+      </nav>
+
+      {/* Right: Mobile City + Connect AI + Notifications + Account */}
+      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
         {profile && (
           <button
             type="button"
             onClick={onOpenProfile}
             title={`Delivering to ${profile.address}`}
-            className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg border border-zinc-200 hover:bg-zinc-50 text-xs sm:text-sm transition cursor-pointer max-w-[115px] sm:max-w-[200px]"
+            className="lg:hidden inline-flex items-center gap-1 px-2 py-1.5 rounded-full border border-zinc-200 hover:bg-zinc-50 text-xs transition cursor-pointer max-w-[115px]"
           >
-            <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FF2E43] shrink-0" />
+            <MapPin className="w-3.5 h-3.5 text-[#FF2E43] shrink-0" />
             <span className="font-medium text-zinc-900 truncate">{profile.city}</span>
           </button>
         )}
+
+        <button
+          type="button"
+          onClick={onOpenMcp}
+          className="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-zinc-200 bg-white hover:border-[#FF2E43]/40 hover:bg-[#FFF1F2]/60 text-xs font-semibold text-zinc-700 transition cursor-pointer"
+        >
+          <Plug className="w-3.5 h-3.5 text-[#FF2E43]" />
+          Connect AI
+        </button>
 
         <NotificationCenter
           notifications={notifications}
@@ -120,15 +165,15 @@ export function Header({
             onClick={() => setMenuOpen((v) => !v)}
             aria-expanded={menuOpen}
             aria-haspopup="menu"
-            className="inline-flex items-center gap-1 sm:gap-2 px-1.5 sm:px-2.5 py-1.5 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-50 text-sm font-medium text-zinc-900 cursor-pointer"
+            className="inline-flex items-center gap-1.5 sm:gap-2 pl-1.5 pr-2 sm:pr-2.5 py-1 rounded-full border border-zinc-200 bg-white hover:bg-zinc-50 text-sm font-medium text-zinc-900 cursor-pointer transition"
           >
-            <span className="h-6 w-6 rounded-full bg-[#FFF1F2] text-[#FF2E43] flex items-center justify-center">
-              <User className="w-4 h-4" />
+            <span className="h-7 w-7 rounded-full bg-[#FFF1F2] text-[#FF2E43] text-xs font-bold flex items-center justify-center">
+              {initials || <User className="w-4 h-4" />}
             </span>
-            <span className="hidden sm:inline max-w-[110px] truncate">
+            <span className="hidden sm:inline max-w-[110px] truncate text-xs font-semibold">
               {profile?.name || 'Account'}
             </span>
-            <ChevronDown className="w-4 h-4 text-zinc-500" />
+            <ChevronDown className="w-3.5 h-3.5 text-zinc-500" />
           </button>
 
           {menuOpen && (
