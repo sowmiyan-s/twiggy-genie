@@ -108,6 +108,15 @@ function renderAuthorizePage(params: {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Authorize ${escapeHtml(params.clientName)} — Twiggy Genie</title>
+  <meta name="description" content="Sign in to Twiggy Genie to authorize ${escapeHtml(params.clientName)} for smart food ordering with dietary care." />
+  <meta name="theme-color" content="#FF2E43" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Twiggy Genie" />
+  <meta property="og:title" content="Connect ${escapeHtml(params.clientName)} — Twiggy Genie" />
+  <meta property="og:description" content="Authorize ${escapeHtml(params.clientName)} to search menus, respect your dietary profile, and place orders." />
+  <meta property="og:image" content="/login-bg.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="/login-bg.jpg" />
   <link rel="icon" href="/logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
