@@ -80,7 +80,7 @@ export function InChatOrderCard({
   }
 
   return (
-    <div className="mt-2.5 w-full max-w-2xl rounded-2xl border border-emerald-200/80 bg-white p-4 shadow-xs space-y-3">
+    <div className="mt-2.5 w-full max-w-2xl rounded-xl sm:rounded-2xl border border-emerald-200/80 bg-white p-3 sm:p-4 shadow-xs space-y-2.5 sm:space-y-3">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>

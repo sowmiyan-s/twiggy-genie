@@ -65,7 +65,7 @@ export function AuthScreen({
   }
 
   return (
-    <main className="relative min-h-dvh w-full overflow-hidden bg-[#8B111C] flex items-center justify-center p-5 sm:p-8 lg:p-14">
+    <main className="relative min-h-dvh w-full overflow-hidden bg-[#8B111C] flex items-center justify-center p-4 sm:p-8 lg:p-14">
       {/* Full-bleed vibrant chili background */}
       <div className="absolute inset-0">
         <img
@@ -81,11 +81,11 @@ export function AuthScreen({
       </div>
 
       {/* Top-left brand mark */}
-      <div className="absolute top-6 left-6 sm:top-8 sm:left-10 z-20 flex items-center gap-3">
-        <div className="h-11 w-11 rounded-xl bg-white p-1.5 shadow-xs flex items-center justify-center">
+      <div className="absolute top-4 left-4 sm:top-8 sm:left-10 z-20 flex items-center gap-2.5 sm:gap-3">
+        <div className="h-9 w-9 sm:h-11 sm:w-11 rounded-xl bg-white p-1.5 shadow-xs flex items-center justify-center">
           <img src="/logo.png" alt="Twiggy Genie" className="h-full w-full object-contain" />
         </div>
-        <span className="font-display font-extrabold text-2xl tracking-tight text-white drop-shadow-xs">Twiggy Genie</span>
+        <span className="font-display font-extrabold text-xl sm:text-2xl tracking-tight text-white drop-shadow-xs">Twiggy Genie</span>
       </div>
 
       {/* Content layout: left editorial copy + right floating card */}
@@ -102,7 +102,7 @@ export function AuthScreen({
 
         {/* Right floating auth card */}
         <section className="lg:col-span-5 flex justify-center lg:justify-end">
-          <div className="w-full max-w-[400px] rounded-3xl bg-white/95 backdrop-blur-sm border border-white/60 p-6 sm:p-7 shadow-md text-zinc-900">
+          <div className="w-full max-w-[400px] rounded-2xl sm:rounded-3xl bg-white/95 backdrop-blur-sm border border-white/60 p-5 sm:p-7 shadow-md text-zinc-900">
             {/* Centered logo badge */}
             <div className="flex justify-center mb-3">
               <div className="h-14 w-14 rounded-2xl bg-[#FFF1F2] flex items-center justify-center">

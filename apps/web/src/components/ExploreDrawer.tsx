@@ -168,7 +168,7 @@ export function ExploreDrawer({
   }
 
   return (
-    <div className="flex flex-col h-full bg-dot-grid p-4 sm:p-6 space-y-4 overflow-y-auto">
+    <div className="flex flex-col h-full bg-dot-grid p-3 sm:p-6 space-y-3 sm:space-y-4 overflow-y-auto">
       {selected ? (
         <>
           <button
@@ -182,8 +182,8 @@ export function ExploreDrawer({
             <ArrowLeft className="w-3.5 h-3.5" /> Back to restaurants
           </button>
 
-          <section aria-label={`${selected.name} restaurant details`} className="shrink-0 overflow-hidden rounded-3xl border border-zinc-200/80 bg-white shadow-sm">
-            <div className="relative h-40 sm:h-48 bg-zinc-100">
+          <section aria-label={`${selected.name} restaurant details`} className="shrink-0 overflow-hidden rounded-2xl sm:rounded-3xl border border-zinc-200/80 bg-white shadow-sm">
+            <div className="relative h-28 sm:h-44 bg-zinc-100">
               <img
                 src={getRestaurantImageUrl(selected.name, selected.cuisine, selected.id)}
                 alt={`${selected.name} restaurant`}
@@ -208,8 +208,8 @@ export function ExploreDrawer({
                 </span>
               </div>
             </div>
-            <div className="px-4 py-3.5 sm:px-5">
-              <h2 className="text-lg sm:text-xl font-bold tracking-tight text-zinc-900">
+            <div className="px-3.5 py-2.5 sm:px-5 sm:py-3.5">
+              <h2 className="text-base sm:text-xl font-bold tracking-tight text-zinc-900">
                 {selected.name}
               </h2>
               <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-600">
@@ -271,7 +271,7 @@ export function ExploreDrawer({
           )}
 
           {menuLoading && <p role="status" className="text-sm text-zinc-600">Loading menu…</p>}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
             {dishes.map((d) => {
               const isAdded = addedDishId === d.id;
               const inCart = cart?.items.find((i) => i.dish_id === d.id);
@@ -279,10 +279,10 @@ export function ExploreDrawer({
               return (
                 <div
                   key={d.id}
-                  className="group overflow-hidden rounded-2xl border border-zinc-200/90 bg-white flex flex-col justify-between shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:border-red-200 transition-all duration-200"
+                  className="group overflow-hidden rounded-xl sm:rounded-2xl border border-zinc-200/90 bg-white flex flex-col justify-between shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:border-red-200 transition-all duration-200"
                 >
                   <div>
-                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-zinc-100">
+                    <div className="relative aspect-[4/3] sm:aspect-[16/10] w-full overflow-hidden bg-zinc-100">
                       <img
                         src={getDishImageUrl(d.name, d.id, selected.cuisine)}
                         alt={d.name}
@@ -292,34 +292,34 @@ export function ExploreDrawer({
                         }}
                         className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
-                      <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/45 to-transparent" />
-                      <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-0.5 rounded-full bg-white/95 px-2 py-0.5 text-[11px] font-semibold text-zinc-800 shadow-xs backdrop-blur-xs">
-                        <Flame className="w-3 h-3 text-[#FF2E43]" /> {d.spice_level}/5
+                      <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/40 to-transparent" />
+                      <span className="absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 inline-flex items-center gap-0.5 rounded-full bg-white/95 px-1.5 py-0.5 sm:px-2 text-[10px] sm:text-[11px] font-semibold text-zinc-800 shadow-xs backdrop-blur-xs">
+                        <Flame className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-[#FF2E43]" /> {d.spice_level}/5
                       </span>
                     </div>
-                    <div className="p-3.5 pb-0">
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="p-2.5 pb-0 sm:p-3.5 sm:pb-0">
+                    <div className="flex items-center justify-between gap-1 sm:gap-2">
                       <DietBadge vegType={d.veg_type} jainFriendly={d.jain_friendly} />
-                      <button type="button" disabled={favoriteBusy} onClick={() => void toggleFavorite(d.id, selected.id)} aria-label={favorites[d.id] ? `Remove ${d.name} from favorites` : `Save ${d.name} to favorites`} aria-pressed={!!favorites[d.id]} className="p-1.5 rounded-full text-[#FF2E43] hover:bg-[#FFF1F2] transition cursor-pointer">
-                        <Heart size={17} fill={favorites[d.id] ? 'currentColor' : 'none'} />
+                      <button type="button" disabled={favoriteBusy} onClick={() => void toggleFavorite(d.id, selected.id)} aria-label={favorites[d.id] ? `Remove ${d.name} from favorites` : `Save ${d.name} to favorites`} aria-pressed={!!favorites[d.id]} className="p-1 sm:p-1.5 rounded-full text-[#FF2E43] hover:bg-[#FFF1F2] transition cursor-pointer">
+                        <Heart size={15} fill={favorites[d.id] ? 'currentColor' : 'none'} />
                       </button>
                     </div>
-                    <p className="text-sm font-semibold text-zinc-900 mt-1.5 leading-snug">{d.name}</p>
+                    <p className="text-xs sm:text-sm font-semibold text-zinc-900 mt-1 sm:mt-1.5 leading-snug line-clamp-2">{d.name}</p>
                     {d.allergens.length > 0 && (
-                      <p className="text-[11px] text-red-700 mt-0.5">
+                      <p className="text-[10px] sm:text-[11px] text-red-700 mt-0.5 line-clamp-1">
                         Contains: {d.allergens.join(', ')}
                       </p>
                     )}
                     {blockedByProfile && (
-                      <p className="text-[11px] text-amber-800 font-medium mt-0.5">
+                      <p className="text-[10px] sm:text-[11px] text-amber-800 font-medium mt-0.5">
                         Not compatible with your diet/allergen profile
                       </p>
                     )}
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between mx-3.5 mb-3.5 pt-2.5 mt-3 border-t border-zinc-100">
-                    <span className="text-sm font-bold text-zinc-900">₹{d.price}</span>
+                  <div className="flex items-center justify-between mx-2.5 mb-2.5 sm:mx-3.5 sm:mb-3.5 pt-2 mt-2 sm:pt-2.5 sm:mt-3 border-t border-zinc-100">
+                    <span className="text-xs sm:text-sm font-bold text-zinc-900">₹{d.price}</span>
                     {inCart && selected.is_open && !blockedByProfile ? (
                       <div className="inline-flex items-center gap-1.5 bg-[#F4F4F5] rounded-full px-2 py-1">
                         <button
@@ -632,14 +632,13 @@ export function ExploreDrawer({
           {error ? (
             <p role="alert" className="text-sm text-red-700">{error}</p>
           ) : loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" aria-label="Loading restaurants">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4" aria-label="Loading restaurants">
               {Array.from({ length: 6 }).map((_, idx) => (
-                <div key={idx} className="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white animate-pulse">
-                  <div className="aspect-[16/9] w-full bg-zinc-200" />
-                  <div className="p-3.5 space-y-2.5">
-                    <div className="h-4 w-2/3 rounded bg-zinc-200" />
+                <div key={idx} className="overflow-hidden rounded-xl sm:rounded-2xl border border-zinc-200/80 bg-white animate-pulse">
+                  <div className="aspect-[16/10] sm:aspect-[16/9] w-full bg-zinc-200" />
+                  <div className="p-2.5 sm:p-3.5 space-y-2">
+                    <div className="h-3.5 w-2/3 rounded bg-zinc-200" />
                     <div className="h-3 w-1/2 rounded bg-zinc-100" />
-                    <div className="h-3 w-1/3 rounded bg-zinc-100" />
                   </div>
                 </div>
               ))}
@@ -652,7 +651,7 @@ export function ExploreDrawer({
                 Showing {restaurants.filter((r) => !favoritesOnly || Object.values(favorites).includes(r.id)).length} restaurants in {selectedCity} · filtered for{' '}
                 <span className="font-semibold uppercase text-emerald-700">{diet ?? 'veg'}</span>
               </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
               {restaurants
                 .filter((r) => !favoritesOnly || Object.values(favorites).includes(r.id))
                 .map((r) => {
@@ -662,9 +661,9 @@ export function ExploreDrawer({
                       key={r.id}
                       type="button"
                       onClick={() => openMenu(r)}
-                      className="group w-full text-left overflow-hidden rounded-2xl border border-zinc-200/90 bg-white shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:border-[#FF2E43]/70 transition-all duration-200 cursor-pointer flex flex-col"
+                      className="group w-full text-left overflow-hidden rounded-xl sm:rounded-2xl border border-zinc-200/90 bg-white shadow-xs hover:shadow-md hover:-translate-y-0.5 hover:border-[#FF2E43]/70 transition-all duration-200 cursor-pointer flex flex-col"
                     >
-                      <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-100">
+                      <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full overflow-hidden bg-zinc-100">
                         <img
                           src={getRestaurantImageUrl(r.name, r.cuisine, r.id)}
                           alt={r.name}
@@ -674,29 +673,29 @@ export function ExploreDrawer({
                           }}
                           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />
-                        <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/55 to-transparent" />
+                        <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/55 to-transparent" />
                         <span
-                          className={`absolute top-2.5 left-2.5 text-[10px] px-2 py-0.5 rounded-full font-bold tracking-wide shadow-xs ${
+                          className={`absolute top-1.5 left-1.5 sm:top-2.5 sm:left-2.5 text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 rounded-full font-bold tracking-wide shadow-xs ${
                             r.is_open ? 'bg-emerald-600 text-white' : 'bg-zinc-900/80 text-white'
                           }`}
                         >
                           {r.is_open ? 'OPEN' : 'CLOSED'}
                         </span>
-                        <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/95 text-xs text-zinc-900 font-bold shadow-xs backdrop-blur-xs">
-                          <Star className="w-3 h-3 fill-amber-500 text-amber-500" /> {r.rating}
+                        <span className="absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 inline-flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-0.5 rounded-full bg-white/95 text-[10px] sm:text-xs text-zinc-900 font-bold shadow-xs backdrop-blur-xs">
+                          <Star className="w-2.5 h-2.5 sm:w-3 sm:h-3 fill-amber-500 text-amber-500" /> {r.rating}
                         </span>
-                        <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/55 text-[11px] font-medium text-white backdrop-blur-xs">
-                          <Clock className="w-3 h-3" /> {r.eta_minutes} min
+                        <span className="absolute bottom-1.5 left-1.5 sm:bottom-2.5 sm:left-2.5 inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-full bg-black/55 text-[10px] sm:text-[11px] font-medium text-white backdrop-blur-xs">
+                          <Clock className="w-2.5 h-2.5 sm:w-3 sm:h-3" /> {r.eta_minutes}m
                         </span>
                         {hasFav && (
-                          <span className="absolute bottom-2.5 right-2.5 inline-flex items-center justify-center h-6 w-6 rounded-full bg-white/95 text-[#FF2E43] shadow-xs">
-                            <Heart className="w-3.5 h-3.5 fill-current" />
+                          <span className="absolute bottom-1.5 right-1.5 sm:bottom-2.5 sm:right-2.5 inline-flex items-center justify-center h-5 w-5 sm:h-6 sm:w-6 rounded-full bg-white/95 text-[#FF2E43] shadow-xs">
+                            <Heart className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-current" />
                           </span>
                         )}
                       </div>
-                      <div className="p-3.5">
+                      <div className="p-2.5 sm:p-3.5">
                         <div className="flex items-start justify-between gap-2">
-                          <h3 className="font-semibold text-sm text-zinc-900 truncate group-hover:text-[#FF2E43] transition-colors">
+                          <h3 className="font-semibold text-xs sm:text-sm text-zinc-900 truncate group-hover:text-[#FF2E43] transition-colors">
                             {r.name}
                           </h3>
                           {typeof r.min_price === 'number' && (

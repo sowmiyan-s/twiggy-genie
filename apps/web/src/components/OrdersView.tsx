@@ -189,8 +189,8 @@ export function OrdersView({
   });
 
   return (
-    <div className="flex flex-col h-full bg-[var(--bg-app,#F8F7F4)] p-4 sm:p-8 overflow-y-auto">
-      <div className="max-w-4xl w-full mx-auto space-y-6">
+    <div className="flex flex-col h-full bg-[var(--bg-app,#F8F7F4)] p-3 sm:p-8 overflow-y-auto">
+      <div className="max-w-4xl w-full mx-auto space-y-4 sm:space-y-6">
         {/* Clean Header */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -283,7 +283,7 @@ export function OrdersView({
               return (
                 <article
                   key={order.id}
-                  className={`rounded-3xl border bg-white transition-all duration-200 overflow-hidden ${
+                  className={`rounded-2xl sm:rounded-3xl border bg-white transition-all duration-200 overflow-hidden ${
                     isExpanded
                       ? 'border-[var(--accent-primary,#FF2E43)]/40 shadow-lg'
                       : 'border-zinc-200/90 shadow-xs hover:border-zinc-300 hover:shadow-md'
@@ -297,7 +297,7 @@ export function OrdersView({
                     className="w-full text-left p-3.5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 cursor-pointer"
                   >
                     <div className="flex items-center gap-3 sm:gap-4 min-w-0 w-full">
-                      <div className="relative h-14 w-14 sm:h-20 sm:w-20 rounded-2xl overflow-hidden bg-zinc-100 shrink-0 border border-zinc-200/70">
+                      <div className="relative h-12 w-12 sm:h-20 sm:w-20 rounded-xl sm:rounded-2xl overflow-hidden bg-zinc-100 shrink-0 border border-zinc-200/70">
                         <img
                           src={
                             leadItem?.image_url ||
