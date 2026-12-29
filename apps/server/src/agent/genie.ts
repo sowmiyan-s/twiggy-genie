@@ -26,6 +26,7 @@ import { getCityCoordinates, sanitizeUntrustedText } from '@twiggy/shared';
 import { toAuthUser } from '../services/auth';
 import { hasOrderConfirmation } from './orderConfirmation';
 import { checkAddBudget, checkUpdateBudget, finishOrderPreview } from './orderFlow';
+import { summarizeToolTraces } from './toolSummary';
 
 export interface ToolCallTrace {
   name: string;
@@ -398,9 +399,12 @@ export async function runGenieTurn(user: AuthUser, messages: CoreMessage[]) {
         continue;
       }
       const previewMessage = await finishOrderPreview(user, messages, traces);
+      const baseText = result.text.trim()
+        ? result.text
+        : summarizeToolTraces(traces, user, { skipPreview: Boolean(previewMessage) });
       const cart = await viewCart(user);
       return {
-        text: result.text + previewMessage,
+        text: baseText + previewMessage,
         toolCalls: traces,
         cart,
         usage: {
@@ -411,7 +415,18 @@ export async function runGenieTurn(user: AuthUser, messages: CoreMessage[]) {
       };
     } catch (err) {
       console.warn('Genie model candidate failed:', err instanceof Error ? err.message : err);
-      if (traces.length) break;
+      if (traces.length) {
+        const previewMessage = await finishOrderPreview(user, messages, traces);
+        const fallbackSummary = summarizeToolTraces(traces, user, { skipPreview: Boolean(previewMessage) });
+        const cart = await viewCart(user);
+        return {
+          text: (fallbackSummary + previewMessage) || getUnavailableFallbackMessage(),
+          toolCalls: traces,
+          cart,
+          usage: { promptTokens: 0, completionTokens: 0 },
+          latencyMs: Date.now() - start,
+        };
+      }
       // Try next configured model
     }
   }
@@ -459,6 +474,10 @@ export async function streamGenieTurn(
       }
       if (streamedAny || traces.length > 0) {
         const previewMessage = await finishOrderPreview(user, messages, traces, (trace) => emit('tool', trace));
+        if (!streamedAny) {
+          const fallbackSummary = summarizeToolTraces(traces, user, { skipPreview: Boolean(previewMessage) });
+          if (fallbackSummary) emit('text', { delta: fallbackSummary });
+        }
         if (previewMessage) emit('text', { delta: previewMessage });
         const cart = await viewCart(user);
         emit('done', { toolCalls: traces, cart, latencyMs: Date.now() - start });
@@ -467,7 +486,15 @@ export async function streamGenieTurn(
     } catch (err) {
       console.warn('Genie stream model candidate failed:', err instanceof Error ? err.message : err);
       if (traces.length || streamedAny) {
-        emit('text', { delta: ' The response was interrupted. Check the current cart or order before retrying.' });
+        if (streamedAny) {
+          emit('text', { delta: ' The response was interrupted. Check the current cart or order before retrying.' });
+          emit('done', { toolCalls: traces, cart: await viewCart(user), latencyMs: Date.now() - start });
+          return;
+        }
+        const previewMessage = await finishOrderPreview(user, messages, traces, (trace) => emit('tool', trace));
+        const fallbackSummary = summarizeToolTraces(traces, user, { skipPreview: Boolean(previewMessage) });
+        const text = fallbackSummary + previewMessage;
+        if (text) emit('text', { delta: text });
         emit('done', { toolCalls: traces, cart: await viewCart(user), latencyMs: Date.now() - start });
         return;
       }
