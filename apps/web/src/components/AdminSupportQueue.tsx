@@ -4,24 +4,52 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { twiggyApi } from '@/lib/api';
 import type { SupportTicket } from '@/types/twiggy';
 
-export function AdminSupportQueue({ token, refreshKey }: { token: string; refreshKey: number }) {
+export function AdminSupportQueue({
+  token,
+  refreshKey,
+  currentAdminId,
+}: {
+  token: string;
+  refreshKey: number;
+  currentAdminId?: string;
+}) {
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
-  const [adminId, setAdminId] = useState('');
+  const [adminId, setAdminId] = useState(currentAdminId ?? '');
   const [filter, setFilter] = useState<'OPEN' | 'IN_PROGRESS' | 'RESOLVED'>('OPEN');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [data, profile] = await Promise.all([twiggyApi.getSupportTickets(token), twiggyApi.getProfile(token)]);
-      setTickets(data.tickets);
-      setAdminId(profile.id);
-      setError('');
-    } catch (err) { setError(err instanceof Error ? err.message : 'Could not load support queue'); }
-    finally { setLoading(false); }
-  }, [token]);
-  useEffect(() => { void load(); }, [load, refreshKey]);
+
+  useEffect(() => {
+    if (currentAdminId) {
+      setAdminId(currentAdminId);
+      return;
+    }
+    twiggyApi
+      .getProfile(token)
+      .then((profile) => setAdminId(profile.id))
+      .catch(() => {});
+  }, [token, currentAdminId]);
+
+  const load = useCallback(
+    async (silent = false) => {
+      if (!silent) setLoading(true);
+      try {
+        const data = await twiggyApi.getSupportTickets(token);
+        setTickets(data.tickets);
+        setError('');
+      } catch (err) {
+        if (!silent) setError(err instanceof Error ? err.message : 'Could not load support queue');
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [token],
+  );
+
+  useEffect(() => {
+    void load(refreshKey > 0);
+  }, [load, refreshKey]);
 
   async function update(id: string, action: 'claim' | 'resolve' | 'reopen') {
     setBusy(true);
@@ -29,7 +57,7 @@ export function AdminSupportQueue({ token, refreshKey }: { token: string; refres
     catch (err) { setError(err instanceof Error ? err.message : 'Could not update ticket'); }
     finally { setBusy(false); }
   }
-  const visible = tickets.filter((t) => t.status === filter).reverse();
+  const visible = tickets.filter((t) => t.status === filter);
   return (
     <section className="rounded-2xl border border-zinc-200 bg-white p-4 space-y-3">
       <h2 className="font-bold text-zinc-900">Customer support queue</h2>

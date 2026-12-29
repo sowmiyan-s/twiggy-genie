@@ -1,14 +1,16 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Loader2, ShieldAlert, Truck } from 'lucide-react';
+import { Loader2, LogOut, ShieldAlert, Truck } from 'lucide-react';
 import { API_URL, twiggyApi } from '@/lib/api';
 import type { UserProfile } from '@/types/twiggy';
 import { AdminDispatchPanel } from '@/components/AdminDispatchPanel';
 
 export default function AdminPage() {
   const [token, setToken] = useState('');
+  const [authReady, setAuthReady] = useState(false);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [profileLoading, setProfileLoading] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -17,16 +19,25 @@ export default function AdminPage() {
   useEffect(() => {
     const saved = localStorage.getItem('twiggy_admin_token');
     if (saved) setToken(saved);
+    setAuthReady(true);
   }, []);
 
   useEffect(() => {
-    if (!token) return;
+    if (!token) {
+      setProfile(null);
+      setProfileLoading(false);
+      return;
+    }
+    setProfileLoading(true);
     twiggyApi
       .getProfile(token)
       .then(setProfile)
       .catch(() => {
+        localStorage.removeItem('twiggy_admin_token');
+        setToken('');
         setProfile(null);
-      });
+      })
+      .finally(() => setProfileLoading(false));
   }, [token]);
 
   async function handleLogin(e: React.FormEvent) {
@@ -48,6 +59,23 @@ export default function AdminPage() {
     } finally {
       setSigningIn(false);
     }
+  }
+
+  if (!authReady || (token && profileLoading && !profile)) {
+    return (
+      <div className="h-dvh flex flex-col bg-[var(--bg-app)]">
+        <div className="h-16 border-b border-zinc-200 bg-white shrink-0" />
+        <main className="flex-1 p-6 space-y-4 max-w-6xl w-full mx-auto">
+          <div className="h-8 w-56 rounded-xl skeleton-shimmer" />
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="h-20 rounded-2xl skeleton-shimmer" />
+            ))}
+          </div>
+          <div className="h-44 rounded-2xl skeleton-shimmer" />
+        </main>
+      </div>
+    );
   }
 
   if (!token || !profile || profile.role !== 'ADMIN') {
@@ -160,7 +188,22 @@ export default function AdminPage() {
             <Truck className="w-3.5 h-3.5" /> Admin Dispatch
           </span>
         </div>
-        <span className="text-xs font-medium text-zinc-500 max-w-full truncate sm:max-w-xs">{profile.email}</span>
+        <div className="flex items-center gap-2.5">
+          <span className="text-xs font-medium text-zinc-500 max-w-full truncate sm:max-w-xs">
+            {profile.email}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              localStorage.removeItem('twiggy_admin_token');
+              setToken('');
+              setProfile(null);
+            }}
+            className="px-2.5 py-1.5 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-50 text-xs font-medium text-zinc-700 inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" /> Sign out
+          </button>
+        </div>
       </header>
       <main className="flex-1 min-h-0 overflow-hidden">
         <AdminDispatchPanel token={token} currentAdminId={profile.id} />

@@ -281,11 +281,17 @@ export function AdminUsersPanel({ token, currentAdminId }: { token: string; curr
                           onChange={(e) => setEditCity(e.target.value)}
                           className="w-full rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-xs"
                         >
-                          {CITY_OPTIONS.map((c) => (
-                            <option key={c} value={c}>
-                              {c}
-                            </option>
-                          ))}
+                          {CITY_OPTIONS.includes(editCity)
+                            ? CITY_OPTIONS.map((c) => (
+                                <option key={c} value={c}>
+                                  {c}
+                                </option>
+                              ))
+                            : [editCity, ...CITY_OPTIONS].filter(Boolean).map((c) => (
+                                <option key={c} value={c}>
+                                  {c}
+                                </option>
+                              ))}
                         </select>
                       </label>
                       <label className="space-y-1">

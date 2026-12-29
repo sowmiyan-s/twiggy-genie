@@ -200,7 +200,7 @@ export function AdminDispatchPanel({
                     : 'bg-red-500'
               }`}
             />
-            Stream · {connection}
+            Sync (3s) · {connection}
           </p>
         </div>
 
@@ -367,7 +367,7 @@ export function AdminDispatchPanel({
       )}
 
       <AdminGenieChat token={token} />
-      <AdminSupportQueue token={token} refreshKey={supportRefresh} />
+      <AdminSupportQueue token={token} refreshKey={supportRefresh} currentAdminId={currentAdminId} />
 
       <div className="flex flex-wrap items-center gap-3">
         <label className="text-xs text-zinc-600 flex-1 min-w-[220px]">

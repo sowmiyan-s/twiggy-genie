@@ -1,7 +1,18 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Clock, Loader2, Minus, Plus, ShoppingBag, Sparkles, Trash2 } from 'lucide-react';
+import {
+  ArrowRight,
+  Clock,
+  Loader2,
+  MapPin,
+  Minus,
+  Plus,
+  ShoppingBag,
+  Sparkles,
+  Store,
+  Trash2,
+} from 'lucide-react';
 import type { CartState } from '@/types/twiggy';
 import { FALLBACK_FOOD_IMAGE_URL, getDishImageUrl } from '@/lib/dishImages';
 import { PaymentGatewayModal, type PaymentMethod } from './PaymentGatewayModal';
@@ -35,6 +46,7 @@ export function CartPanel({
   const [preview, setPreview] = useState<Preview | null>(null);
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
   const [ack, setAck] = useState(false);
   const [error, setError] = useState('');
   const [now, setNow] = useState(Date.now);
@@ -42,6 +54,7 @@ export function CartPanel({
 
   useEffect(() => {
     setPreview(null);
+    setConfirmClear(false);
     setAck(false);
     setError('');
     dialog.current?.close();
@@ -102,124 +115,211 @@ export function CartPanel({
   const totalItems = cart?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0;
 
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white overflow-hidden">
-      <div className="px-4 py-3.5 border-b border-zinc-200 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <ShoppingBag className="w-4 h-4 text-[#FF2E43]" />
-          <h3 className="font-semibold text-base text-zinc-900">Cart</h3>
+    <div className="rounded-2xl border border-zinc-200/90 bg-white shadow-xs overflow-hidden">
+      <div className="px-4 py-3 border-b border-zinc-100 bg-zinc-50/70 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="h-7 w-7 rounded-lg bg-[#FFF1F2] text-[#FF2E43] flex items-center justify-center shrink-0">
+            <ShoppingBag className="w-3.5 h-3.5" />
+          </span>
+          <h3 className="font-bold text-sm text-zinc-900 tracking-tight">Your Cart</h3>
           {totalItems > 0 && (
-            <span className="px-2 py-0.5 rounded-full bg-[#FFF1F2] text-[#FF2E43] text-sm font-semibold leading-none tabular-nums">
+            <span className="px-2 py-0.5 rounded-full bg-zinc-900 text-white text-[11px] font-semibold leading-none tabular-nums">
               {totalItems}
             </span>
           )}
         </div>
-        {!!cart?.items.length && (
-          <button
-            type="button"
-            onClick={onClear}
-            className="text-sm text-zinc-500 hover:text-red-700 inline-flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-red-50 transition cursor-pointer"
-          >
-            <Trash2 className="w-4 h-4" /> Clear
-          </button>
-        )}
+        {!!cart?.items.length &&
+          (confirmClear ? (
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmClear(false);
+                  onClear();
+                }}
+                className="text-[11px] font-semibold text-white bg-red-600 hover:bg-red-700 px-2 py-1 rounded-md cursor-pointer"
+              >
+                Clear all
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmClear(false)}
+                className="text-[11px] font-medium text-zinc-600 hover:text-zinc-900 px-1.5 py-1 rounded-md cursor-pointer"
+              >
+                Keep
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmClear(true)}
+              className="text-xs font-medium text-zinc-500 hover:text-red-600 inline-flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-red-50 transition cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" /> Clear
+            </button>
+          ))}
       </div>
 
       <div className="p-4 space-y-4">
         {!cart?.items.length ? (
-          <div className="py-8 text-center space-y-1.5">
-            <p className="text-sm font-medium text-zinc-900">Your cart is empty</p>
-            <p className="text-sm text-zinc-500">Add a dish from chat or Explore.</p>
+          <div className="py-8 text-center space-y-2.5">
+            <div className="mx-auto h-11 w-11 rounded-2xl bg-[#FFF1F2] text-[#FF2E43] flex items-center justify-center">
+              <ShoppingBag className="w-5 h-5" />
+            </div>
+            <div className="space-y-0.5">
+              <p className="text-sm font-semibold text-zinc-900">Your cart is empty</p>
+              <p className="text-xs text-zinc-500">Add a dish from chat or Explore to get started.</p>
+            </div>
           </div>
         ) : (
           <>
-            <div className="flex items-center justify-between gap-2 text-sm pb-3 border-b border-zinc-100">
-              <span className="font-semibold text-zinc-900 truncate">{cart.restaurant?.name}</span>
-              <span className="inline-flex items-center gap-1 text-zinc-600 shrink-0 tabular-nums">
-                <Clock className="w-4 h-4 text-[#FF2E43]" /> {cart.eta_minutes}m
-              </span>
+            {/* Restaurant & ETA Summary */}
+            <div className="rounded-xl bg-zinc-50/90 border border-zinc-200/70 px-3 py-2.5 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Store className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+                  <span className="font-bold text-sm text-zinc-900 truncate">
+                    {cart.restaurant?.name}
+                  </span>
+                </div>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white border border-zinc-200 text-[11px] font-semibold text-zinc-700 shrink-0 tabular-nums">
+                  <Clock className="w-3 h-3 text-[#FF2E43]" /> {cart.eta_minutes}m
+                </span>
+              </div>
+              {address && (
+                <p className="text-[11px] text-zinc-500 flex items-center gap-1.5 truncate">
+                  <MapPin className="w-3 h-3 text-zinc-400 shrink-0" />
+                  <span className="truncate">{address}</span>
+                </p>
+              )}
             </div>
 
+            {/* Cart Items */}
             <div className="divide-y divide-zinc-100">
-              {cart.items.map((item) => (
-                <div
-                  key={item.dish_id}
-                  className="flex items-center justify-between text-sm gap-3 py-3 first:pt-0 last:pb-0"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <img
-                      src={item.image_url || getDishImageUrl(item.name, item.dish_id)}
-                      alt={item.name}
-                      onError={(e) => {
-                        e.currentTarget.src = FALLBACK_FOOD_IMAGE_URL;
-                      }}
-                      className="h-11 w-11 rounded-lg object-cover shrink-0 bg-zinc-100"
-                    />
-                    <div className="min-w-0">
-                      <p className="font-medium text-zinc-900 truncate">{item.name}</p>
-                      <p className="text-sm text-zinc-500 font-mono tabular-nums">₹{item.unit_price}</p>
+              {cart.items.map((item) => {
+                const isNonVeg = item.veg_type === 'nonveg';
+                const isEgg = item.veg_type === 'egg';
+                return (
+                  <div
+                    key={item.dish_id}
+                    className="flex items-center justify-between text-sm gap-2.5 py-3 first:pt-0 last:pb-0"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <img
+                        src={item.image_url || getDishImageUrl(item.name, item.dish_id)}
+                        alt={item.name}
+                        onError={(e) => {
+                          e.currentTarget.src = FALLBACK_FOOD_IMAGE_URL;
+                        }}
+                        className="h-12 w-12 rounded-xl object-cover shrink-0 bg-zinc-100 border border-zinc-200/70"
+                      />
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          {item.veg_type && (
+                            <span
+                              title={item.veg_type}
+                              className={`h-3 w-3 rounded-[3px] border flex items-center justify-center shrink-0 ${
+                                isNonVeg
+                                  ? 'border-red-600'
+                                  : isEgg
+                                    ? 'border-amber-600'
+                                    : 'border-emerald-600'
+                              }`}
+                            >
+                              <span
+                                className={`h-1.5 w-1.5 rounded-full ${
+                                  isNonVeg
+                                    ? 'bg-red-600'
+                                    : isEgg
+                                      ? 'bg-amber-600'
+                                      : 'bg-emerald-600'
+                                }`}
+                              />
+                            </span>
+                          )}
+                          <p className="font-semibold text-xs sm:text-sm text-zinc-900 truncate">
+                            {item.name}
+                          </p>
+                        </div>
+                        <p className="text-xs text-zinc-500 tabular-nums">
+                          ₹{item.unit_price}
+                          {item.quantity > 1 && (
+                            <span className="text-zinc-700 font-semibold">
+                              {' '}
+                              · ₹{item.line_total}
+                            </span>
+                          )}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center shrink-0 rounded-xl border border-zinc-200 bg-zinc-50/70 p-0.5">
+                      <button
+                        type="button"
+                        onClick={() => onUpdateQty(item.dish_id, item.quantity - 1)}
+                        aria-label={`Decrease ${item.name}`}
+                        className="p-1.5 rounded-lg hover:bg-white text-zinc-700 cursor-pointer"
+                      >
+                        <Minus size={13} />
+                      </button>
+                      <span className="w-6 text-center text-xs font-bold text-zinc-900 tabular-nums">
+                        {item.quantity}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onUpdateQty(item.dish_id, item.quantity + 1)}
+                        aria-label={`Increase ${item.name}`}
+                        className="p-1.5 rounded-lg hover:bg-white text-[#FF2E43] cursor-pointer"
+                      >
+                        <Plus size={13} />
+                      </button>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0 rounded-lg border border-zinc-200 p-0.5">
-                    <button
-                      type="button"
-                      onClick={() => onUpdateQty(item.dish_id, item.quantity - 1)}
-                      aria-label={`Decrease ${item.name}`}
-                      className="p-1.5 rounded-md hover:bg-zinc-100 text-zinc-700 cursor-pointer"
-                    >
-                      <Minus size={14} />
-                    </button>
-                    <span className="w-6 text-center text-sm font-semibold tabular-nums">
-                      {item.quantity}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => onUpdateQty(item.dish_id, item.quantity + 1)}
-                      aria-label={`Increase ${item.name}`}
-                      className="p-1.5 rounded-md hover:bg-zinc-100 text-zinc-700 cursor-pointer"
-                    >
-                      <Plus size={14} />
-                    </button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
-            <div className="border-t border-zinc-200 pt-3 space-y-2 text-sm">
+            {/* Bill Breakdown */}
+            <div className="rounded-xl bg-zinc-50/90 border border-zinc-200/70 p-3.5 space-y-2 text-xs">
               <div className="flex justify-between text-zinc-600">
-                <span>Subtotal</span>
-                <span className="font-mono tabular-nums">₹{cart.subtotal}</span>
+                <span>Item Total</span>
+                <span className="font-medium text-zinc-800 tabular-nums">₹{cart.subtotal}</span>
               </div>
               <div className="flex justify-between text-zinc-600">
-                <span>Delivery</span>
-                <span className="text-[#FF2E43] font-medium">Free</span>
+                <span>Delivery Fee</span>
+                <span className="text-emerald-600 font-semibold">Free</span>
               </div>
-              <div className="flex justify-between text-base font-bold text-zinc-900 pt-2 border-t border-zinc-100">
-                <span>Total</span>
-                <span className="font-mono tabular-nums">₹{cart.total}</span>
+              <div className="flex justify-between items-center text-sm font-extrabold text-zinc-900 pt-2 border-t border-dashed border-zinc-200">
+                <span>To Pay</span>
+                <span className="text-base tabular-nums">₹{cart.total}</span>
               </div>
             </div>
 
-            <div className="flex flex-col gap-2 pt-1">
+            {/* Primary & Secondary CTAs */}
+            <div className="flex flex-col gap-2 pt-0.5">
               <button
                 type="button"
                 disabled={busy}
                 onClick={review}
-                className="w-full py-2.5 rounded-lg bg-[#FF2E43] hover:bg-[#E11D33] text-white text-sm font-semibold disabled:opacity-50 inline-flex items-center justify-center gap-2 transition cursor-pointer"
+                className="w-full py-2.5 px-4 rounded-xl bg-[#FF2E43] hover:bg-[#E11D33] text-white text-sm font-semibold disabled:opacity-50 inline-flex items-center justify-center gap-2 shadow-sm shadow-[#FF2E43]/20 transition cursor-pointer"
               >
                 {busy ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin" /> Loading…
+                    <Loader2 className="w-4 h-4 animate-spin" /> Preparing review…
                   </>
                 ) : (
-                  'Review & Pay'
+                  <>
+                    <span>Review &amp; Pay · ₹{cart.total}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </>
                 )}
               </button>
               <button
                 type="button"
                 onClick={onPreviewViaGenie}
-                className="w-full py-2.5 rounded-lg border border-zinc-200 hover:bg-zinc-50 text-zinc-800 text-sm font-medium flex items-center justify-center gap-1.5 transition cursor-pointer"
+                className="w-full py-2 px-4 rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
               >
-                <Sparkles size={15} className="text-[#FF2E43]" /> Ask Genie to review
+                <Sparkles size={14} className="text-[#FF2E43]" /> Ask Genie to review
               </button>
             </div>
           </>

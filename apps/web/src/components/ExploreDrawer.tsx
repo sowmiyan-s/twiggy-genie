@@ -188,45 +188,89 @@ export function ExploreDrawer({
             <ArrowLeft className="w-3.5 h-3.5" /> Back to restaurants
           </button>
 
-          <section aria-label={`${selected.name} restaurant details`} className="shrink-0 overflow-hidden rounded-2xl sm:rounded-3xl border border-zinc-200/80 bg-white shadow-sm">
-            <div className="relative h-28 sm:h-44 bg-zinc-100">
+          <section
+            aria-label={`${selected.name} restaurant details`}
+            className="shrink-0 overflow-hidden rounded-2xl sm:rounded-3xl border border-zinc-200/90 bg-white shadow-sm"
+          >
+            <div className="relative h-32 sm:h-40 bg-zinc-900">
               <img
                 src={getRestaurantImageUrl(selected.name, selected.cuisine, selected.id)}
                 alt={`${selected.name} restaurant`}
                 onError={(e) => {
                   e.currentTarget.src = FALLBACK_RESTAURANT_IMAGE_URL;
                 }}
-                className="h-full w-full object-cover"
+                className={`h-full w-full object-cover object-center ${
+                  selected.is_open ? '' : 'grayscale-[65%] opacity-75'
+                }`}
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/45 to-transparent" />
-              <div className="absolute top-3.5 right-3.5 flex items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-zinc-900 shadow-xs backdrop-blur-xs">
-                  <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" /> {selected.rating}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-black/15" />
+
+              {/* Top Badges */}
+              <div className="absolute top-3 inset-x-3 sm:top-3.5 sm:inset-x-4 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-black/55 backdrop-blur-xs px-2.5 py-1 text-[11px] font-semibold text-white border border-white/15">
+                  {selected.cuisine}
                 </span>
-                <span
-                  className={`text-[10px] px-2.5 py-1 rounded-full font-bold tracking-wide shadow-xs ${
-                    selected.is_open
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-red-600 text-white'
-                  }`}
-                >
-                  {selected.is_open ? 'OPEN' : 'CLOSED'}
+
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-zinc-900 shadow-xs backdrop-blur-xs">
+                    <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" /> {selected.rating}
+                  </span>
+                  <span
+                    className={`inline-flex items-center gap-1.5 text-[10px] px-2.5 py-1 rounded-full font-bold tracking-wide shadow-xs ${
+                      selected.is_open
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-red-600 text-white'
+                    }`}
+                  >
+                    {selected.is_open && (
+                      <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
+                    )}
+                    {selected.is_open ? 'OPEN' : 'CLOSED'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Bottom Hero Title Overlay */}
+              <div className="absolute bottom-3 inset-x-3 sm:bottom-3.5 sm:inset-x-4 flex items-end justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="text-lg sm:text-2xl font-extrabold tracking-tight text-white truncate drop-shadow-xs">
+                    {selected.name}
+                  </h2>
+                  {selected.description && (
+                    <p className="text-[11px] sm:text-xs text-white/85 line-clamp-1 mt-0.5">
+                      {selected.description}
+                    </p>
+                  )}
+                </div>
+                <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-zinc-900 shadow-xs tabular-nums">
+                  <Clock className="h-3.5 w-3.5 text-[#FF2E43]" /> {selected.eta_minutes} mins
                 </span>
               </div>
             </div>
-            <div className="px-3.5 py-2.5 sm:px-5 sm:py-3.5">
-              <h2 className="text-base sm:text-xl font-bold tracking-tight text-zinc-900">
-                {selected.name}
-              </h2>
-              <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-600">
-                <span>{selected.cuisine}</span>
-                <span aria-hidden="true">·</span>
-                <span>{selected.city}</span>
-                <span aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-1">
-                  <Clock className="h-3 w-3" /> {selected.eta_minutes} mins
+
+            {/* Metadata Footer Strip */}
+            <div className="px-3.5 py-2.5 sm:px-4 sm:py-3 bg-zinc-50/70 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-xs text-zinc-600">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="inline-flex items-center gap-1 font-medium text-zinc-800">
+                  <MapPin className="h-3.5 w-3.5 text-[#FF2E43]" /> {selected.city}
                 </span>
-              </p>
+                {selected.open_hours && (
+                  <>
+                    <span aria-hidden="true" className="text-zinc-300">•</span>
+                    <span>Hours: <strong className="font-medium text-zinc-800">{selected.open_hours}</strong></span>
+                  </>
+                )}
+              </div>
+              <div className="flex items-center gap-2.5 text-[11px]">
+                {typeof selected.min_price === 'number' && (
+                  <span className="px-2 py-0.5 rounded-full bg-white border border-zinc-200 font-semibold text-zinc-700 tabular-nums">
+                    Starts ₹{selected.min_price}
+                  </span>
+                )}
+                <span className="px-2 py-0.5 rounded-full bg-white border border-zinc-200 font-semibold text-zinc-700">
+                  {dishes.length} {dishes.length === 1 ? 'dish' : 'dishes'}
+                </span>
+              </div>
             </div>
           </section>
 

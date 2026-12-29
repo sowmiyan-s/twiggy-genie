@@ -60,6 +60,11 @@ export function AdminGenieChat({ token }: { token: string }) {
         }
       }
     } catch (err) {
+      setMessages((prev) => {
+        const last = prev[prev.length - 1];
+        if (last?.role === 'assistant' && !last.content) return prev.slice(0, -1);
+        return prev;
+      });
       setError(err instanceof Error ? err.message : 'Could not reach Genie.');
     } finally {
       setBusy(false);
