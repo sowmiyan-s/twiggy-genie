@@ -1,9 +1,11 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
+  AlertCircle,
   Bot,
+  Check,
   CheckCircle2,
   ChevronDown,
   Clock,
@@ -11,10 +13,13 @@ import {
   MessageSquare,
   Package,
   Plug,
+  RefreshCw,
   RotateCcw,
+  Search,
   Send,
   ShieldAlert,
   User,
+  X,
   XCircle,
 } from 'lucide-react';
 import { twiggyApi } from '@/lib/api';
@@ -63,10 +68,21 @@ function OrderSourceBadge({ source }: { source?: string }) {
 function downloadOrderSummary(order: OrderState) {
   const lines = [
     'Twiggy Genie — Order Receipt',
+    `Order ID: ${order.id}`,
     `Restaurant: ${order.restaurant.name}`,
+    ...(order.created_at ? [`Placed: ${new Date(order.created_at).toLocaleString()}`] : []),
     `Ordered: ${order.source === 'MCP' ? 'Via MCP' : order.source === 'GENIE_AI' ? 'Via Genie' : 'Manually'}`,
     `Status: ${order.status.replace(/_/g, ' ')}`,
-    ...(order.items ?? []).map((item) => `${item.quantity} × ${item.name} — ₹${item.line_total}`),
+    ...(order.payment_method
+      ? [
+          `Payment: ${order.payment_method}${order.payment_status ? ` (${order.payment_status})` : ''}`,
+        ]
+      : []),
+    ...(order.transaction_id ? [`Transaction ID: ${order.transaction_id}`] : []),
+    '',
+    'Items:',
+    ...(order.items ?? []).map((item) => `  ${item.quantity} × ${item.name} — ₹${item.line_total}`),
+    '',
     `Total Paid: ₹${order.total_amount}`,
   ];
   const url = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' }));
@@ -81,6 +97,8 @@ export function OrdersView({
   token,
   orders,
   loading = false,
+  error = '',
+  onRetry,
   onCancel,
   onReorder,
   onAskGenie,
@@ -89,6 +107,8 @@ export function OrdersView({
   token: string;
   orders: OrderState[];
   loading?: boolean;
+  error?: string;
+  onRetry?: () => void;
   onCancel: (orderId: string) => Promise<void>;
   onReorder: (restaurantId: string, restaurantName: string, items: CartItem[]) => Promise<void>;
   onAskGenie: (orderId: string, restaurantName: string) => void;
@@ -96,10 +116,14 @@ export function OrdersView({
 }) {
   const [sortBy, setSortBy] = useState<SortOrder>('newest');
   const [filter, setFilter] = useState<StatusFilter>('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const hasAutoExpandedRef = useRef(false);
   const [checkingId, setCheckingId] = useState<string | null>(null);
+  const [reorderingId, setReorderingId] = useState<string | null>(null);
+  const [receiptDownloadedId, setReceiptDownloadedId] = useState<string | null>(null);
   const [availabilityMap, setAvailabilityMap] = useState<Record<string, AvailabilityResult>>({});
   const [helpOrderId, setHelpOrderId] = useState<string | null>(null);
   const [helpText, setHelpText] = useState('');
@@ -112,6 +136,19 @@ export function OrdersView({
     const id = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(id);
   }, [hasActive]);
+
+  useEffect(() => {
+    if (hasAutoExpandedRef.current || orders.length === 0) return;
+    hasAutoExpandedRef.current = true;
+    const newestActive = [...orders]
+      .filter((o) => !['DELIVERED', 'CANCELLED'].includes(o.status))
+      .sort((a, b) => {
+        const timeA = a.created_at ? new Date(a.created_at).getTime() : 0;
+        const timeB = b.created_at ? new Date(b.created_at).getTime() : 0;
+        return timeB - timeA;
+      })[0];
+    if (newestActive) setExpandedId(newestActive.id);
+  }, [orders]);
 
   async function handleCheckAvailability(order: OrderState) {
     setCheckingId(order.id);
@@ -171,11 +208,27 @@ export function OrdersView({
     }
   }
 
+  const counts = orders.reduce(
+    (acc, o) => {
+      if (o.status === 'DELIVERED') acc.DELIVERED += 1;
+      else if (o.status === 'CANCELLED') acc.CANCELLED += 1;
+      else acc.ACTIVE += 1;
+      return acc;
+    },
+    { ALL: orders.length, ACTIVE: 0, DELIVERED: 0, CANCELLED: 0 },
+  );
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
   const filtered = orders.filter((o) => {
-    if (filter === 'ACTIVE') return !['DELIVERED', 'CANCELLED'].includes(o.status);
-    if (filter === 'DELIVERED') return o.status === 'DELIVERED';
-    if (filter === 'CANCELLED') return o.status === 'CANCELLED';
-    return true;
+    if (filter === 'ACTIVE' && ['DELIVERED', 'CANCELLED'].includes(o.status)) return false;
+    if (filter === 'DELIVERED' && o.status !== 'DELIVERED') return false;
+    if (filter === 'CANCELLED' && o.status !== 'CANCELLED') return false;
+    if (!normalizedQuery) return true;
+    const matchesRestaurant = o.restaurant.name.toLowerCase().includes(normalizedQuery);
+    const matchesDish = (o.items ?? []).some((item) =>
+      item.name.toLowerCase().includes(normalizedQuery),
+    );
+    return matchesRestaurant || matchesDish;
   });
 
   const sorted = [...filtered].sort((a, b) => {
@@ -191,7 +244,7 @@ export function OrdersView({
   });
 
   return (
-    <div className="flex flex-col h-full bg-[var(--bg-app,#F8F7F4)] p-3 sm:p-8 overflow-y-auto">
+    <div className="flex flex-col h-full bg-[var(--bg-app,#F8F7F4)] p-3 pb-24 sm:p-8 lg:pb-8 overflow-y-auto">
       <div className="max-w-4xl w-full mx-auto space-y-4 sm:space-y-6">
         {/* Clean Header */}
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -206,40 +259,86 @@ export function OrdersView({
               Tap any order card to expand live delivery status, items, and quick actions.
             </p>
           </div>
-          <select
-            aria-label="Sort orders"
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as SortOrder)}
-            className="pl-4 pr-8 py-2 rounded-full text-xs font-medium border border-zinc-200 bg-white text-zinc-700 cursor-pointer shadow-2xs"
-          >
-            <option value="newest">Newest first</option>
-            <option value="oldest">Oldest first</option>
-            <option value="active">Active first</option>
-          </select>
+          {orders.length === 0 && (
+            <select
+              aria-label="Sort orders"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as SortOrder)}
+              className="pl-4 pr-8 py-2 rounded-full text-xs font-medium border border-zinc-200 bg-white text-zinc-700 cursor-pointer shadow-2xs"
+            >
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="active">Active first</option>
+            </select>
+          )}
         </div>
 
-        {/* Filter Pills */}
-        <div className="flex flex-wrap gap-2">
-          {(['ALL', 'ACTIVE', 'DELIVERED', 'CANCELLED'] as const).map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => setFilter(tab)}
-              className={`px-4 py-1.5 rounded-full text-xs border transition cursor-pointer ${
-                filter === tab
-                  ? 'bg-zinc-900 text-white border-zinc-900 font-semibold shadow-2xs'
-                  : 'bg-white text-zinc-600 border-zinc-200 hover:text-zinc-900 hover:border-zinc-300'
-              }`}
-            >
-              {tab === 'ALL'
-                ? `All (${orders.length})`
-                : tab === 'ACTIVE'
-                  ? 'Active'
-                  : tab === 'DELIVERED'
-                    ? 'Delivered'
-                    : 'Cancelled'}
-            </button>
-          ))}
+        {/* Filter Pills, Search & Sort */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex flex-wrap gap-2">
+            {(['ALL', 'ACTIVE', 'DELIVERED', 'CANCELLED'] as const).map((tab) => {
+              const label =
+                tab === 'ALL'
+                  ? 'All'
+                  : tab === 'ACTIVE'
+                    ? 'Active'
+                    : tab === 'DELIVERED'
+                      ? 'Delivered'
+                      : 'Cancelled';
+              const count = counts[tab];
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setFilter(tab)}
+                  className={`px-4 py-1.5 rounded-full text-xs border transition cursor-pointer ${
+                    filter === tab
+                      ? 'bg-zinc-900 text-white border-zinc-900 font-semibold shadow-2xs'
+                      : 'bg-white text-zinc-600 border-zinc-200 hover:text-zinc-900 hover:border-zinc-300'
+                  }`}
+                >
+                  {label}
+                  {tab === 'ALL' || count > 0 ? ` (${count})` : ''}
+                </button>
+              );
+            })}
+          </div>
+
+          {orders.length > 0 && (
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <div className="relative flex-1 sm:w-56">
+                <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="search"
+                  aria-label="Search orders"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search restaurant or dish..."
+                  className="w-full pl-9 pr-8 py-1.5 rounded-full text-xs border border-zinc-200 bg-white text-zinc-800 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-400 shadow-2xs"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    aria-label="Clear search"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+              <select
+                aria-label="Sort orders"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as SortOrder)}
+                className="pl-3.5 pr-7 py-1.5 rounded-full text-xs font-medium border border-zinc-200 bg-white text-zinc-700 cursor-pointer shadow-2xs shrink-0"
+              >
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="active">Active first</option>
+              </select>
+            </div>
+          )}
         </div>
 
         {loading && orders.length === 0 ? (
@@ -261,10 +360,46 @@ export function OrdersView({
               </div>
             ))}
           </div>
-        ) : sorted.length === 0 ? (
+        ) : error && orders.length === 0 ? (
+          <div className="rounded-3xl border border-red-200 bg-white p-8 sm:p-12 text-center space-y-4 shadow-2xs">
+            <div className="mx-auto h-11 w-11 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center">
+              <AlertCircle className="w-5 h-5" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm font-semibold text-zinc-900">Unable to load your orders</p>
+              <p className="text-xs text-zinc-500 max-w-md mx-auto">{error}</p>
+            </div>
+            {onRetry && (
+              <button
+                type="button"
+                onClick={onRetry}
+                className="px-4 py-2 rounded-xl bg-[#FF2E43] hover:bg-[#E11D33] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" /> Retry
+              </button>
+            )}
+          </div>
+        ) : orders.length === 0 ? (
           <div className="rounded-3xl border border-zinc-200 bg-white p-10 sm:p-14 text-center space-y-4 shadow-2xs">
-            <p className="text-sm font-medium text-zinc-600">No orders here yet.</p>
+            <p className="text-sm font-medium text-zinc-600">
+              {filter === 'ACTIVE'
+                ? 'No active orders right now.'
+                : filter === 'DELIVERED'
+                  ? 'No delivered orders yet.'
+                  : filter === 'CANCELLED'
+                    ? 'No cancelled orders.'
+                    : 'No orders here yet.'}
+            </p>
             <div className="flex flex-wrap items-center justify-center gap-2.5">
+              {filter !== 'ALL' && (
+                <button
+                  type="button"
+                  onClick={() => setFilter('ALL')}
+                  className="px-4 py-2 rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-800 text-xs font-semibold transition cursor-pointer"
+                >
+                  Show all orders
+                </button>
+              )}
               <Link
                 href="/?view=explore"
                 className="px-4 py-2 rounded-xl bg-[#FF2E43] hover:bg-[#E11D33] text-white text-xs font-semibold transition"
@@ -278,6 +413,28 @@ export function OrdersView({
                 Ask Genie
               </Link>
             </div>
+          </div>
+        ) : sorted.length === 0 ? (
+          <div className="rounded-3xl border border-zinc-200 bg-white p-10 sm:p-12 text-center space-y-3 shadow-2xs">
+            <p className="text-sm font-medium text-zinc-700">
+              {normalizedQuery
+                ? `No orders matching "${searchQuery.trim()}".`
+                : filter === 'ACTIVE'
+                  ? 'No active orders right now.'
+                  : filter === 'DELIVERED'
+                    ? 'No delivered orders yet.'
+                    : 'No cancelled orders.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setFilter('ALL');
+                setSearchQuery('');
+              }}
+              className="px-4 py-2 rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-800 text-xs font-semibold transition cursor-pointer"
+            >
+              Show all orders
+            </button>
           </div>
         ) : (
           <div className="space-y-4">
@@ -360,13 +517,13 @@ export function OrdersView({
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between sm:justify-start gap-3 sm:gap-4 shrink-0 w-full sm:w-auto pl-[4.25rem] sm:pl-0">
+                    <div className="flex items-center justify-between sm:justify-start gap-3 sm:gap-4 shrink-0 w-full sm:w-auto pl-[3.75rem] sm:pl-0">
                       <div className="text-right space-y-1.5">
                         <p className="font-extrabold text-base sm:text-xl text-zinc-900 tabular-nums">
                           ₹{order.total_amount}
                         </p>
                         <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${
                             isCancelled
                               ? 'bg-red-50 text-red-700 border border-red-200'
                               : isDelivered
@@ -374,6 +531,9 @@ export function OrdersView({
                                 : 'bg-[#FFF1F2] text-[var(--accent-primary,#FF2E43)] border border-red-200'
                           }`}
                         >
+                          {!isCancelled && !isDelivered && (
+                            <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-primary,#FF2E43)] animate-pulse" />
+                          )}
                           {order.status.replace(/_/g, ' ')}
                         </span>
                       </div>
@@ -394,9 +554,74 @@ export function OrdersView({
                     </div>
                   </button>
 
+                  {!isExpanded && !isPastOrder && (
+                    <div className="px-3.5 sm:px-6 pb-3 -mt-1 space-y-2">
+                      <div className="flex items-center justify-between text-[11px] text-zinc-600">
+                        <span className="inline-flex items-center gap-1.5 font-medium">
+                          <Clock className="w-3.5 h-3.5 text-[var(--accent-primary,#FF2E43)]" />
+                          {formatOrderEtaCountdown(order, nowMs)}
+                        </span>
+                        <span className="text-zinc-400">
+                          Stage {stageIdx + 1}/{STAGES.length}
+                        </span>
+                      </div>
+                      <div className="h-1 w-full rounded-full bg-zinc-100 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-[var(--accent-primary,#FF2E43)] transition-all duration-500"
+                          style={{ width: `${progressPct}%` }}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {!isExpanded && isDelivered && items.length > 0 && (
+                    <div className="px-3.5 sm:px-6 pb-3 -mt-1 flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-zinc-400">
+                        {items.length} item{items.length > 1 ? 's' : ''} delivered
+                      </span>
+                      <button
+                        type="button"
+                        disabled={reorderingId === order.id}
+                        onClick={async () => {
+                          setReorderingId(order.id);
+                          try {
+                            await onReorder(order.restaurant.id, order.restaurant.name, items);
+                          } finally {
+                            setReorderingId(null);
+                          }
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-[#FFF1F2] hover:bg-red-100 disabled:opacity-60 text-[var(--accent-primary,#FF2E43)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition"
+                      >
+                        <RotateCcw
+                          className={`w-3 h-3 ${reorderingId === order.id ? 'animate-spin' : ''}`}
+                        />
+                        {reorderingId === order.id ? 'Adding…' : 'Reorder'}
+                      </button>
+                    </div>
+                  )}
+
                   {/* Expanded Status, Items & Actions */}
                   {isExpanded && (
                     <div className="px-5 sm:px-6 pb-6 pt-4 border-t border-zinc-100 bg-[#FCFBF9] space-y-5">
+                      {(order.payment_method || order.payment_status || order.transaction_id) && (
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-zinc-500">
+                          {order.payment_method && (
+                            <span>
+                              Method: <strong className="text-zinc-700">{order.payment_method}</strong>
+                            </span>
+                          )}
+                          {order.payment_status && (
+                            <span>
+                              Payment: <strong className="text-zinc-700">{order.payment_status}</strong>
+                            </span>
+                          )}
+                          {order.transaction_id && (
+                            <span className="font-mono text-[10px] text-zinc-400">
+                              Txn: {order.transaction_id}
+                            </span>
+                          )}
+                        </div>
+                      )}
                       {/* Live Status & 5-Stage Stepper */}
                       {isCancelled ? (
                         <div className="rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-xs text-red-700 flex items-center gap-2 font-medium">
@@ -487,17 +712,53 @@ export function OrdersView({
                         </div>
                       )}
 
+                      {/* Order Events Timeline */}
+                      {order.events && order.events.length > 0 && (
+                        <div className="rounded-2xl bg-white border border-zinc-200/80 p-3.5 sm:p-4 space-y-2.5">
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                            Order Updates
+                          </p>
+                          <ul className="space-y-2">
+                            {order.events.map((ev, idx) => (
+                              <li
+                                key={`${order.id}-ev-${idx}`}
+                                className="flex items-start justify-between gap-3 text-xs"
+                              >
+                                <span className="text-zinc-700 leading-relaxed">{ev.message}</span>
+                                <span className="text-[11px] text-zinc-400 shrink-0 tabular-nums">
+                                  {new Date(ev.created_at).toLocaleTimeString([], {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  })}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
                       {/* Action Buttons */}
                       <div className="flex flex-wrap items-center gap-2 pt-1">
                         {items.length > 0 && (
                           <button
                             type="button"
-                            onClick={() =>
-                              onReorder(order.restaurant.id, order.restaurant.name, items)
-                            }
-                            className="px-4 py-2 rounded-xl bg-[var(--accent-primary,#FF2E43)] hover:bg-[var(--accent-hover,#E11D33)] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition shadow-xs"
+                            disabled={reorderingId === order.id}
+                            onClick={async () => {
+                              setReorderingId(order.id);
+                              try {
+                                await onReorder(order.restaurant.id, order.restaurant.name, items);
+                              } finally {
+                                setReorderingId(null);
+                              }
+                            }}
+                            className="px-4 py-2 rounded-xl bg-[var(--accent-primary,#FF2E43)] hover:bg-[var(--accent-hover,#E11D33)] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition shadow-xs"
                           >
-                            <RotateCcw className="w-3.5 h-3.5" /> Reorder
+                            <RotateCcw
+                              className={`w-3.5 h-3.5 ${
+                                reorderingId === order.id ? 'animate-spin' : ''
+                              }`}
+                            />
+                            {reorderingId === order.id ? 'Adding…' : 'Reorder'}
                           </button>
                         )}
                         <button
@@ -528,10 +789,22 @@ export function OrdersView({
                         )}
                         <button
                           type="button"
-                          onClick={() => downloadOrderSummary(order)}
-                          className="px-3.5 py-2 rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50 text-xs font-medium text-zinc-700 cursor-pointer"
+                          onClick={() => {
+                            downloadOrderSummary(order);
+                            setReceiptDownloadedId(order.id);
+                            setTimeout(() => {
+                              setReceiptDownloadedId((prev) => (prev === order.id ? null : prev));
+                            }, 3000);
+                          }}
+                          className="px-3.5 py-2 rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50 text-xs font-medium text-zinc-700 inline-flex items-center gap-1.5 cursor-pointer"
                         >
-                          Receipt
+                          {receiptDownloadedId === order.id ? (
+                            <>
+                              <Check className="w-3.5 h-3.5 text-emerald-600" /> Downloaded
+                            </>
+                          ) : (
+                            'Receipt'
+                          )}
                         </button>
 
                         {cancellable &&

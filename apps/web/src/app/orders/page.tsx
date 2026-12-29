@@ -21,6 +21,7 @@ import { McpConnectModal } from '@/components/McpConnectModal';
 export default function OrdersPage() {
   const router = useRouter();
   const [token, setToken] = useState('');
+  const [authReady, setAuthReady] = useState(false);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [orders, setOrders] = useState<OrderState[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(true);
@@ -51,7 +52,21 @@ export default function OrdersPage() {
   useEffect(() => {
     const saved = localStorage.getItem('twiggy_token');
     if (saved) setToken(saved);
+    setAuthReady(true);
   }, []);
+
+  async function loadOrders(activeToken: string) {
+    setOrdersLoading(true);
+    setBannerError('');
+    try {
+      const d = await twiggyApi.getOrders(activeToken);
+      setOrders(d.orders);
+    } catch (err) {
+      setBannerError(err instanceof Error ? err.message : 'Unable to load orders');
+    } finally {
+      setOrdersLoading(false);
+    }
+  }
 
   useEffect(() => {
     if (!token) return;
@@ -65,13 +80,8 @@ export default function OrdersPage() {
         setToken('');
       });
 
-    setOrdersLoading(true);
     twiggyApi.getCart(token).then(setCart).catch(() => {});
-    twiggyApi
-      .getOrders(token)
-      .then((d) => setOrders(d.orders))
-      .catch((err) => setBannerError(err instanceof Error ? err.message : 'Unable to load orders'))
-      .finally(() => setOrdersLoading(false));
+    void loadOrders(token);
 
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -107,6 +117,7 @@ export default function OrdersPage() {
           }
         }
         hasSeededStatuses = true;
+        setBannerError('');
         setOrders(d.orders);
         if (shouldRefreshCart) {
           void twiggyApi.getCart(token).then(setCart).catch(() => {});
@@ -129,7 +140,18 @@ export default function OrdersPage() {
   async function handleCancelOrder(id: string) {
     try {
       await twiggyApi.cancelOrder(token, id);
-      setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, status: 'CANCELLED' } : o)));
+      const cancelledEvent = {
+        status: 'CANCELLED',
+        message: 'Order cancelled by customer.',
+        created_at: new Date().toISOString(),
+      };
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === id
+            ? { ...o, status: 'CANCELLED', events: [...(o.events ?? []), cancelledEvent] }
+            : o,
+        ),
+      );
       pushNotification('Order Cancelled', 'Your order has been cancelled.', 'info');
     } catch (err) {
       setBannerError(err instanceof Error ? err.message : 'Could not cancel order');
@@ -193,6 +215,19 @@ export default function OrdersPage() {
     }
   }
 
+  if (!authReady) {
+    return (
+      <div className="h-dvh overflow-hidden flex flex-col bg-[var(--bg-app,#F8F7F4)] text-[#18181B]">
+        <div className="h-14 sm:h-16 border-b border-zinc-200/80 bg-white/80 shrink-0" />
+        <main className="flex-1 max-w-5xl w-full mx-auto p-3 sm:p-8 space-y-4">
+          <div className="h-8 w-44 rounded-xl skeleton-shimmer" />
+          <div className="h-24 w-full rounded-2xl sm:rounded-3xl skeleton-shimmer" />
+          <div className="h-24 w-full rounded-2xl sm:rounded-3xl skeleton-shimmer" />
+        </main>
+      </div>
+    );
+  }
+
   if (!token) {
     return <AuthScreen onAuthenticated={setToken} />;
   }
@@ -202,7 +237,7 @@ export default function OrdersPage() {
   ).length;
 
   return (
-    <div className="h-dvh overflow-hidden flex flex-col bg-[#F6F7F8] text-[#18181B]">
+    <div className="h-dvh overflow-hidden flex flex-col bg-[var(--bg-app,#F8F7F4)] text-[#18181B]">
       <Header
         profile={profile}
         activeView="orders"
@@ -278,6 +313,8 @@ export default function OrdersPage() {
           token={token}
           orders={orders}
           loading={ordersLoading}
+          error={bannerError}
+          onRetry={() => void loadOrders(token)}
           onCancel={handleCancelOrder}
           onReorder={handleReorder}
           onAskGenie={(orderId, restaurantName) => {

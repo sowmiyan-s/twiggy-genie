@@ -52,6 +52,30 @@ body {
   background-color: var(--accent-hover);
 }
 
+/* Global tactile press animation for all buttons & interactive controls */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+a.btn-primary,
+a.btn-sheen,
+summary {
+  transition-property: scale, transform, opacity, background-color, border-color, color, box-shadow;
+  transition-duration: 130ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+button:not(:disabled):active,
+[role="button"]:not([aria-disabled="true"]):active,
+a.btn-primary:active,
+a.btn-sheen:active,
+summary:active {
+  scale: 0.96;
+}
+
+button:disabled,
+[role="button"][aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
 /* Smooth production micro-animations & Uiverse/ReactBits-inspired loaders */
 @keyframes shimmer-sweep {
   0% {

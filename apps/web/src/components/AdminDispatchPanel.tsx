@@ -7,15 +7,18 @@ import {
   BarChart3,
   Clock,
   IndianRupee,
+  Loader2,
   RefreshCw,
   ShieldAlert,
   Truck,
+  Users,
   XCircle,
 } from 'lucide-react';
 import { twiggyApi } from '@/lib/api';
 import type { AdminOrder } from '@/types/twiggy';
 import { AdminGenieChat } from './AdminGenieChat';
 import { AdminSupportQueue } from './AdminSupportQueue';
+import { AdminUsersPanel } from './AdminUsersPanel';
 
 const STATUS_FILTERS = ['ALL', 'PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'];
 const FORWARD_STAGES = ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED'] as const;
@@ -35,7 +38,14 @@ const STATUS_BAR_COLORS: Record<string, string> = {
   CANCELLED: 'bg-red-500',
 };
 
-export function AdminDispatchPanel({ token }: { token: string }) {
+export function AdminDispatchPanel({
+  token,
+  currentAdminId,
+}: {
+  token: string;
+  currentAdminId?: string;
+}) {
+  const [activeTab, setActiveTab] = useState<'dispatch' | 'users'>('dispatch');
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [filter, setFilter] = useState('ALL');
   const [loading, setLoading] = useState(false);
@@ -238,6 +248,37 @@ export function AdminDispatchPanel({ token }: { token: string }) {
           </button>
         </div>
       </div>
+
+      {/* Section Tabs */}
+      <div className="flex items-center gap-2 border-b border-zinc-200 pb-3">
+        <button
+          type="button"
+          onClick={() => setActiveTab('dispatch')}
+          className={`px-3.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 border transition cursor-pointer ${
+            activeTab === 'dispatch'
+              ? 'bg-zinc-900 text-white border-zinc-900'
+              : 'bg-white text-zinc-600 border-zinc-200 hover:border-zinc-300'
+          }`}
+        >
+          <Truck className="w-3.5 h-3.5" /> Dispatch &amp; Analytics
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('users')}
+          className={`px-3.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 border transition cursor-pointer ${
+            activeTab === 'users'
+              ? 'bg-zinc-900 text-white border-zinc-900'
+              : 'bg-white text-zinc-600 border-zinc-200 hover:border-zinc-300'
+          }`}
+        >
+          <Users className="w-3.5 h-3.5" /> Active Users
+        </button>
+      </div>
+
+      {activeTab === 'users' ? (
+        <AdminUsersPanel token={token} currentAdminId={currentAdminId} />
+      ) : (
+        <>
 
       {/* Mode banner */}
       {autoSimulation === false && (
@@ -471,9 +512,17 @@ export function AdminDispatchPanel({ token }: { token: string }) {
                         type="button"
                         disabled={updating !== null}
                         onClick={() => handleAdvance(o.id)}
-                        className="px-3 py-1.5 rounded-lg bg-[#FF2E43] hover:bg-[#E11D33] text-white font-semibold inline-flex items-center gap-1 cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg bg-[#FF2E43] hover:bg-[#E11D33] disabled:opacity-70 text-white font-semibold inline-flex items-center gap-1 cursor-pointer"
                       >
-                        {NEXT_STAGE[o.status] ?? 'Advance'} <ArrowRight className="w-3 h-3" />
+                        {updating === o.id ? (
+                          <>
+                            <Loader2 className="w-3 h-3 animate-spin" /> Updating…
+                          </>
+                        ) : (
+                          <>
+                            {NEXT_STAGE[o.status] ?? 'Advance'} <ArrowRight className="w-3 h-3" />
+                          </>
+                        )}
                       </button>
                     </div>
                   </div>
@@ -482,6 +531,8 @@ export function AdminDispatchPanel({ token }: { token: string }) {
             );
           })}
         </div>
+      )}
+        </>
       )}
     </div>
   );

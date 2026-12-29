@@ -1,5 +1,6 @@
 import type {
   AdminOrder,
+  AdminUser,
   CartState,
   ChatMessage,
   ChatThread,
@@ -166,4 +167,25 @@ export const twiggyApi = {
         body: JSON.stringify(status ? { status } : {}),
       },
     ),
+  getAdminUsers: (token: string) =>
+    apiFetch<{ users: AdminUser[] }>('/api/admin/users', token),
+  updateAdminUser: (
+    token: string,
+    userId: string,
+    data: { city?: string; diet?: string; default_budget?: number; role?: 'USER' | 'ADMIN' },
+  ) =>
+    apiFetch<{ user: AdminUser }>(`/api/admin/users/${encodeURIComponent(userId)}`, token, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+  revokeAdminUserSessions: (token: string, userId: string) =>
+    apiFetch<{ ok: boolean; revoked_count: number }>(
+      `/api/admin/users/${encodeURIComponent(userId)}/revoke-sessions`,
+      token,
+      { method: 'POST' },
+    ),
+  deleteAdminUser: (token: string, userId: string) =>
+    apiFetch<{ ok: boolean }>(`/api/admin/users/${encodeURIComponent(userId)}`, token, {
+      method: 'DELETE',
+    }),
 };

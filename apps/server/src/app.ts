@@ -644,6 +644,140 @@ export function createApp() {
     });
   });
 
+  // Admin / Active Users Management (ADMIN role only)
+  app.get('/api/admin/users', requireAuth, requireAdmin, async (_req: AuthedRequest, res, next) => {
+    try {
+      const now = new Date();
+      const users = await prisma.user.findMany({
+        include: {
+          tokens: { where: { expiresAt: { gt: now } }, orderBy: { createdAt: 'desc' } },
+          orders: { select: { id: true, status: true, totalAmount: true, createdAt: true }, orderBy: { createdAt: 'desc' } },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 300,
+      });
+
+      res.json({
+        users: users.map((u) => {
+          const activeOrders = u.orders.filter((o) => !['DELIVERED', 'CANCELLED'].includes(o.status)).length;
+          const totalSpent = u.orders
+            .filter((o) => o.status !== 'CANCELLED')
+            .reduce((sum, o) => sum + o.totalAmount, 0);
+          const latestTokenAt = u.tokens[0]?.createdAt.getTime() ?? 0;
+          const latestOrderAt = u.orders[0]?.createdAt.getTime() ?? 0;
+          const lastActiveMs = Math.max(latestTokenAt, latestOrderAt, u.createdAt.getTime());
+
+          return {
+            id: u.id,
+            email: u.email,
+            name: u.name,
+            city: u.city,
+            diet: u.diet,
+            default_budget: u.defaultBudget,
+            role: u.role,
+            active_sessions: u.tokens.length,
+            active_orders: activeOrders,
+            total_orders: u.orders.length,
+            total_spent: totalSpent,
+            is_active: u.tokens.length > 0 || activeOrders > 0,
+            last_active_at: new Date(lastActiveMs).toISOString(),
+            created_at: u.createdAt.toISOString(),
+          };
+        }),
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.patch('/api/admin/users/:id', requireAuth, requireAdmin, async (req: AuthedRequest, res, next) => {
+    try {
+      const id = String(req.params.id);
+      const body = z
+        .object({
+          city: z.string().min(1).max(60).optional(),
+          diet: DietSchema.optional(),
+          default_budget: z.number().int().min(100).max(10000).optional(),
+          role: z.enum(['USER', 'ADMIN']).optional(),
+        })
+        .parse(req.body ?? {});
+
+      if (id === req.user!.id && body.role && body.role !== 'ADMIN') {
+        res.status(400).json({ error: 'You cannot demote your own admin account.' });
+        return;
+      }
+
+      const existing = await prisma.user.findUnique({ where: { id } });
+      if (!existing) {
+        res.status(404).json({ error: 'User not found' });
+        return;
+      }
+
+      const coords = body.city ? getCityCoordinates(body.city) : null;
+      const updated = await prisma.user.update({
+        where: { id },
+        data: {
+          ...(body.city ? { city: body.city.trim(), ...(coords ?? {}) } : {}),
+          ...(body.diet ? { diet: body.diet } : {}),
+          ...(body.default_budget !== undefined ? { defaultBudget: body.default_budget } : {}),
+          ...(body.role ? { role: body.role } : {}),
+        },
+      });
+
+      res.json({
+        user: {
+          id: updated.id,
+          email: updated.email,
+          name: updated.name,
+          city: updated.city,
+          diet: updated.diet,
+          default_budget: updated.defaultBudget,
+          role: updated.role,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/admin/users/:id/revoke-sessions', requireAuth, requireAdmin, async (req: AuthedRequest, res, next) => {
+    try {
+      const id = String(req.params.id);
+      if (id === req.user!.id) {
+        res.status(400).json({ error: 'Cannot revoke your own active admin session.' });
+        return;
+      }
+      const existing = await prisma.user.findUnique({ where: { id } });
+      if (!existing) {
+        res.status(404).json({ error: 'User not found' });
+        return;
+      }
+      const deleted = await prisma.token.deleteMany({ where: { userId: id } });
+      res.json({ ok: true, revoked_count: deleted.count });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.delete('/api/admin/users/:id', requireAuth, requireAdmin, async (req: AuthedRequest, res, next) => {
+    try {
+      const id = String(req.params.id);
+      if (id === req.user!.id) {
+        res.status(400).json({ error: 'You cannot delete your own admin account.' });
+        return;
+      }
+      const existing = await prisma.user.findUnique({ where: { id } });
+      if (!existing) {
+        res.status(404).json({ error: 'User not found' });
+        return;
+      }
+      await prisma.user.delete({ where: { id } });
+      res.json({ ok: true });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   // M4 & G1: Genie Chat Endpoints
   const ChatSchema = z.object({
     messages: z.array(

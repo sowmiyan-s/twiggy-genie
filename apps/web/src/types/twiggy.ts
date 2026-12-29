@@ -133,3 +133,20 @@ export interface SupportTicket {
   restaurant: string;
   customer: string;
 }
+
+export interface AdminUser {
+  id: string;
+  email: string;
+  name: string;
+  city: string;
+  diet: DietType | string;
+  default_budget: number;
+  role: 'USER' | 'ADMIN' | string;
+  active_sessions: number;
+  active_orders: number;
+  total_orders: number;
+  total_spent: number;
+  is_active: boolean;
+  last_active_at: string;
+  created_at: string;
+}

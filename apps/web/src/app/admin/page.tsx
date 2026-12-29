@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { ShieldAlert, Truck } from 'lucide-react';
+import { Loader2, ShieldAlert, Truck } from 'lucide-react';
 import { API_URL, twiggyApi } from '@/lib/api';
 import type { UserProfile } from '@/types/twiggy';
 import { AdminDispatchPanel } from '@/components/AdminDispatchPanel';
@@ -12,6 +12,7 @@ export default function AdminPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [signingIn, setSigningIn] = useState(false);
 
   useEffect(() => {
     const saved = localStorage.getItem('twiggy_admin_token');
@@ -31,6 +32,7 @@ export default function AdminPage() {
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     setError('');
+    setSigningIn(true);
     try {
       const res = await fetch(`${API_URL}/api/auth/login`, {
         method: 'POST',
@@ -43,6 +45,8 @@ export default function AdminPage() {
       setToken(data.token);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed');
+    } finally {
+      setSigningIn(false);
     }
   }
 
@@ -125,9 +129,16 @@ export default function AdminPage() {
                 {error && <p className="text-xs text-red-700">{error}</p>}
                 <button
                   type="submit"
-                  className="w-full py-3 rounded-xl bg-[#FF2E43] hover:bg-[#E11D33] text-white font-semibold transition cursor-pointer"
+                  disabled={signingIn}
+                  className="w-full py-3 rounded-xl bg-[#FF2E43] hover:bg-[#E11D33] disabled:opacity-70 text-white font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer"
                 >
-                  Sign in as Admin
+                  {signingIn ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" /> Signing in…
+                    </>
+                  ) : (
+                    'Sign in as Admin'
+                  )}
                 </button>
               </form>
             </div>
@@ -152,7 +163,7 @@ export default function AdminPage() {
         <span className="text-xs font-medium text-zinc-500 max-w-full truncate sm:max-w-xs">{profile.email}</span>
       </header>
       <main className="flex-1 min-h-0 overflow-hidden">
-        <AdminDispatchPanel token={token} />
+        <AdminDispatchPanel token={token} currentAdminId={profile.id} />
       </main>
     </div>
   );
